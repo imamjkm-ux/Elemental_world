@@ -25,28 +25,53 @@
   </div>
 </div>
 
-<!-- HUD -->
+<!-- HUD permainan -->
 <div id="hud">
-  <div id="topLeft" class="panel">
-    <div class="label">Stamina</div>
-    <div class="bar"><div id="staminaFill"></div></div>
-  </div>
-
-  <div id="topRight" class="panel">
-    <div id="statusText">Diam</div>
-    <div id="infoText">-- FPS</div>
-  </div>
-
-  <div id="hint">Geser kiri untuk bergerak. Geser kanan untuk memutar kamera. Dorong joystick penuh untuk berlari.</div>
-
-  <!-- Joystick virtual -->
-  <div id="joyZone"></div>
-  <div id="joyBase"><div id="joyKnob"></div></div>
-
-  <!-- Tombol lompat -->
+  <div id="topLeft" class="panel"><div class="label">Stamina</div><div class="bar"><div id="staminaFill"></div></div></div>
+  <div id="topRight" class="panel"><div id="statusText">Diam</div><div id="infoText">-- FPS</div></div>
+  <div id="hint">Geser kiri untuk bergerak. Geser kanan untuk memutar kamera.</div>
+  <div id="joyZone"></div><div id="joyBase"><div id="joyKnob"></div></div>
   <button id="btnJump" type="button">LOMPAT</button>
+
+  <section id="rpgTop" class="rpg-panel">
+    <div class="rpg-level"><b id="lvText">Lv 1 Api</b><span id="buffText"></span></div>
+    <div class="statline"><span>HP</span><div class="rpgbar"><i id="hpFill"></i></div><small id="hpText">100/100</small></div>
+    <div class="statline"><span>MP</span><div class="rpgbar mp"><i id="mpFill"></i></div><small id="mpText">60/60</small></div>
+    <div class="statline"><span>EXP</span><div class="rpgbar exp"><i id="expFill"></i></div><small id="expText">0/50</small></div>
+  </section>
+  <section id="questPanel" class="rpg-panel"><b id="qName">Misi</b><p id="qDesc">Temui Tetua Arga.</p><small id="qProg">0/1</small></section>
+  <div id="elemBar" aria-label="Pilih elemen"></div>
+  <div id="combatControls">
+    <button id="btnAttack" class="action-btn attack" type="button"><span class="ct"></span><b>ATK</b><small id="bnAttack">Percik</small></button>
+    <button id="btnSkill1" class="action-btn" type="button"><span class="cd"></span><span class="ct"></span><b>1</b><small id="bnSkill1">Skill 1</small></button>
+    <button id="btnSkill2" class="action-btn" type="button"><span class="cd"></span><span class="ct"></span><b>2</b><small id="bnSkill2">Skill 2</small></button>
+    <button id="btnUlt" class="action-btn ultimate" type="button"><span class="cd"></span><span class="ct"></span><b>ULT</b><small id="bnUlt">Ultimate</small></button>
+  </div>
+  <button id="btnBag" type="button" class="small-ui">TAS</button>
+  <button id="btnInteract" type="button" class="interact-btn">BICARA</button>
+  <div id="labels"></div><div id="toasts"></div><div id="banner"></div><div id="hurtFlash"></div>
+  <div id="dialog" class="modal-card"><h2 id="dlgName"></h2><small id="dlgRole"></small><p id="dlgText"></p><div id="dlgChoices"></div></div>
+  <div id="inventory" class="modal-card"><button id="invClose" class="close-btn" type="button">✕</button><h2>Tas Petualang</h2><div id="invStats"></div><div id="invList"></div></div>
+  <div id="deathBox"><div class="modal-card"><h2>Kamu tumbang!</h2><p>Tenang, petualanganmu belum berakhir.</p><button id="btnRespawn" type="button">BANGKIT KEMBALI</button></div></div>
 </div>
 
+<!-- Menu awal -->
+<div id="mainMenu" class="screen-menu">
+  <div class="menu-card"><div class="eyebrow">PETUALANGAN DIMULAI</div><h1>JKM <span>ELEMENTAL</span><br>WORLD</h1><p>Jelajahi pulau, temui penduduk, kuasai elemen, dan hadapi monster.</p>
+    <button id="menuPlay" class="primary-menu" type="button">MULAI PETUALANGAN</button>
+    <button id="menuModes" type="button" class="secondary-menu">PILIH MODE</button>
+    <div class="menu-foot">V0.2 · SINGLE PLAYER</div>
+  </div>
+</div>
+<div id="modeMenu" class="screen-menu hidden">
+  <div class="menu-card"><button class="back-menu" id="modeBack" type="button">← KEMBALI</button><div class="eyebrow">PILIH PETUALANGAN</div><h2>MODE PERMAINAN</h2>
+    <button id="modeOpenWorld" class="mode-choice" type="button"><b>🌿 OPEN WORLD</b><small>Jelajahi pulau, selesaikan quest, lawan monster, dan kumpulkan hadiah.</small></button>
+    <div class="mode-choice disabled-mode"><b>⚔️ ARENA BATTLE</b><small>Mode arena sedang disiapkan. Akan hadir setelah Open World stabil.</small></div>
+  </div>
+</div>
+<div id="pauseMenu" class="screen-menu hidden">
+  <div class="menu-card"><div class="eyebrow">JEDA</div><h2>PETUALANGAN</h2><button id="resumeGame" class="primary-menu" type="button">LANJUTKAN</button><button id="backToTitle" class="secondary-menu" type="button">MENU UTAMA</button></div>
+</div>
 <!-- Three.js: coba file lokal dulu, kalau tidak ada pakai CDN -->
 <script src="three.min.js"></script>
 <script>
@@ -55,5 +80,25 @@
   }
 </script>
 <script src="game.js"></script>
+<script src="rpg.js"></script>
+<script>
+(function () {
+  const main = document.getElementById('mainMenu');
+  const modes = document.getElementById('modeMenu');
+  const pause = document.getElementById('pauseMenu');
+  const hud = document.getElementById('hud');
+  let playing = false;
+  function showGame() { main.classList.add('hidden'); modes.classList.add('hidden'); pause.classList.add('hidden'); hud.classList.add('active'); playing = true; }
+  function showMain() { main.classList.remove('hidden'); modes.classList.add('hidden'); pause.classList.add('hidden'); hud.classList.remove('active'); playing = false; }
+  document.getElementById('menuPlay').addEventListener('click', showGame);
+  document.getElementById('menuModes').addEventListener('click', function () { main.classList.add('hidden'); modes.classList.remove('hidden'); });
+  document.getElementById('modeBack').addEventListener('click', function () { modes.classList.add('hidden'); main.classList.remove('hidden'); });
+  document.getElementById('modeOpenWorld').addEventListener('click', showGame);
+  document.getElementById('resumeGame').addEventListener('click', showGame);
+  document.getElementById('backToTitle').addEventListener('click', showMain);
+  window.addEventListener('keydown', function (e) { if (e.code === 'Escape' && playing) { pause.classList.remove('hidden'); hud.classList.remove('active'); playing = false; } });
+  showMain();
+})();
+</script>
 </body>
 </html>

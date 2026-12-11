@@ -687,14 +687,30 @@
       .register(CameraRig)
       .register(HUD);
 
-  try {
-    Game.init();
-    Game.start();
-    const loading = document.getElementById('loading');
-    setTimeout(function () { loading.classList.add('hide'); }, 300);
-  } catch (err) {
-    console.error(err);
-    showError('Terjadi error: ' + (err && err.message ? err.message : err));
-  }
+  // API publik untuk lapisan RPG. Game baru dijalankan setelah rpg.js
+  // mendaftarkan seluruh sistem tambahannya.
+  let booted = false;
+  window.JKM = {
+    Game: Game,
+    Config: Config,
+    Input: Input,
+    Player: Player,
+    util: { clamp: clamp, smooth: smooth, lerpAngle: lerpAngle },
+    showError: showError,
+    boot: function () {
+      if (booted) return;
+      booted = true;
+      try {
+        Game.init();
+        Game.start();
+        const loading = document.getElementById('loading');
+        if (loading) setTimeout(function () { loading.classList.add('hide'); }, 350);
+      } catch (err) {
+        booted = false;
+        console.error(err);
+        showError('Terjadi error: ' + (err && err.message ? err.message : err));
+      }
+    }
+  };
 
 })();
