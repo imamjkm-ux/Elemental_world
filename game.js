@@ -126,12 +126,12 @@
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Config.maxPixelRatio));
       this.renderer.setSize(window.innerWidth, window.innerHeight);
       // Output lebih bersih dan kontras, tetap dibatasi agar ramah HP.
-      if (THREE.ACESFilmicToneMapping !== undefined) { this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 0.88; }
+      if (THREE.ACESFilmicToneMapping !== undefined) { this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 0.78; }
       if (THREE.sRGBEncoding !== undefined) this.renderer.outputEncoding = THREE.sRGBEncoding;
 
       this.scene = new THREE.Scene();
-      this.scene.background = new THREE.Color(0xbfe3f5);
-      this.scene.fog = new THREE.Fog(0xbfe3f5, 100, 1050);
+      this.scene.background = new THREE.Color(0x83b8d8);
+      this.scene.fog = new THREE.Fog(0x8fb8ce, 260, 1550);
 
       this.camera = new THREE.PerspectiveCamera(Config.camera.fov, window.innerWidth / window.innerHeight, 0.1, 1600);
 
@@ -280,9 +280,9 @@
 
     setBiome: function (id) {
       const palette = {
-        home: [0xffffff, 0xbfe3f5], forest: [0xd0ffd2, 0x9dc9a4],
-        reef: [0xb2fff5, 0x75cbd0], snow: [0xd7f5ff, 0xb8d5e7],
-        volcano: [0xffc1a0, 0x806d72], sky: [0xc3d9ff, 0x426da5]
+        home: [0x9bc9e5, 0x83b8d8], forest: [0x8fc59a, 0x527d65],
+        reef: [0x83d4d0, 0x397f91], snow: [0xb8d9eb, 0x668ca8],
+        volcano: [0xe49a70, 0x694b4d], sky: [0x9bbce8, 0x426da5]
       };
       const c=palette[id]||palette.home;
       if(Game.scene&&Game.scene.background&&Game.scene.background.setHex)Game.scene.background.setHex(c[1]);
@@ -325,8 +325,8 @@
     },
 
     buildLighting: function (game) {
-      game.scene.add(new THREE.HemisphereLight(0xc7d9e6, 0x34442e, 0.82));
-      const sun = new THREE.DirectionalLight(0xe4e8ef, 0.78);
+      game.scene.add(new THREE.HemisphereLight(0xb8cbd8, 0x263626, 0.52));
+      const sun = new THREE.DirectionalLight(0xffe2bd, 0.62);
       sun.position.set(60, 100, 40);
       game.scene.add(sun);               // tanpa bayangan real-time demi performa
     },
@@ -336,7 +336,7 @@
       const geo = new THREE.SphereGeometry(R, 16, 10);
       const pos = geo.attributes.position;
       const colors = new Float32Array(pos.count * 3);
-      const horizon = new THREE.Color(0xbfe3f5), top = new THREE.Color(0x3a8ee6), c = new THREE.Color();
+      const horizon = new THREE.Color(0x83b8d8), top = new THREE.Color(0x245a9a), c = new THREE.Color();
       for (let i = 0; i < pos.count; i++) {
         const t = Math.max(0, pos.getY(i) / R);
         c.copy(horizon).lerp(top, Math.pow(t, 0.6));
@@ -353,32 +353,39 @@
     },
 
     makeTerrainTexture: function () {
-      // Tekstur grayscale berbutir halus; warna biome dari vertex color tetap dominan.
+      // Lapisan detail sangat halus: menjaga warna biome tetap kuat, bukan membuat tanah berbintik putih.
       const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 256;
+      canvas.width = canvas.height = 512;
       const ctx = canvas.getContext('2d');
-      const img = ctx.createImageData(256, 256);
+      const img = ctx.createImageData(512, 512);
       let seed = 94731;
       for (let i = 0; i < img.data.length; i += 4) {
         seed = (seed * 1664525 + 1013904223) >>> 0;
-        const grain = 178 + (seed % 58);
-        img.data[i] = grain; img.data[i + 1] = grain;
-        img.data[i + 2] = grain; img.data[i + 3] = 255;
+        const grain = 246 + (seed % 10);
+        img.data[i] = grain;
+        img.data[i + 1] = grain;
+        img.data[i + 2] = grain;
+        img.data[i + 3] = 255;
       }
       ctx.putImageData(img, 0, 0);
-      // Guratan tanah tipis agar permukaan tidak tampak rata/polos.
-      ctx.globalAlpha = 0.12;
-      ctx.strokeStyle = '#555555'; ctx.lineWidth = 1;
-      for (let i = 0; i < 42; i++) {
-        const x = (i * 67) % 256, y = (i * 113) % 256;
-        ctx.beginPath(); ctx.moveTo(x, y);
-        ctx.lineTo((x + 18 + (i % 13)) % 256, (y + 3 + (i % 7)) % 256); ctx.stroke();
+      // Guratan organik jarang dan lembut, tidak memakai noise kontras tinggi.
+      ctx.globalAlpha = 0.055;
+      ctx.strokeStyle = '#35483b';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 34; i++) {
+        const x = (i * 97) % 512, y = (i * 151) % 512;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + 14, y - 5, x + 34 + (i % 17), y + 4);
+        ctx.stroke();
       }
       const tex = new THREE.CanvasTexture(canvas);
-      tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(95, 95);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(28, 28);
       if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding;
-      if (gameRendererAnisotropy()) tex.anisotropy = gameRendererAnisotropy();
+      const aniso = gameRendererAnisotropy();
+      if (aniso) tex.anisotropy = aniso;
       tex.needsUpdate = true;
       return tex;
     },
@@ -409,8 +416,8 @@
           else if (snow) c.set(h > 7 ? 0xdce8ee : 0x9bb9bd);
           else if (volcano) c.set(h > 7 ? 0x62565a : 0x9b5840);
           else if (forest) c.set(h > 6.5 ? 0x315f3b : 0x397a43);
-          else if (h < 6.5) c.set(0x5fa04e);
-          else if (h < 9.5) c.set(0x4a7d3f);
+          else if (h < 6.5) c.set(0x438b3c);
+          else if (h < 9.5) c.set(0x356b37);
           else c.set(0x8b8d90);
         }
         c.offsetHSL(0, 0, (rng() - 0.5) * 0.035);
@@ -467,7 +474,7 @@
         trunks.setMatrixAt(i, dummy.matrix);
         leafA.setMatrixAt(i, dummy.matrix);
         leafB.setMatrixAt(i, dummy.matrix);
-        col.setHSL(0.29 + rng() * 0.06, 0.5, 0.27 + rng() * 0.1);
+        col.setHSL(0.29 + rng() * 0.06, 0.62, 0.22 + rng() * 0.08);
         leafA.setColorAt(i, col);
         leafB.setColorAt(i, col);
         game.colliders.push({ x: p.x, z: p.z, r: 0.4 * p.s });
@@ -496,7 +503,7 @@
         dummy.scale.set(s, s * 0.7, s * 0.9);
         dummy.updateMatrix();
         mesh.setMatrixAt(n, dummy.matrix);
-        col.setHSL(0.6, 0.05, 0.42 + rng() * 0.15);
+        col.setHSL(0.6, 0.08, 0.30 + rng() * 0.10);
         mesh.setColorAt(n, col);
         game.colliders.push({ x: x, z: z, r: s * 0.85 });
         n++;
