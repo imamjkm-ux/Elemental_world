@@ -393,3 +393,31 @@ html, body {
 .travel-track i{display:block;width:38%;height:100%;border-radius:20px;background:linear-gradient(90deg,#53b9d1,#f1d18b,#8ee0c0);box-shadow:0 0 14px #75d6d8aa;animation:travelProgress 1.25s ease-in-out infinite}
 @keyframes travelProgress{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
 @keyframes travelPulse{0%,100%{transform:scale(.94);filter:brightness(.9)}50%{transform:scale(1.06);filter:brightness(1.25)}}
+
+/* V0.6.2 — menu awal cerah dan ramah layar ponsel */
+#mainMenu.screen-menu {
+  background:
+    radial-gradient(ellipse at 16% 12%, rgba(255,255,255,.92), transparent 34%),
+    radial-gradient(ellipse at 88% 82%, rgba(255,220,143,.78), transparent 38%),
+    linear-gradient(145deg, #a8dcf5 0%, #d7f0f6 48%, #f8e7c3 100%);
+  backdrop-filter: none;
+}
+#mainMenu .menu-card {
+  color: #20384a;
+  border: 1px solid rgba(255,255,255,.9);
+  background: linear-gradient(155deg, rgba(255,255,255,.96), rgba(245,251,255,.94));
+  box-shadow: 0 18px 48px rgba(43,91,119,.2), inset 0 1px #fff;
+}
+#mainMenu .menu-card:before { border-color: rgba(69,145,177,.18); }
+#mainMenu .menu-card .eyebrow { color: #397b9d; }
+#mainMenu .menu-card h1 { color: #20384a; text-shadow: none; }
+#mainMenu .menu-card h1 span { color: #e58b35; text-shadow: none; }
+#mainMenu .menu-card p { color: #526b7b; }
+#mainMenu .primary-menu {
+  color: #fff !important;
+  background: linear-gradient(90deg, #2997c5, #47b7c7);
+  box-shadow: 0 7px 20px rgba(41,151,197,.25), inset 0 1px #ffffff80;
+}
+#mainMenu .secondary-menu { color: #31566b; background: #e8f4f8; border: 1px solid #d0e7ef; }
+#mainMenu .menu-foot { color: #77909d; }
+#mainMenu .menu-card button { min-height: 46px; }

@@ -384,8 +384,14 @@
       tex.wrapT = THREE.RepeatWrapping;
       tex.repeat.set(28, 28);
       if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding;
-      const aniso = gameRendererAnisotropy();
-      if (aniso) tex.anisotropy = aniso;
+      // Ambil anisotropy dari renderer yang sudah dibuat; jangan memanggil
+      // helper global yang tidak pernah didefinisikan.
+      const renderer = Game && Game.renderer;
+      const caps = renderer && renderer.capabilities;
+      const aniso = caps && typeof caps.getMaxAnisotropy === 'function'
+        ? Math.min(4, Math.max(1, caps.getMaxAnisotropy()))
+        : 1;
+      tex.anisotropy = aniso;
       tex.needsUpdate = true;
       return tex;
     },
