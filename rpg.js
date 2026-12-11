@@ -877,7 +877,7 @@
     init: function () {
       for (const s of SPAWNS) {
         const def = MONSTER_TYPES[s[0]];
-        const want = findFreeSpot(Math.cos(s[1]) * s[2], Math.sin(s[1]) * s[2], def.radius + 1);
+        const want = findFreeSpot(Math.cos(s[1]) * (s[2] + 18), Math.sin(s[1]) * (s[2] + 18), def.radius + 1);
         this.spawn(def, want.x, want.z);
       }
     },
@@ -1378,7 +1378,7 @@
   function setText(el, s) { if (el._t !== s) { el.textContent = s; el._t = s; } }
 
   const UI = {
-    ready: false, modal: null, el: {},
+    ready: false, modal: null, el: {}, invFilter: 'all', selectedItem: 'potion',
 
     init: function () {
       const e = this.el;
@@ -1421,6 +1421,7 @@
       e.btnInteract.addEventListener('pointerdown', function (ev) { ev.preventDefault(); NPCs.interact(); });
       $('btnBag').addEventListener('pointerdown', function (ev) { ev.preventDefault(); self.toggleInventory(); });
       $('invClose').addEventListener('click', function () { self.setModal(null); });
+      $('invTabs').addEventListener('click', function (ev) { const b = ev.target.closest('[data-filter]'); if (!b) return; self.invFilter = b.dataset.filter; self.renderInventory(); });
       $('btnRespawn').addEventListener('click', function () { Stats.respawn(); });
 
       // keyboard (tes di komputer)
@@ -1500,27 +1501,61 @@
     },
 
     renderInventory: function () {
-      const s = Stats;
-      this.el.invStats.innerHTML =
-        '<div>Level<b>' + s.level + '</b></div><div>HP<b>' + Math.ceil(s.hp) + '/' + s.maxHp + '</b></div>' +
-        '<div>MP<b>' + Math.floor(s.mp) + '/' + s.maxMp + '</b></div><div>EXP<b>' + s.exp + '/' + (s.level >= MAX_LEVEL ? 'MAX' : s.expNext) + '</b></div>' +
-        '<div>ATK<b>' + s.atk + '</b></div><div>DEF<b>' + Math.round(s.def) + '</b></div>' +
-        '<div>Krit<b>' + Math.round(s.crit * 100) + '%</b></div><div>Elemen<b>' + ELEMENTS[Combat.element].name + '</b></div>';
+      const s = Stats, self = this;
+      const stats = [
+        ['LEVEL', 'Lv. ' + s.level], ['HP', Math.ceil(s.hp) + ' / ' + s.maxHp],
+        ['MP', Math.floor(s.mp) + ' / ' + s.maxMp], ['ATK', s.atk],
+        ['DEF', Math.round(s.def)], ['KRITIK', Math.round(s.crit * 100) + '%']
+      ];
+      this.el.invStats.innerHTML = stats.map(function (v) { return '<div class="inv-stat"><small>' + v[0] + '</small><b>' + v[1] + '</b></div>'; }).join('');
+      $('invGold').textContent = Inventory.count('gold') + ' G';
+      $('invElement').textContent = 'ELEMEN ' + ELEMENTS[Combat.element].name.toUpperCase();
+
+      const categories = {
+        gold: 'material', core: 'material', fire: 'material', stone: 'material',
+        potion: 'consumable'
+      };
+      const icons = { gold: '◈', core: '✧', fire: '🔥', stone: '◆', potion: '🧪' };
+      const entries = ITEM_ORDER.filter(function (id) {
+        return self.invFilter === 'all' || categories[id] === self.invFilter;
+      });
       const list = this.el.invList;
       list.innerHTML = '';
-      ITEM_ORDER.forEach(function (id) {
-        const def = ITEM_DEFS[id], n = Inventory.count(id);
-        const row = document.createElement('div');
-        row.className = 'invrow';
-        row.innerHTML = '<span class="dot" style="background:' + def.color + '"></span><div class="nm">' + def.name + '<small>' + def.desc + '</small></div><div class="qty">' + n + '</div>';
-        if (def.usable && n > 0) {
-          const b = document.createElement('button');
-          b.type = 'button'; b.textContent = 'PAKAI';
-          b.addEventListener('click', function () { Inventory.use(id); });
-          row.appendChild(b);
-        }
+      document.querySelectorAll('.inv-tab').forEach(function (b) { b.classList.toggle('active', b.dataset.filter === self.invFilter); });
+      let total = 0;
+      entries.forEach(function (id) {
+        const def = ITEM_DEFS[id], n = Inventory.count(id); total += n;
+        const row = document.createElement('button');
+        row.type = 'button'; row.className = 'inv-slot' + (self.selectedItem === id ? ' selected' : '');
+        row.innerHTML = '<span class="inv-item-icon">' + icons[id] + '</span><span class="inv-item-name">' + def.name + '</span><span class="inv-item-qty">' + n + '</span>';
+        row.addEventListener('click', function () { self.selectedItem = id; self.renderInventory(); });
         list.appendChild(row);
       });
+      $('invCount').textContent = entries.length + ' JENIS · ' + total + ' ITEM';
+      if (this.invFilter === 'equipment') {
+        list.innerHTML = '<div class="inv-empty">Belum ada perlengkapan. Fitur equipment akan tersedia saat sistem senjata dan armor ditambahkan.</div>';
+        $('invCount').textContent = 'KOSONG';
+      } else if (!entries.length) {
+        list.innerHTML = '<div class="inv-empty">Belum ada barang di kategori ini.</div>';
+      }
+
+      const id = this.selectedItem, def = ITEM_DEFS[id], qty = Inventory.count(id);
+      const detail = $('invDetail');
+      if (!def || (self.invFilter !== 'all' && categories[id] !== self.invFilter)) {
+        detail.innerHTML = '<div class="inv-empty-icon">✦</div><b>Pilih barang</b><p>Ketuk salah satu kotak barang untuk melihat detailnya.</p>';
+      } else {
+        detail.innerHTML = '<div class="inv-detail-icon">' + icons[id] + '</div><div class="inv-detail-name">' + def.name + '</div><p>' + def.desc + '</p><div class="inv-detail-qty">Jumlah dimiliki <b>' + qty + '</b></div>';
+        if (def.usable) {
+          const use = document.createElement('button');
+          use.type = 'button'; use.className = 'inv-use-btn'; use.textContent = 'GUNAKAN ITEM'; use.disabled = qty <= 0;
+          use.addEventListener('click', function () { Inventory.use(id); });
+          detail.appendChild(use);
+        } else if (def.sell) {
+          const note = document.createElement('div'); note.className = 'inv-item-note'; note.textContent = 'Jual item ini ke pedagang Pak Dago.'; detail.appendChild(note);
+        } else {
+          const note = document.createElement('div'); note.className = 'inv-item-note'; note.textContent = 'Item koleksi dan mata uang.'; detail.appendChild(note);
+        }
+      }
     },
 
     update: function () {
@@ -1573,7 +1608,35 @@
         .register(FX)
         .register(UI)
         .register({ update: function (dt) { Labels.refresh(dt); } });   // label diproyeksikan paling akhir, setelah kamera
-    J.rpg = { Stats: Stats, Combat: Combat, Monsters: Monsters, NPCs: NPCs, Quests: Quests, Inventory: Inventory, UI: UI, ELEMENTS: ELEMENTS };
+    J.rpg = { Stats: Stats, Combat: Combat, Monsters: Monsters, NPCs: NPCs, Quests: Quests, Inventory: Inventory, UI: UI, ELEMENTS: ELEMENTS,
+      startArena: function (teamSize, difficulty) {
+        const levels = { easy: 1, normal: 5, hard: 10, extreme: 18 };
+        const scale = { easy: 0.75, normal: 1, hard: 1.45, extreme: 2.1 }[difficulty] || 1;
+        const lv = levels[difficulty] || 5;
+        const defs = [MONSTER_TYPES.slime, MONSTER_TYPES.imp, MONSTER_TYPES.golem];
+        const palette = ['Api', 'Petir', 'Es'];
+        const n = Math.max(1, Math.min(3, Number(teamSize) || 1));
+        for (let i = 0; i < n; i++) {
+          const base = defs[i % defs.length];
+          const def = Object.assign({}, base, {
+            id: 'arena_' + difficulty + '_' + i + '_' + Date.now(),
+            name: 'Petarung ' + palette[i % palette.length] + ' · Lv ' + lv,
+            hp: Math.round(base.hp * scale * (1 + lv * 0.08)),
+            dmg: Math.round(base.dmg * scale), speed: base.speed * (1 + lv * 0.012),
+            detect: 40, leash: 55, respawn: 999999,
+            exp: 0, gold: [0,0], loot: [],
+            weak: ['water','earth','fire'][i % 3], resist: ['fire','lightning','ice'][i % 3]
+          });
+          const angle = (Math.PI * 2 * i / n) + Math.PI;
+          const x = Math.cos(angle) * 9, z = Math.sin(angle) * 9;
+          const bot = Monsters.spawn(def, x, z);
+          bot.hp = bot.maxHp = def.hp;
+        }
+        Player.pos.set(0, Game.heightAt(0,0), 0);
+        if (Player.model) Player.model.position.copy(Player.pos);
+        if (UI && UI.toast) UI.toast('Arena ' + n + 'v' + n + ' dimulai · Kesulitan ' + difficulty + ' · Bot Lv ' + lv, 'quest');
+      }
+    };
     J.boot();
   } catch (err) {
     console.error(err);

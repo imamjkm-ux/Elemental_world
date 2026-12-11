@@ -286,6 +286,7 @@
       this.buildWater(game);
       this.buildTrees(game);
       this.buildRocks(game);
+      this.buildVillage(game);
       this.buildClouds(game);
     },
 
@@ -415,6 +416,33 @@
       }
       mesh.count = n;
       game.scene.add(mesh);
+    },
+
+    buildVillage: function (game) {
+      // Desa aman di sekitar titik awal; monster tetap berada di luar area rumah.
+      const ground = new THREE.MeshStandardMaterial({ color: 0x9b8056, roughness: 1 });
+      const wallMats = [0xd8c49a, 0xb9c5c4, 0xd2a77c, 0x9eaf9b].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 1 }));
+      const roofMats = [0x70463b, 0x455b70, 0x7c5532].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 1 }));
+      const road = new THREE.Mesh(new THREE.BoxGeometry(28, 0.12, 5), ground);
+      road.position.set(0, this.heightAt(0, 0) + 0.08, 0); game.scene.add(road);
+      const cross = new THREE.Mesh(new THREE.BoxGeometry(5, 0.13, 24), ground);
+      cross.position.set(0, this.heightAt(0, 0) + 0.09, 0); game.scene.add(cross);
+      const spots = [[-16,-13],[-16,13],[16,-13],[16,13],[-23,0],[23,0]];
+      for (let i=0;i<spots.length;i++) {
+        const x=spots[i][0], z=spots[i][1], y=this.heightAt(x,z);
+        const g=new THREE.Group();
+        const w=5.5, h=3.4, d=5;
+        const body=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wallMats[i%wallMats.length]); body.position.y=h/2; g.add(body);
+        const roof=new THREE.Mesh(new THREE.ConeGeometry(4.6,2.5,4),roofMats[i%roofMats.length]); roof.position.y=h+1.15; roof.rotation.y=Math.PI/4; g.add(roof);
+        const door=new THREE.Mesh(new THREE.BoxGeometry(1,2,0.12),new THREE.MeshStandardMaterial({color:0x503326})); door.position.set(0,1,2.56); g.add(door);
+        const winMat=new THREE.MeshStandardMaterial({color:0x8bd5e6, emissive:0x173746});
+        for(const wx of [-1.65,1.65]) { const win=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.8,0.12),winMat); win.position.set(wx,2,2.56); g.add(win); }
+        g.position.set(x,y,z); game.scene.add(g);
+        game.colliders.push({x,z,r:3.8});
+      }
+      // Lapangan kecil dan sumur desa
+      const well=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.3,0.8,8),new THREE.MeshStandardMaterial({color:0x777f83}));
+      well.position.set(0,this.heightAt(0,0)+0.4,10); game.scene.add(well); game.colliders.push({x:0,z:10,r:1.5});
     },
 
     buildClouds: function (game) {
