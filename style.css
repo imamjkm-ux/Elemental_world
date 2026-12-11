@@ -80,8 +80,6 @@ html, body {
 }
 #topLeft .label { font-size: 12px; margin-bottom: 5px; opacity: 0.85; }
 .bar { height: 10px; border-radius: 6px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
-#staminaFill { height: 100%; width: 100%; background: #f2b53c; border-radius: 6px; }
-#staminaFill.empty { background: #e0745a; }
 
 #topRight {
   top: calc(env(safe-area-inset-top, 0px) + 12px);
@@ -184,7 +182,16 @@ html, body {
 #elemBar { position:absolute; z-index:13; left:50%; bottom:calc(env(safe-area-inset-bottom,0px) + 116px); transform:translateX(-50%); display:flex; gap:5px; max-width:96vw; overflow-x:auto; padding:5px; pointer-events:auto; }
 .ebtn { flex:0 0 auto; border-radius:9px; padding:7px 9px; font-size:11px; background:rgba(13,28,42,.78); border:1px solid var(--c)!important; }
 .ebtn.sel { background:var(--c); color:#101820!important; font-weight:800; }
-#combatControls { position:absolute; right:14px; bottom:calc(env(safe-area-inset-bottom,0px) + 20px); display:flex; align-items:end; gap:7px; pointer-events:auto; z-index:14; }
+#combatControls { position:absolute; right:14px; bottom:calc(env(safe-area-inset-bottom,0px) + 126px); display:flex; align-items:end; gap:7px; pointer-events:auto; z-index:14; }
+@media (max-width:600px) {
+  #combatControls { right:12px; bottom:calc(env(safe-area-inset-bottom,0px) + 126px); gap:5px; }
+  .action-btn { width:54px; height:58px; border-radius:13px; }
+  .action-btn.attack { width:58px; height:62px; }
+}
+@media (max-height:430px) and (orientation:landscape) {
+  #combatControls { right:12px; bottom:calc(env(safe-area-inset-bottom,0px) + 12px); }
+  #btnJump { right:calc(env(safe-area-inset-right,0px) + 300px); bottom:calc(env(safe-area-inset-bottom,0px) + 12px); width:66px; height:66px; }
+}
 .action-btn { position:relative; width:62px; height:66px; border-radius:15px; background:rgba(14,31,47,.82); overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
 .action-btn b { font-size:15px; z-index:1; }.action-btn small { font-size:8px; z-index:1; max-width:58px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .action-btn .cd { position:absolute; bottom:0; left:0; width:100%; height:0; background:rgba(0,0,0,.58); pointer-events:none; }.action-btn .ct { position:absolute; top:3px; right:5px; font-size:10px; z-index:2; }
@@ -275,3 +282,80 @@ html, body {
 .arena-note { margin:13px 0 4px!important; padding:10px; border:1px solid #ffffff18; border-radius:10px; background:#ffffff08; color:#aebdca!important; font-size:11px!important; text-align:left; }
 #arenaMenu .menu-card,#settingsMenu .menu-card { max-height:90vh; overflow-y:auto; }
 #arenaMenu .mode-choice,#settingsMenu .mode-choice { border:1px solid #d9b66b55; color:#f4ead6; }
+
+/* Arena status: selalu di tengah atas dan tidak menutupi kontrol */
+#arenaStatus{position:absolute;z-index:16;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);padding:8px 13px;border-radius:12px;border:1px solid #e6c66c88;background:rgba(8,20,32,.88);color:#ffe39a;font-size:11px;font-weight:900;letter-spacing:.04em;white-space:nowrap;pointer-events:none;box-shadow:0 4px 16px #0005}
+/* Kontrol aksi dikelompokkan di kanan atas tombol lompat; tidak saling menimpa */
+#combatControls{right:calc(env(safe-area-inset-right,0px) + 18px);bottom:calc(env(safe-area-inset-bottom,0px) + 142px);flex-direction:column-reverse;align-items:flex-end;gap:6px}
+#combatControls .action-btn{width:58px;height:58px}
+#combatControls .action-btn.attack{width:62px;height:62px}
+#btnJump{right:calc(env(safe-area-inset-right,0px) + 22px);bottom:calc(env(safe-area-inset-bottom,0px) + 24px)}
+#elemBar{left:calc(env(safe-area-inset-left,0px) + 12px);transform:none;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);max-width:calc(100vw - 120px)}
+@media(max-height:430px) and (orientation:landscape){#combatControls{right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}#btnJump{right:calc(env(safe-area-inset-right,0px) + 20px);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);width:66px;height:66px}#elemBar{left:12px;bottom:10px;max-width:55vw}}
+@media(max-height:430px) and (orientation:landscape){#combatControls{right:calc(env(safe-area-inset-right,0px) + 96px);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);flex-direction:row;align-items:center;gap:4px}#combatControls .action-btn{width:48px;height:50px}#combatControls .action-btn.attack{width:52px;height:54px}#btnJump{right:calc(env(safe-area-inset-right,0px) + 18px);bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}}
+/* World atlas and island travel */
+#btnMap{position:absolute;z-index:14;left:78px;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);pointer-events:auto;background:rgba(14,31,47,.88);border-radius:12px;padding:12px 14px}
+.map-card{width:min(94vw,520px);max-height:86vh;padding:16px}
+.world-map-visual{position:relative;height:170px;margin:12px 0;padding:8px;border:1px solid #7cc5cf44;border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at center,#1c6071 0%,#123d52 58%,#102b3c 100%)}
+.world-map-visual:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff0a 1px,transparent 1px),linear-gradient(90deg,#ffffff0a 1px,transparent 1px);background-size:24px 24px}
+.map-dot{position:absolute;z-index:2;display:flex;align-items:center;justify-content:center;width:52px;height:30px;border-radius:50%;font-size:8px;font-weight:900;color:#10202a;border:2px solid #e6f6ef;background:#9cd7b5;box-shadow:0 0 14px #8be7ca66}
+.home-dot{left:44%;top:40%;background:#f2ce75}.forest-dot{left:12%;top:40%}.reef-dot{left:44%;top:72%;background:#68d6ca}.snow-dot{left:44%;top:8%;background:#d8f2ff}.volcano-dot{left:76%;top:40%;background:#f18b5b}
+.map-route{position:absolute;z-index:1;height:2px;background:#e7d49a88;transform-origin:left center;border-top:1px dashed #e7d49a}
+.route-a{left:23%;top:49%;width:22%}.route-b{left:49%;top:47%;width:27%}.route-c{left:49%;top:55%;width:25%;transform:rotate(90deg)}
+.map-destinations{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:34vh;overflow:auto}
+.map-destination{display:block;text-align:left;padding:10px 11px!important;margin:0!important;border:1px solid #d8c17b55!important;border-radius:10px;background:#ffffff0c;color:#f5f2e8}
+.map-destination b{display:block;font-size:12px}.map-destination small{display:block;margin-top:4px;color:#b9cbd4;font-size:10px;font-weight:500}.map-destination.locked{opacity:.48;border-style:dashed!important}
+@media(max-width:390px){#btnMap{left:72px;padding:12px 11px}.map-destinations{grid-template-columns:1fr}}
+/* Element selector sits above bag/map shortcuts and left of combat controls */
+#elemBar{left:calc(env(safe-area-inset-left,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 110px);transform:none;max-width:calc(100vw - 120px)}
+@media(max-height:430px) and (orientation:landscape){#elemBar{left:12px;bottom:80px;max-width:55vw}}
+@media(max-width:600px){#elemBar{max-width:calc(100vw - 130px)}}
+@media(max-width:390px){#btnMap{left:82px}}
+.volume-row{display:flex;align-items:center;gap:10px;margin:3px 0 10px;padding:0 4px}.volume-row input{flex:1;accent-color:#e6bd5f}.volume-row small{width:38px;text-align:right;color:#f1d88f;font-size:11px;font-weight:800}
+
+/* Boss: label and HP bar lebih menonjol */
+.boss-label { filter: drop-shadow(0 0 8px rgba(255,185,65,.7)); }
+.boss-label .boss-tag { color:#ffd36b!important; font-weight:900; letter-spacing:1.2px; text-shadow:0 0 8px rgba(255,115,30,.85); }
+.boss-label .mname { color:#fff1c9!important; font-weight:900; text-shadow:0 0 9px rgba(255,95,35,.9); }
+.boss-label .mbar { height:8px!important; border:1px solid rgba(255,215,130,.85); box-shadow:0 0 8px rgba(255,115,30,.55); }
+.fusion-craft-panel { display:flex; flex-direction:column; gap:7px; margin-top:14px; padding:10px; border:1px solid rgba(110,190,255,.35); border-radius:12px; background:rgba(25,45,68,.42); }
+.fusion-craft-panel > b { color:#8bdcff; letter-spacing:1px; font-size:12px; }
+.fusion-craft-panel > small { color:#b8c9d8; line-height:1.4; }
+.fusion-craft-panel .inv-use-btn { white-space:normal; min-height:38px; }
+
+/* V0.5.6: elemen berjajar horizontal di tepi bawah, bukan di tengah area permainan */
+#elemBar {
+  left: 50%;
+  right: auto;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  width: min(64vw, 560px);
+  max-width: calc(100vw - 220px);
+  max-height: 48px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  white-space: nowrap;
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  padding: 5px 6px;
+  border: 1px solid rgba(220,190,125,.22);
+  border-radius: 12px;
+  background: rgba(5,15,25,.58);
+  backdrop-filter: blur(8px);
+}
+#elemBar .ebtn { flex: 0 0 auto; min-height: 34px; padding: 7px 10px; white-space: nowrap; }
+@media (max-height: 430px) and (orientation: landscape) {
+  #elemBar {
+    left: 50%;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 6px);
+    width: 48vw;
+    max-width: calc(100vw - 250px);
+    transform: translateX(-50%);
+  }
+}

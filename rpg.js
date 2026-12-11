@@ -1,5 +1,5 @@
 /* ==========================================================
-   JKM: ELEMENTAL WORLD  -  V0.2  (lapisan RPG)
+   JKM: ELEMENTAL WORLD  -  V0.5.4 (BOSS + ELEMENTAL FUSION)
    Dimuat SETELAH game.js. Memakai objek window.JKM dari game.js
    dan menambahkan sistem baru lewat Game.register():
 
@@ -49,42 +49,42 @@
       basic: { name: 'Percik', type: 'proj', mul: 1.0, speed: 22, size: 0.3, range: 16, cd: 0.45, mana: 0 },
       s1: { name: 'Ledakan', type: 'aoe', at: 'target', radius: 4, mul: 2.0, delay: 0.35, cd: 4, mana: 12, burn: { t: 3, dps: 0.25 } },
       s2: { name: 'Meteor', type: 'proj', mul: 2.6, speed: 15, size: 0.6, range: 18, cd: 6, mana: 18, explode: 2.8, burn: { t: 2, dps: 0.2 } },
-      ult: { name: 'Inferno', type: 'aoe', at: 'self', radius: 9, mul: 5, delay: 0.25, cd: 25, mana: 40, burn: { t: 4, dps: 0.3 } }
+      ult: { name: 'Meteor Apocalypse', type: 'aoe', at: 'target', radius: 8, mul: 5.2, delay: 0.85, cd: 28, mana: 40, burn: { t: 4, dps: 0.3 }, destroy: true }
     },
     water: {
       id: 'water', name: 'Air', color: 0x3ba7ff, css: '#3ba7ff',
       basic: { name: 'Tembak', type: 'proj', mul: 0.9, speed: 22, size: 0.3, range: 16, cd: 0.4, mana: 0 },
       s1: { name: 'Gelombang', type: 'proj', mul: 1.8, speed: 14, size: 0.9, range: 16, cd: 4, mana: 12, pierce: true, slow: { t: 3, f: 0.5 } },
       s2: { name: 'Penyembuh', type: 'heal', pct: 0.35, cd: 10, mana: 20 },
-      ult: { name: 'Tsunami', type: 'aoe', at: 'self', radius: 10, mul: 4.5, delay: 0.3, cd: 25, mana: 40, knock: 6, slow: { t: 4, f: 0.5 } }
+      ult: { name: 'Tsunami Dragon', type: 'aoe', at: 'target', radius: 8, mul: 5, delay: 0.75, cd: 28, mana: 40, knock: 7, slow: { t: 4, f: 0.5 }, destroy: true }
     },
     earth: {
       id: 'earth', name: 'Tanah', color: 0xb08a4a, css: '#b08a4a',
       basic: { name: 'Batu', type: 'proj', mul: 1.1, speed: 18, size: 0.35, range: 14, cd: 0.55, mana: 0 },
       s1: { name: 'Gempa', type: 'aoe', at: 'self', radius: 5, mul: 2.0, delay: 0.2, cd: 6, mana: 12, stun: 1.5 },
       s2: { name: 'Perisai', type: 'buff', defMul: 1.8, t: 8, cd: 14, mana: 16 },
-      ult: { name: 'Meteor Batu', type: 'aoe', at: 'target', radius: 6, mul: 5.5, delay: 0.9, cd: 28, mana: 40, stun: 2, drop: true }
+      ult: { name: 'Earth Golem', type: 'aoe', at: 'target', radius: 8, mul: 5.8, delay: 1.0, cd: 30, mana: 40, stun: 2, drop: true, destroy: true }
     },
     wind: {
       id: 'wind', name: 'Angin', color: 0x8fe3b8, css: '#8fe3b8',
       basic: { name: 'Tebasan', type: 'proj', mul: 0.9, speed: 28, size: 0.3, range: 15, cd: 0.35, mana: 0 },
       s1: { name: 'Tebas Dash', type: 'dash', dist: 7, mul: 1.8, cd: 4, mana: 10 },
       s2: { name: 'Pusaran', type: 'aoe', at: 'target', radius: 4, mul: 1.6, delay: 0.25, cd: 6, mana: 14, knock: -4 },
-      ult: { name: 'Badai', type: 'aoe', at: 'self', radius: 9, mul: 1.3, ticks: 4, interval: 0.35, delay: 0.2, cd: 25, mana: 40, knock: 2 }
+      ult: { name: 'Cataclysm Tornado', type: 'aoe', at: 'target', radius: 9, mul: 1.65, ticks: 7, interval: 0.35, delay: 0.2, cd: 28, mana: 40, knock: 4, destroy: true }
     },
     lightning: {
       id: 'lightning', name: 'Petir', color: 0xffe14a, css: '#ffe14a',
       basic: { name: 'Kilat', type: 'proj', mul: 1.0, speed: 36, size: 0.25, range: 18, cd: 0.4, mana: 0 },
       s1: { name: 'Rantai', type: 'chain', jumps: 3, range: 14, mul: 1.8, stun: 0.4, cd: 4, mana: 12 },
       s2: { name: 'Sambaran', type: 'aoe', at: 'target', radius: 3, mul: 3.0, delay: 0.45, cd: 6, mana: 16, stun: 1, bolt: true },
-      ult: { name: 'Badai Petir', type: 'aoe', at: 'self', radius: 11, mul: 1.6, ticks: 5, interval: 0.3, delay: 0.25, cd: 26, mana: 40, bolt: true }
+      ult: { name: 'Thunder Judgment', type: 'aoe', at: 'target', radius: 10, mul: 1.85, ticks: 7, interval: 0.32, delay: 0.2, cd: 28, mana: 40, bolt: true, destroy: true }
     },
     ice: {
       id: 'ice', name: 'Es', color: 0x8fe0ff, css: '#8fe0ff',
       basic: { name: 'Pecahan', type: 'proj', mul: 1.0, speed: 24, size: 0.3, range: 16, cd: 0.45, mana: 0, slow: { t: 1.5, f: 0.7 } },
       s1: { name: 'Panah Es', type: 'proj', mul: 2.0, speed: 26, size: 0.4, range: 18, cd: 4, mana: 10, slow: { t: 3, f: 0.5 } },
       s2: { name: 'Nova Beku', type: 'aoe', at: 'self', radius: 5, mul: 1.6, delay: 0.2, cd: 8, mana: 16, stun: 2 },
-      ult: { name: 'Zero Mutlak', type: 'aoe', at: 'self', radius: 10, mul: 4.5, delay: 0.3, cd: 26, mana: 40, stun: 3 }
+      ult: { name: 'Absolute Zero', type: 'aoe', at: 'self', radius: 12, mul: 4.2, delay: 0.45, cd: 28, mana: 40, stun: 4, destroy: true }
     }
   };
 
@@ -96,22 +96,64 @@
     core: { name: 'Monster Core', desc: 'Inti energi monster. Laku dijual (5 Gold).', color: '#9be37a', sell: 5 },
     fire: { name: 'Fire Crystal', desc: 'Kristal panas dari monster api. Dijual 20 Gold.', color: '#ff7a3a', sell: 20 },
     stone: { name: 'Earth Stone', desc: 'Batu bertenaga dari golem. Dijual 15 Gold.', color: '#c9a468', sell: 15 },
+    forestBloom: { name: 'Bunga Rimba', desc: 'Bunga langka dari Pulau Hutan. Dijual 12 Gold.', color: '#72d77e', sell: 12 },
+    iceShard: { name: 'Pecahan Es', desc: 'Kristal dingin dari Pulau Salju. Dijual 18 Gold.', color: '#9de8ff', sell: 18 },
+    magmaCore: { name: 'Inti Magma', desc: 'Inti panas dari Pulau Vulkanik. Dijual 25 Gold.', color: '#ff8150', sell: 25 },
+    coralPearl: { name: 'Mutiara Karang', desc: 'Mutiara dari Pulau Karang. Dijual 20 Gold.', color: '#72d8d0', sell: 20 },
+    skyCrystal: { name: 'Kristal Aether', desc: 'Kristal langka dari penjaga Pulau Langit. Dijual 30 Gold.', color: '#c5b5ff', sell: 30 },
+    fireblaze: { name: 'Fireblaze', desc: 'Inti Boss Api. Dapat digabung dengan inti boss elemen lain.', color: '#ff5a2a', bossCore: true },
+    tidalheart: { name: 'Tidalheart', desc: 'Inti Boss Air. Dapat digabung dengan inti boss elemen lain.', color: '#3ba7ff', bossCore: true },
+    terracore: { name: 'Terracore', desc: 'Inti Boss Tanah. Dapat digabung dengan inti boss elemen lain.', color: '#b08a4a', bossCore: true },
+    windcrest: { name: 'Windcrest', desc: 'Inti Boss Angin. Dapat digabung dengan inti boss elemen lain.', color: '#8fe3b8', bossCore: true },
+    lightning: { name: 'Lightning', desc: 'Inti Boss Petir. Dapat digabung dengan inti boss elemen lain.', color: '#ffe14a', bossCore: true },
+    frostheart: { name: 'Frostheart', desc: 'Inti Boss Es. Dapat digabung dengan inti boss elemen lain.', color: '#8fe0ff', bossCore: true },
     potion: { name: 'Ramuan HP', desc: 'Memulihkan 60 HP.', color: '#ff6b8a', usable: true }
   };
-  const ITEM_ORDER = ['gold', 'core', 'fire', 'stone', 'potion'];
+  const ITEM_ORDER = ['gold', 'core', 'fire', 'stone', 'forestBloom', 'iceShard', 'magmaCore', 'coralPearl', 'skyCrystal', 'fireblaze', 'tidalheart', 'terracore', 'windcrest', 'lightning', 'frostheart', 'potion'];
   const POTION_PRICE = 25;
 
   /* ========================================================
      INVENTORY
      ======================================================== */
   const Inventory = {
-    items: { gold: 0, core: 0, fire: 0, stone: 0, potion: 0 },
+    items: { gold: 0, core: 0, fire: 0, stone: 0, forestBloom: 0, iceShard: 0, magmaCore: 0, coralPearl: 0, skyCrystal: 0, fireblaze: 0, tidalheart: 0, terracore: 0, windcrest: 0, lightning: 0, frostheart: 0, potion: 0 },
 
     add: function (id, n) {
       this.items[id] = (this.items[id] || 0) + n;
       if (UI.ready && UI.modal === 'inventory') UI.renderInventory();
     },
     count: function (id) { return this.items[id] || 0; },
+    fuse: function (a,b) {
+      const names={fireblaze:['Api','fire',0xff5a2a],tidalheart:['Air','water',0x3ba7ff],terracore:['Tanah','earth',0xb08a4a],windcrest:['Angin','wind',0x8fe3b8],lightning:['Petir','lightning',0xffe14a],frostheart:['Es','ice',0x8fe0ff]};
+      // Hanya dua inti boss berbeda yang valid; validasi dilakukan sebelum item disentuh.
+      if(!names[a]||!names[b]||a===b){UI.toast('Pilih dua inti boss yang berbeda','warn');return false;}
+      if(this.count(a)<1||this.count(b)<1){UI.toast('Kamu belum memiliki kedua inti boss','warn');return false;}
+      const ids=[a,b].sort(), id='fusion_'+ids.join('_');
+      if(ELEMENTS[id]){UI.toast('Fusion ini sudah terbuka','warn');return false;}
+      const A=names[a],B=names[b],color=((A[2]&0xfefefe)+(B[2]&0xfefefe))>>1;
+      const mixNames={fireblaze:'Api',tidalheart:'Air',terracore:'Tanah',windcrest:'Angin',lightning:'Petir',frostheart:'Es'};
+      const pair=[mixNames[a],mixNames[b]].sort();
+      const comboName=pair.join(' + ');
+      const nameMap={'Api + Petir':'Plasma','Air + Api':'Uap','Air + Es':'Kabut Beku','Air + Petir':'Badai','Air + Tanah':'Lumpur','Air + Angin':'Topan Laut','Api + Es':'Uap Beku','Api + Tanah':'Magma','Api + Angin':'Bara','Es + Petir':'Aurora','Es + Tanah':'Kristal','Es + Angin':'Badai Salju','Petir + Tanah':'Magnet','Petir + Angin':'Stormspark','Angin + Tanah':'Debu'};
+      const fusedName=nameMap[comboName]||comboName+' Fusion';
+      ELEMENTS[id]={id:id,name:fusedName,color:color,css:'#'+color.toString(16).padStart(6,'0'),
+        basic:{name:'Serangan '+fusedName,type:'proj',mul:1.25,speed:25,size:.36,range:17,cd:.42,mana:0},
+        s1:{name:'Ledakan '+fusedName,type:'aoe',at:'target',radius:5,mul:2.5,delay:.25,cd:5,mana:12,stun:.45},
+        s2:{name:'Gelombang '+fusedName,type:'proj',mul:2.8,speed:18,size:.62,range:18,cd:8,mana:18,pierce:true,slow:{t:2,f:.65}},
+        ult:{name:'Fusion Cataclysm',type:'aoe',at:'target',radius:10,mul:6.2,delay:.5,cd:32,mana:48,stun:1.2,destroy:true}
+      };
+      this.items[a]--;this.items[b]--;
+      this.items[id]=(this.items[id]||0)+1;
+      ITEM_DEFS[id]={name:fusedName+' Core',desc:'Inti fusion '+comboName+'. Gunakan tombol elemen baru untuk memakai kekuatan gabungan.',color:ELEMENTS[id].css};
+      if(!ITEM_ORDER.includes(id))ITEM_ORDER.push(id);
+      if(!ORDER.includes(id))ORDER.push(id);
+      if(UI.ready){
+        if(!UI.ebtns[id]){const btn=document.createElement('button');btn.type='button';btn.className='ebtn';btn.textContent=fusedName;btn.style.setProperty('--c',ELEMENTS[id].css);btn.addEventListener('pointerdown',function(ev){ev.preventDefault();if(!UI.modal&&!Stats.dead)Combat.setElement(id,true);});UI.el.elemBar.appendChild(btn);UI.ebtns[id]=btn;}
+        UI.renderInventory();
+      }
+      UI.toast('Fusion terbuka: '+fusedName+'!','good');
+      return true;
+    },
     use: function (id) {
       if (id !== 'potion' || this.items.potion <= 0) return;
       if (Stats.dead) return;
@@ -182,6 +224,7 @@
       if (this.dead || this.iframe > 0) return;
       const amt = Math.max(1, Math.round(raw * 20 / (20 + this.effDef())));
       this.hp -= amt;
+      if(AudioManager)AudioManager.effect('hit');
       this.iframe = 0.35;
       this.lastHurt = Game.time;
       UI.flash();
@@ -267,7 +310,7 @@
       g.position.set(pos.x, pos.y + 0.9, pos.z);
       for (let i = 0; i < n; i++) {
         const p = new THREE.Mesh(geo.sphere, mat);
-        p.scale.setScalar(0.14);
+        p.scale.setScalar(0.18);
         p.userData.v = new THREE.Vector3(rand(-1, 1), rand(0.2, 1.4), rand(-1, 1)).normalize().multiplyScalar(speed * rand(0.5, 1));
         g.add(p);
       }
@@ -275,7 +318,7 @@
         for (const c of o.children) {
           c.position.addScaledVector(c.userData.v, dt);
           c.userData.v.y -= 10 * dt;
-          c.scale.setScalar(0.14 * (1 - k));
+          c.scale.setScalar(0.18 * (1 - k));
         }
         mat.opacity = 1 - k;
       });
@@ -321,6 +364,82 @@
         o.position.set(pos.x, gy + 1.2 + 18 * (1 - k) * (1 - k), pos.z);
         o.rotation.x += 0.1;
       });
+    }
+  };
+
+  /* ========================================================
+     PHYSICS LITE + DESTRUCTIBLE BLOCKS
+     Bukan engine rigid-body penuh: gravitasi, pantulan, dan
+     pecahan kubus sederhana yang ramah performa HP.
+     ======================================================== */
+  const Physics = {
+    blocks: [], debris: [], materials: [],
+    init: function () {
+      const zones = [
+        { x: 0, z: 420, color: 0x55b9b0 },
+        { x: 0, z: -420, color: 0xc9e8f4 },
+        { x: 420, z: 0, color: 0x9d5b42 },
+        { x: 420, z: -420, color: 0xb8a8e8 }
+      ];
+      zones.forEach((zone, zi) => {
+        const mat = new THREE.MeshLambertMaterial({ color: zone.color, flatShading: true });
+        this.materials.push(mat);
+        for (let i = 0; i < 9; i++) {
+          const x = zone.x + ((i % 3) - 1) * 4.2 + rand(-0.5,0.5);
+          const z = zone.z + (Math.floor(i / 3) - 1) * 4.2 + rand(-0.5,0.5);
+          const y = Game.heightAt(x,z);
+          if (y < 0) continue;
+          const size = 0.9 + rand(0,0.45);
+          const mesh = new THREE.Mesh(new THREE.BoxGeometry(size,size,size), mat);
+          mesh.position.set(x,y+size*0.5,z);
+          mesh.rotation.y = rand(0,Math.PI);
+          mesh.userData.baseSize = size;
+          Game.scene.add(mesh);
+          this.blocks.push({ mesh, x, z, y, size, active: true, material: mat });
+        }
+      });
+    },
+    breakAt: function (center, radius, force) {
+      let broken = 0;
+      for (let i=this.blocks.length-1;i>=0;i--) {
+        const b=this.blocks[i];
+        if (!b.active || Math.hypot(b.x-center.x,b.z-center.z)>radius) continue;
+        b.active=false; Game.scene.remove(b.mesh);
+        const count=3;
+        for(let n=0;n<count;n++) {
+          if(this.debris.length>=90) break;
+          const size=b.size*(0.22+Math.random()*0.16);
+          const piece=new THREE.Mesh(new THREE.BoxGeometry(size,size,size),b.material);
+          piece.position.copy(b.mesh.position);
+          piece.rotation.set(rand(0,6.28),rand(0,6.28),rand(0,6.28));
+          Game.scene.add(piece);
+          this.debris.push({
+            mesh:piece, vx:rand(-1,1)*(force||7), vy:rand(2,5)+(force||7)*0.18,
+            vz:rand(-1,1)*(force||7), spin:rand(-5,5), life:2.4, bounce:0
+          });
+        }
+        broken++;
+      }
+      return broken;
+    },
+    update: function (dt) {
+      for(let i=this.debris.length-1;i>=0;i--) {
+        const d=this.debris[i], p=d.mesh.position;
+        d.life-=dt; d.vy-=18*dt;
+        p.x+=d.vx*dt; p.y+=d.vy*dt; p.z+=d.vz*dt;
+        d.mesh.rotation.x+=d.spin*dt; d.mesh.rotation.y+=d.spin*0.7*dt;
+        const ground=Game.heightAt(p.x,p.z)+0.12;
+        if(p.y<ground) {
+          p.y=ground; d.vy=Math.abs(d.vy)*0.28; d.vx*=0.72; d.vz*=0.72;
+          d.bounce++;
+          if(Math.abs(d.vy)<1.1 || d.bounce>3) d.vy=0;
+        }
+        if(d.life<=0) {
+          Game.scene.remove(d.mesh);
+          if(d.mesh.geometry)d.mesh.geometry.dispose();
+          this.debris.splice(i,1);
+        }
+      }
     }
   };
 
@@ -725,6 +844,7 @@
     },
 
     update: function (dt) {
+      if (Arena.active) { this.near = null; return; }
       const pp = Player.pos;
       let best = null, bd = 3.4;
       for (const n of this.list) {
@@ -880,6 +1000,45 @@
         const want = findFreeSpot(Math.cos(s[1]) * (s[2] + 18), Math.sin(s[1]) * (s[2] + 18), def.radius + 1);
         this.spawn(def, want.x, want.z);
       }
+      const remote = [
+        { base:'slime', island:Config.islands[1], dx:28, dz:14, name:'Slime Penjaga Rimba', hp:95, dmg:9, weak:'fire', resist:'water', tint:0x3eaa57, loot:[{id:'forestBloom',chance:.85,min:1,max:2}] },
+        { base:'imp', island:Config.islands[3], dx:27, dz:18, name:'Frost Imp', hp:165, dmg:16, weak:'fire', resist:'ice', tint:0x65b9d9, loot:[{id:'iceShard',chance:.9,min:1,max:2}] },
+        { base:'golem', island:Config.islands[4], dx:-28, dz:16, name:'Magma Golem', hp:310, dmg:25, weak:'water', resist:'fire', tint:0xb85b3d, loot:[{id:'magmaCore',chance:.9,min:1,max:2}] },
+        { base:'slime', island:Config.islands[2], dx:25, dz:-18, name:'Slime Karang', hp:125, dmg:12, weak:'lightning', resist:'water', tint:0x48bdb0, loot:[{id:'coralPearl',chance:.9,min:1,max:2}] },
+        { base:'imp', island:Config.islands[5], dx:-24, dz:22, name:'Penjaga Aether', hp:245, dmg:22, weak:'earth', resist:'wind', tint:0xb6a4ff, loot:[{id:'skyCrystal',chance:.95,min:1,max:2}] }
+      ];
+      for (const r of remote) {
+        const base=MONSTER_TYPES[r.base], def=Object.assign({},base,{name:r.name,hp:r.hp,dmg:r.dmg,weak:r.weak,resist:r.resist,loot:r.loot,detect:18,leash:48,patrol:8,exp:base.exp+20,respawn:45});
+        const spot=findFreeSpot(r.island.x+r.dx,r.island.z+r.dz,base.radius+1);
+        const mob=this.spawn(def,spot.x,spot.z);
+        if(mob.mats[0]&&mob.mats[0].color)mob.mats[0].color.setHex(r.tint);
+        mob.biome=r.island.biome;
+      }
+      // Satu boss unik di setiap pulau. Boss memakai AI monster yang sama,
+      // tetapi model diperbesar, HP/damage tinggi, dan inti boss dijamin jatuh.
+      const bosses = [
+        { island:Config.islands[0], base:'golem', name:'Verdant Colossus', title:'BOSS PULAU AWAL', dx:72, dz:48, hp:2600, dmg:34, tint:0x70a85b, core:'terracore', weak:'fire', radius:2.5, scale:2.05, exp:850 },
+        { island:Config.islands[1], base:'golem', name:'Ancient Root Titan', title:'BOSS PULAU HUTAN', dx:-22, dz:25, hp:3600, dmg:42, tint:0x397c45, core:'windcrest', weak:'fire', radius:2.8, scale:2.25, exp:1100 },
+        { island:Config.islands[2], base:'slime', name:'Abyssal Tide Serpent', title:'BOSS PULAU KARANG', dx:18, dz:-20, hp:4800, dmg:48, tint:0x258fbd, core:'tidalheart', weak:'lightning', radius:2.7, scale:2.7, exp:1400 },
+        { island:Config.islands[3], base:'golem', name:'Frostbound Behemoth', title:'BOSS PULAU SALJU', dx:-18, dz:22, hp:6200, dmg:55, tint:0x75c9e8, core:'frostheart', weak:'fire', radius:3.0, scale:2.45, exp:1800 },
+        { island:Config.islands[4], base:'golem', name:'Inferno Tyrant', title:'BOSS PULAU VULKANIK', dx:20, dz:22, hp:7800, dmg:64, tint:0xc64a28, core:'fireblaze', weak:'water', radius:3.2, scale:2.7, exp:2300 },
+        { island:Config.islands[5], base:'imp', name:'Tempest Archon', title:'BOSS PULAU LANGIT', dx:-18, dz:-18, hp:9500, dmg:72, tint:0xffd84a, core:'lightning', weak:'earth', radius:2.8, scale:2.8, exp:3000 }
+      ];
+      for (const b of bosses) {
+        const base=MONSTER_TYPES[b.base];
+        const def=Object.assign({},base,{
+          id:'boss_'+b.island.id,name:b.name,bossTitle:b.title,hp:b.hp,dmg:b.dmg,
+          radius:b.radius,detect:32,range:4.2,ranged:false,atkCd:1.65,
+          chaseSpeed:Math.max(2.8,base.chaseSpeed),speed:Math.max(1.8,base.speed),
+          leash:95,patrol:14,weak:b.weak,resist:'',exp:b.exp,respawn:999999,
+          gold:[180,360],loot:[{id:b.core,chance:1,min:1,max:1}],
+          boss:true,bossScale:b.scale
+        });
+        const spot=findFreeSpot(b.island.x+b.dx,b.island.z+b.dz,base.radius+2);
+        const boss=this.spawn(def,spot.x,spot.z);
+        boss.biome=b.island.biome;
+        if(boss.mats[0]&&boss.mats[0].color)boss.mats[0].color.setHex(b.tint);
+      }
     },
 
     spawn: function (def, x, z) {
@@ -893,10 +1052,12 @@
         flash: 0, dead: false, deathT: 0, respawnT: 0, moving: false, slamT: 0
       };
       m.group.position.copy(m.pos);
+      if (def.boss && def.bossScale) m.group.scale.setScalar(def.bossScale);
       Game.scene.add(m.group);
       const weak = ELEMENTS[def.weak] ? ELEMENTS[def.weak].name : '';
-      m.label = Labels.make('mlabel', '<div class="mname">' + def.name + '</div><div class="mweak">Lemah: ' + weak + '</div><div class="mbar"><i></i></div>');
+      m.label = Labels.make('mlabel', (def.boss ? '<div class="mweak boss-tag">★ ' + def.bossTitle + ' ★</div>' : '') + '<div class="mname">' + def.name + '</div><div class="mweak">Lemah: ' + weak + '</div><div class="mbar"><i></i></div>');
       m.bar = m.label.querySelector('i');
+      if(def.boss) m.label.classList.add('boss-label');
       this.list.push(m);
       return m;
     },
@@ -942,22 +1103,26 @@
       m.respawnT = m.def.respawn;
       m.status = {};
       m.hp = 0;
-      Stats.addExp(m.def.exp);
-      Labels.floater(Player.pos, 2.9, '+' + m.def.exp + ' EXP', 'exp');
       FX.burst(m.pos, 0xffffff, 10, 5, 0.6);
-      // loot
-      const gold = Math.round(rand(m.def.gold[0], m.def.gold[1]));
-      Inventory.add('gold', gold);
-      const got = ['+' + gold + ' Gold'];
-      for (const l of m.def.loot) {
-        if (Math.random() <= l.chance) {
-          const n = Math.round(rand(l.min, l.max));
-          Inventory.add(l.id, n);
-          got.push('+' + n + ' ' + ITEM_DEFS[l.id].name);
+      if (!m.arenaEnemy) {
+        Stats.addExp(m.def.exp);
+        Labels.floater(Player.pos, 2.9, '+' + m.def.exp + ' EXP', 'exp');
+        const gold = Math.round(rand(m.def.gold[0], m.def.gold[1]));
+        Inventory.add('gold', gold);
+        const got = ['+' + gold + ' Gold'];
+        for (const l of m.def.loot) {
+          if (Math.random() <= l.chance) {
+            const n = Math.round(rand(l.min, l.max));
+            Inventory.add(l.id, n);
+            got.push('+' + n + ' ' + ITEM_DEFS[l.id].name);
+          }
         }
+        if(m.def.boss){got.unshift('INTI BOSS '+ITEM_DEFS[m.def.loot[0].id].name);UI.banner('BOSS DIKALAHKAN!');}
+        UI.toast(m.def.name + ' kalah: ' + got.join(', '), 'good');
+        Quests.onKill(m.def.id);
+      } else {
+        Labels.floater(m.pos, m.def.labelY, 'K.O.', 'exp');
       }
-      UI.toast(m.def.name + ' kalah: ' + got.join(', '), 'good');
-      Quests.onKill(m.def.id);
     },
 
     /* ----- gerak di tanah, tidak masuk air, menabrak pohon/batu ----- */
@@ -1004,7 +1169,18 @@
 
     /* ----- serangan monster ----- */
     strike: function (m) {
-      const D = m.def, pp = Player.pos;
+      const D = m.def;
+      if (m.arenaEnemy && Arena.active) {
+        let target={kind:'player',pos:Player.pos}, nearest=Math.hypot(Player.pos.x-m.pos.x,Player.pos.z-m.pos.z);
+        for(const ally of Arena.allies){if(ally.dead)continue;const d0=Math.hypot(ally.pos.x-m.pos.x,ally.pos.z-m.pos.z);if(d0<nearest&&d0<=D.range+1){nearest=d0;target={kind:'ally',ref:ally,pos:ally.pos};}}
+        if(target.kind==='ally'){
+          target.ref.hp-=D.dmg;
+          if(target.ref.hp<=0){target.ref.dead=true;target.ref.group.visible=false;UI.toast('Rekan tim tumbang!','warn');}
+          FX.burst(target.pos,0xff735f,7,3,.4);
+        }else{Stats.hurt(D.dmg);FX.burst(Player.pos,0xff735f,6,3,.4);}
+        return;
+      }
+      const pp = Player.pos;
       const dx = pp.x - m.pos.x, dz = pp.z - m.pos.z, d = Math.hypot(dx, dz) || 1;
       if (D.id === 'slime') {
         if (d <= D.range + 0.7) Stats.hurt(D.dmg);
@@ -1042,7 +1218,9 @@
       }
 
       for (const m of this.list) {
+        if (Arena.active && !m.arenaEnemy) continue;
         if (m.dead) { this.updateDead(m, dt); continue; }
+        if (Arena.active && Arena.finished) continue;
         const D = m.def, st = m.status;
         m.moving = false;
         m.flash = Math.max(0, m.flash - dt);
@@ -1064,6 +1242,7 @@
         if (m.kb.lengthSq() > 0.05) { this.shift(m, m.kb.x * dt, m.kb.z * dt); m.kb.multiplyScalar(Math.exp(-6 * dt)); }
 
         const dx = pp.x - m.pos.x, dz = pp.z - m.pos.z, dp = Math.hypot(dx, dz) || 0.0001;
+        if (!Arena.active && dp > 105 && m.state === 'patrol') continue;
 
         if (m.stunT <= 0) {
           if (Stats.dead && m.state !== 'return') m.state = 'return';
@@ -1142,6 +1321,135 @@
   };
 
   /* ========================================================
+     ARENA: pertandingan tim PvE offline dengan rekan bot aktif
+     ======================================================== */
+  const Arena = {
+    active: false, finished: false, teamSize: 1, difficulty: 'normal',
+    allies: [], enemies: [], elapsed: 0, statusEl: null,
+    init: function () {
+      this.statusEl = document.createElement('div');
+      this.statusEl.id = 'arenaStatus';
+      this.statusEl.style.display = 'none';
+      const hud = $('hud'); if (hud) hud.appendChild(this.statusEl);
+    },
+    makeAlly: function (index, level) {
+      const group = new THREE.Group();
+      const armor = new THREE.MeshLambertMaterial({color: index ? 0x3aa6d8 : 0x4c86e8, flatShading:true});
+      const skin = new THREE.MeshLambertMaterial({color:0xe7bd94,flatShading:true});
+      const dark = new THREE.MeshLambertMaterial({color:0x243447,flatShading:true});
+      const addBox = (w,h,d,mat,x,y,z) => { const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.position.set(x,y,z); group.add(m); return m; };
+      addBox(.65,.85,.38,armor,0,1.15,0); addBox(.42,.42,.42,skin,0,1.82,0);
+      addBox(.48,.14,.48,dark,0,2.1,0); addBox(.24,.72,.27,dark,-.17,.42,0); addBox(.24,.72,.27,dark,.17,.42,0);
+      addBox(.2,.68,.22,skin,-.48,1.48,0); addBox(.2,.68,.22,skin,.48,1.48,0);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(.65,.85,20).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x48c9ff,transparent:true,opacity:.75,side:THREE.DoubleSide}));
+      ring.position.y=.05; group.add(ring);
+      Game.scene.add(group);
+      const pos=new THREE.Vector3(-3-index*2,Game.heightAt(-3-index*2,2),2+index*1.8); group.position.copy(pos);
+      return {group, pos, hp:100+level*8,maxHp:100+level*8,atk:7+level*1.2,cd:0,index,level,dead:false};
+    },
+    clear: function () {
+      for (const a of this.allies) Game.scene.remove(a.group);
+      this.allies.length=0;
+      for (const m of this.enemies) { Game.scene.remove(m.group); if(m.label)m.label.remove(); }
+      Monsters.list = Monsters.list.filter(m => !m.arenaEnemy);
+      for(const p of Monsters.projs){Game.scene.remove(p.mesh);if(p.mesh.material&&p.mesh.material.dispose)p.mesh.material.dispose();}
+      Monsters.projs.length=0;
+      for(const p of Combat.projs){Game.scene.remove(p.mesh);}
+      Combat.projs.length=0; Combat.timers.length=0; Combat.cd={}; Combat.dash=null;
+      this.enemies.length=0;
+      if (this.statusEl) this.statusEl.style.display='none';
+      this.active=false; this.finished=false;
+    },
+    start: function (teamSize, difficulty) {
+      this.clear();
+      const levels={easy:2,normal:6,hard:12,extreme:20};
+      const scale={easy:.72,normal:1,hard:1.55,extreme:2.25}[difficulty]||1;
+      const level=levels[difficulty]||6;
+      this.active=true; this.finished=false; this.teamSize=Math.max(1,Math.min(3,Number(teamSize)||1)); this.difficulty=difficulty||'normal'; this.elapsed=0;
+      if(Stats.dead)Stats.respawn(); Stats.hp=Stats.maxHp; Stats.mp=Stats.maxMp; Player.pos.set(-4,Game.heightAt(-4,0),0); Player.model.position.copy(Player.pos); Player.heading=Math.PI/2; if(J.World)J.World.setBiome('home');
+      for(let i=0;i<this.teamSize-1;i++) this.allies.push(this.makeAlly(i,level));
+      const defs=[MONSTER_TYPES.imp,MONSTER_TYPES.golem,MONSTER_TYPES.slime];
+      const colors=['Api','Batu','Air'];
+      const arenaElements=['fire','earth','water'];
+      for(let i=0;i<this.teamSize;i++){
+        const base=defs[i%defs.length];
+        const def=Object.assign({},base,{arenaId:'arena_'+i+'_'+Date.now(),name:'Lawan '+colors[i%colors.length]+' · Lv '+level,
+          hp:Math.round(base.hp*scale*(1+level*.09)),dmg:Math.round(base.dmg*scale),speed:base.speed*(1+level*.012),chaseSpeed:base.chaseSpeed*(1+level*.015),
+          detect:55,leash:80,respawn:999999,exp:0,gold:[0,0],loot:[],patrol:2,weak:['water','ice','fire'][i%3],resist:['fire','earth','water'][i%3],element:arenaElements[i%3],arenaLevel:level});
+        const x=7+i*2.8, z=(i-(this.teamSize-1)/2)*4;
+        const spot=findFreeSpot(x,z,base.radius+1);
+        const bot=Monsters.spawn(def,spot.x,spot.z); bot.arenaEnemy=true; bot.maxHp=bot.hp=def.hp; this.enemies.push(bot);
+      }
+      if(this.statusEl)this.statusEl.style.display='block';
+      UI.toast('ARENA DIMULAI · '+this.teamSize+' VS '+this.teamSize+' · '+({easy:'MUDAH',normal:'BIASA',hard:'SEDANG',extreme:'SANGAT SULIT'}[difficulty]||'BIASA'),'quest');
+    },
+    update: function(dt){
+      if(!this.active || this.finished)return;
+      this.elapsed+=dt;
+      let alive=this.enemies.filter(m=>!m.dead).length;
+      for(const a of this.allies){
+        if(a.dead)continue;
+        a.cd=Math.max(0,a.cd-dt);
+        let target=null,dist=Infinity;
+        for(const m of this.enemies){if(m.dead)continue;const d=Math.hypot(m.pos.x-a.pos.x,m.pos.z-a.pos.z);if(d<dist){dist=d;target=m;}}
+        if(target){
+          const dx=target.pos.x-a.pos.x,dz=target.pos.z-a.pos.z;
+          if(dist>1.8){const step=Math.min(dist-1.6,2.8*dt);a.pos.x+=dx/dist*step;a.pos.z+=dz/dist*step;}
+          a.group.position.set(a.pos.x,Game.heightAt(a.pos.x,a.pos.z),a.pos.z);
+          a.group.rotation.y=Math.atan2(dx,dz);
+          if(dist<2.2&&a.cd<=0){Monsters.hurt(target,{amount:Math.round(a.atk),crit:false},'water',null,a.pos);a.cd=1.15;FX.burst(target.pos,0x55c9ff,5,3,.35);}
+        }
+      }
+      alive=this.enemies.filter(m=>!m.dead).length;
+      const allyAlive=this.allies.filter(a=>!a.dead).length;
+      if(this.statusEl){this.statusEl.textContent='ARENA  '+this.teamSize+'v'+this.teamSize+'  ·  TIM '+(allyAlive+(Stats.dead?0:1))+'  |  LAWAN '+alive;}
+      if(alive===0&&!this.finished){this.finished=true;AudioManager.effect('win');if(this.statusEl)this.statusEl.textContent='KEMENANGAN! · '+Math.ceil(this.elapsed)+' detik';UI.toast('KEMENANGAN ARENA! Kembali ke menu untuk bertanding lagi.','good');}
+      if(Stats.dead&&!allyAlive&&!this.finished){this.finished=true;if(this.statusEl)this.statusEl.textContent='KALAH · COBA LAGI';UI.toast('Tim kamu kalah. Kembali ke menu untuk mengulang arena.','warn');}
+    }
+  };
+
+  /* ========================================================
+     AUDIO: musik ambient dan efek suara dengan volume terpisah
+     ======================================================== */
+  const AudioManager = {
+    ctx:null, master:null, musicGain:null, sfxGain:null, oscillators:[], musicOn:false,
+    init:function(){
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC)return false;
+      if(this.ctx)return true;
+      this.ctx=new AC(); this.master=this.ctx.createGain(); this.musicGain=this.ctx.createGain(); this.sfxGain=this.ctx.createGain();
+      this.musicGain.gain.value=.2; this.sfxGain.gain.value=.65;
+      this.musicGain.connect(this.master); this.sfxGain.connect(this.master); this.master.connect(this.ctx.destination);
+      return true;
+    },
+    unlock:function(){if(!this.init())return false;if(this.ctx.state==='suspended')this.ctx.resume();return true;},
+    setMusicVolume:function(v){if(this.init())this.musicGain.gain.setTargetAtTime(clamp(Number(v),0,1),this.ctx.currentTime,.04);},
+    setSfxVolume:function(v){if(this.init())this.sfxGain.gain.setTargetAtTime(clamp(Number(v),0,1),this.ctx.currentTime,.04);},
+    startMusic:function(){
+      if(!this.unlock()||this.musicOn)return;
+      this.musicOn=true;
+      const notes=[110,164.81,220];
+      for(let i=0;i<notes.length;i++){
+        const o=this.ctx.createOscillator(),g=this.ctx.createGain();o.type='sine';o.frequency.value=notes[i];g.gain.value=i===0?.16:.055;
+        o.connect(g);g.connect(this.musicGain);o.start();this.oscillators.push({osc:o,gain:g});
+      }
+    },
+    stopMusic:function(){
+      this.musicOn=false;
+      for(const n of this.oscillators){try{n.osc.stop();}catch(e){}try{n.osc.disconnect();n.gain.disconnect();}catch(e){}}
+      this.oscillators.length=0;
+    },
+    effect:function(kind){
+      if(!this.unlock())return;
+      const cfg={basic:[420,.07,'triangle'],skill:[620,.16,'sine'],ultimate:[180,.42,'sawtooth'],hit:[130,.09,'square'],win:[880,.32,'sine']};
+      const c=cfg[kind]||cfg.skill,o=this.ctx.createOscillator(),g=this.ctx.createGain(),now=this.ctx.currentTime;
+      o.type=c[2];o.frequency.setValueAtTime(c[0],now);o.frequency.exponentialRampToValueAtTime(Math.max(45,c[0]*.62),now+c[1]);
+      g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.18,now+.015);g.gain.exponentialRampToValueAtTime(.0001,now+c[1]);
+      o.connect(g);g.connect(this.sfxGain);o.start(now);o.stop(now+c[1]+.02);
+    }
+  };
+
+  /* ========================================================
      COMBAT: basic attack, skill, ultimate, damage, cooldown
      ======================================================== */
   const projMats = {};
@@ -1149,7 +1457,7 @@
     if (!projMats[color]) {
       projMats[color] = {
         core: new THREE.MeshBasicMaterial({ color: color }),
-        halo: new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.3, depthWrite: false })
+        halo: new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.48, depthWrite: false })
       };
     }
     return projMats[color];
@@ -1167,15 +1475,55 @@
       this.setElement('fire');
     },
 
+    buildFusion: function () {
+      if (this.fusion) return;
+      const root = new THREE.Group();
+      const armorMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.88 });
+      const glowMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.34, depthWrite: false });
+      const plate = (w,h,d,x,y,z,mat) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
+        m.position.set(x,y,z); root.add(m); return m;
+      };
+      // Lapisan armor elemental bergaya fusion: dada, bahu, lengan, kaki, dan mahkota.
+      plate(0.78,0.34,0.46,0,1.34,0.015,armorMat);
+      plate(0.32,0.25,0.38,-0.48,1.48,0,armorMat);
+      plate(0.32,0.25,0.38,0.48,1.48,0,armorMat);
+      plate(0.27,0.32,0.29,-0.49,1.12,0,armorMat);
+      plate(0.27,0.32,0.29,0.49,1.12,0,armorMat);
+      plate(0.34,0.16,0.34,0,2.12,0,armorMat);
+      // Dua lingkaran aura yang mengitari tubuh.
+      const auraA = new THREE.Mesh(new THREE.TorusGeometry(0.76,0.09,8,28), glowMat);
+      auraA.position.y = 1.05; auraA.rotation.x = Math.PI/2; root.add(auraA);
+      const auraB = new THREE.Mesh(new THREE.TorusGeometry(0.62,0.065,8,28), glowMat);
+      auraB.position.y = 1.72; auraB.rotation.x = Math.PI/2; root.add(auraB);
+      // Partikel orbit kecil untuk kesan energi yang terus menyala.
+      const sparks = [];
+      for (let i=0;i<8;i++) {
+        const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.075,0), glowMat);
+        root.add(m); sparks.push(m);
+      }
+      Player.model.add(root);
+      this.fusion = { root, armorMat, glowMat, auraA, auraB, sparks, time: 0 };
+    },
+
     setElement: function (id, fromUser) {
+      if (!ELEMENTS[id]) return;
       this.element = id;
       this.orb.material.color.setHex(ELEMENTS[id].color);
       document.documentElement.style.setProperty('--ec', ELEMENTS[id].css);
+      this.buildFusion();
+      const color = ELEMENTS[id].color;
+      this.fusion.armorMat.color.setHex(color);
+      this.fusion.glowMat.color.setHex(color);
+      this.fusion.root.visible = true;
       if (UI.ready) UI.refreshSkills();
-      if (fromUser) FX.ring(Player.pos, 1.8, ELEMENTS[id].color, 0.45, 'expand');
+      if (fromUser) {
+        FX.ring(Player.pos, 2.0, color, 0.65, 'expand');
+        FX.burst({x:Player.pos.x,y:Player.pos.y+1,z:Player.pos.z}, color, 22, 3.8, 0.8);
+      }
     },
 
-    canAct: function () { return !Stats.dead && !UI.modal && !this.dash; },
+    canAct: function () { return !Stats.dead && !UI.modal && !this.dash && !(Arena.active && Arena.finished); },
 
     dmg: function (mul) {
       const crit = Math.random() < Stats.crit;
@@ -1191,7 +1539,7 @@
       const fx = Math.sin(h), fz = Math.cos(h);
       let best = null, bs = Infinity;
       for (const m of Monsters.list) {
-        if (m.dead) continue;
+        if (m.dead || (Arena.active && !m.arenaEnemy)) continue;
         const dx = m.pos.x - pp.x, dz = m.pos.z - pp.z, d = Math.hypot(dx, dz);
         if (d > 18 || d < 0.001) continue;
         const score = d - ((dx * fx + dz * fz) / d) * 4;
@@ -1214,10 +1562,17 @@
       if (sk.type === 'chain' && !aim.target) { UI.toast('Tidak ada target di dekat', 'warn'); return false; }
 
       Stats.mp -= sk.mana;
+      if(AudioManager)AudioManager.effect(slot==='basic'?'basic':slot==='ult'?'ultimate':'skill');
       this.cd[key] = sk.cd;
       Player.heading = Math.atan2(aim.dir.x, aim.dir.z);
       Player.attackT = 0.28;
       const pp = Player.pos;
+
+      if (slot === 'ult') {
+        const center = sk.at === 'self' ? pp.clone() : (aim.target ? aim.target.pos.clone() : pp.clone().addScaledVector(aim.dir, 7));
+        this.ultimate(el, sk, center, aim.dir);
+        return true;
+      }
 
       switch (sk.type) {
         case 'proj': this.shoot(el, sk, aim.dir); break;
@@ -1246,11 +1601,84 @@
       return true;
     },
 
+    ultimate: function (el, sk, center, dir) {
+      const c={x:center.x,y:Game.heightAt(center.x,center.z),z:center.z};
+      const self=this, color=el.color;
+      UI.banner(el.id.indexOf('fusion_')===0?el.name.toUpperCase()+' FUSION':el.id==='fire'?'METEOR APOCALYPSE':el.id==='water'?'TSUNAMI DRAGON':el.id==='earth'?'EARTH GOLEM':el.id==='wind'?'CATACLYSM TORNADO':el.id==='lightning'?'THUNDER JUDGMENT':'ABSOLUTE ZERO');
+      FX.ring(c,sk.radius,color,0.8,'telegraph');
+      if(el.id==='fire') {
+        const g=new THREE.Group();
+        const core=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),FX.mat(0xffa12b,1)); core.scale.set(1.25,1.55,1.25);
+        const halo=new THREE.Mesh(new THREE.SphereGeometry(1.65,10,8),FX.mat(0xff4b16,0.42));
+        const tail=new THREE.Mesh(new THREE.ConeGeometry(1.05,3.8,8),FX.mat(0xff6a18,0.8)); tail.rotation.x=Math.PI;
+        tail.position.y=2.1; g.add(core,halo,tail);
+        g.position.set(c.x,c.y+19,c.z); this._meteor=g;
+        FX.add(g,0.95,function(o,k){o.position.y=c.y+19-19*k;o.rotation.y+=0.12;o.scale.setScalar(1+0.12*Math.sin(k*18));});
+        this.later(0.9,function(){FX.pillar(c,0xff7a1a,0.65,10,1.4);FX.burst({x:c.x,y:c.y+0.5,z:c.z},0xff8a20,30,9,1);self.aoeHit(c,sk,el,1);});
+      } else if(el.id==='water') {
+        const g=new THREE.Group(), mat=FX.mat(0x37baff,0.88), glow=FX.mat(0x9beeff,0.8);
+        for(let i=0;i<7;i++){const part=new THREE.Mesh(new THREE.SphereGeometry(0.75-i*0.045,9,7),i%2?glow:mat);part.position.set(0,1.2, -i*0.9);g.add(part);}
+        const head=new THREE.Mesh(new THREE.ConeGeometry(0.8,1.8,7),glow);head.position.set(0,1.4,0.9);head.rotation.x=Math.PI/2;g.add(head);
+        const fin1=new THREE.Mesh(new THREE.ConeGeometry(0.55,1.2,5),mat);fin1.position.set(-0.8,1.7,-1);fin1.rotation.z=Math.PI/2;g.add(fin1);
+        const fin2=fin1.clone();fin2.position.x=0.8;fin2.rotation.z=-Math.PI/2;g.add(fin2);
+        g.position.set(c.x,c.y,c.z);g.rotation.y=Math.atan2(dir.x,dir.z); 
+        FX.add(g,1.15,function(o,k){o.position.x=c.x+dir.x*18*k;o.position.z=c.z+dir.z*18*k;o.position.y=c.y+0.4+Math.sin(k*18)*0.35;o.scale.setScalar(1+0.25*Math.sin(k*10));});
+        FX.ring(c,sk.radius*1.15,0x65dfff,1.0,'expand');
+        this.later(0.8,function(){self.aoeHit(c,sk,el,1);});
+      } else if(el.id==='earth') {
+        const g=new THREE.Group(), stone=FX.mat(0x9a7545,1), light=FX.mat(0xd9b477,1);
+        const add=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);g.add(o);return o;};
+        add(1.8,2.3,1.2,0,2.0,0,stone); add(1.15,1.1,1.0,0,3.65,0,light);
+        add(0.85,1.8,0.9,-1.35,2.2,0,stone);add(0.85,1.8,0.9,1.35,2.2,0,stone);
+        add(0.8,1.6,0.9,-0.55,0.65,0,light);add(0.8,1.6,0.9,0.55,0.65,0,light);
+        g.position.set(c.x,c.y-5,c.z); 
+        FX.add(g,1.4,function(o,k){o.position.y=c.y-5+Math.min(5,k*10);o.rotation.y=Math.sin(k*5)*0.12;});
+        this.later(1.0,function(){FX.burst({x:c.x,y:c.y+1,z:c.z},0xb08a4a,24,7,0.8);FX.ring(c,sk.radius,0xb08a4a,0.65,'expand');self.aoeHit(c,sk,el,1);});
+      } else if(el.id==='wind') {
+        const g=new THREE.Group(), mat=FX.mat(0x9df5d0,0.62);
+        for(let i=0;i<6;i++){const h=1.5+i*0.55, r=2.5-i*0.27;const cone=new THREE.Mesh(new THREE.ConeGeometry(r,h,9,1,true),mat);cone.position.y=h*0.5;g.add(cone);}
+        for(let i=0;i<3;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(1.4+i*0.45,0.09,6,18),FX.mat(0xd8fff0,0.85));ring.position.y=1+i*1.3;ring.rotation.x=Math.PI/2;g.add(ring);}
+        g.position.set(c.x,c.y,c.z);
+        FX.add(g,2.6,function(o,k,dt){o.rotation.y+=dt*4.8;o.position.x=c.x+dir.x*2*k;o.position.z=c.z+dir.z*2*k;});
+        for(let i=0;i<7;i++) this.later(0.25+i*0.35,function(){self.aoeHit(c, Object.assign({},sk,{mul:sk.mul*0.35}), el,1);});
+      } else if(el.id==='lightning') {
+        for(let i=0;i<7;i++) this.later(0.2+i*0.32,function(){
+          const a=rand(0,Math.PI*2),r=Math.sqrt(Math.random())*sk.radius;
+          const p={x:c.x+Math.cos(a)*r,y:Game.heightAt(c.x+Math.cos(a)*r,c.z+Math.sin(a)*r),z:c.z+Math.sin(a)*r};
+          FX.bolt(new THREE.Vector3(p.x,p.y+18,p.z),new THREE.Vector3(p.x,p.y+0.2,p.z),0xfff26b,0.3);
+          FX.pillar(p,0xffe14a,0.38,12,0.55);
+          FX.burst({x:p.x,y:p.y+0.2,z:p.z},0xffe14a,8,4,0.45);
+          self.aoeHit(p,Object.assign({},sk,{radius:2.7,mul:sk.mul*0.55}),el,1);
+        });
+      } else if(el.id==='ice') {
+        FX.ring(c,sk.radius,0x9feaff,1.25,'expand');
+        FX.ring(c,sk.radius*0.72,0xe5fbff,1.0,'expand');
+        for(let i=0;i<12;i++){
+          const a=i*Math.PI/6,x=c.x+Math.cos(a)*sk.radius*0.82,z=c.z+Math.sin(a)*sk.radius*0.82;
+          const p={x,y:Game.heightAt(x,z),z};
+          FX.pillar(p,0x9feaff,0.9,3.6,0.42);
+        }
+        FX.burst({x:c.x,y:c.y+0.2,z:c.z},0xcaf5ff,36,6,1.0);
+        this.later(0.42,function(){self.aoeHit(c,sk,el,1);});
+      } else {
+        // Ultimate generic khusus elemental fusion: pusaran warna campuran + ledakan inti.
+        const g=new THREE.Group(), core=new THREE.Mesh(new THREE.IcosahedronGeometry(1.5,1),FX.mat(color,0.92));
+        const halo=new THREE.Mesh(new THREE.SphereGeometry(2.2,12,9),FX.mat(color,0.24));
+        const ring=new THREE.Mesh(new THREE.TorusGeometry(2.7,0.16,8,32),FX.mat(0xffffff,0.8));
+        ring.rotation.x=Math.PI/2;g.add(core,halo,ring);g.position.set(c.x,c.y+3,c.z);
+        FX.add(g,1.0,function(o,k,dt){o.rotation.y+=dt*4;o.rotation.x+=dt*1.8;o.scale.setScalar(0.7+0.8*Math.sin(k*Math.PI));});
+        FX.ring(c,sk.radius,color,1.1,'expand');
+        this.later(0.65,function(){FX.burst({x:c.x,y:c.y+0.4,z:c.z},color,38,9,0.9);self.aoeHit(c,sk,el,1);});
+      }
+      // Pecahan blok hanya untuk ultimate, bukan serangan biasa.
+      if (sk.destroy) this.later(el.id==='fire'?0.92:el.id==='earth'?1.02:0.48,function(){Physics.breakAt(c,sk.radius,el.id==='earth'?9:7);});
+    },
+
     shoot: function (el, sk, dir) {
       const pm = projMat(el.color);
       const g = new THREE.Group();
       const core = new THREE.Mesh(geo.sphere, pm.core); core.scale.setScalar(sk.size);
-      const halo = new THREE.Mesh(geo.sphere, pm.halo); halo.scale.setScalar(sk.size * 1.8);
+      const halo = new THREE.Mesh(geo.sphere, pm.halo); halo.scale.setScalar(sk.size * 2.25);
       g.add(core, halo);
       Game.scene.add(g);
       const pp = Player.pos;
@@ -1280,7 +1708,7 @@
         }
       }
       for (const m of Monsters.list) {
-        if (m.dead) continue;
+        if (m.dead || (Arena.active && !m.arenaEnemy)) continue;
         const d = Math.hypot(m.pos.x - center.x, m.pos.z - center.z) - m.radius;
         if (d > sk.radius) continue;
         Monsters.hurt(m, this.dmg(sk.mul), el.id, sk, center);
@@ -1299,7 +1727,7 @@
         // target berikutnya: monster terdekat yang belum tersambar
         let next = null, nd = 8;
         for (const m of Monsters.list) {
-          if (m.dead || hit.has(m)) continue;
+          if (m.dead || (Arena.active && !m.arenaEnemy) || hit.has(m)) continue;
           const d = Math.hypot(m.pos.x - cur.pos.x, m.pos.z - cur.pos.z);
           if (d < nd) { nd = d; next = m; }
         }
@@ -1314,6 +1742,22 @@
 
     update: function (dt) {
       for (const k in this.cd) if (this.cd[k] > 0) this.cd[k] = Math.max(0, this.cd[k] - dt);
+
+      // Animasi aura fusion untuk semua enam elemen; objek dibuat sekali agar ringan di HP.
+      if (this.fusion) {
+        const f = this.fusion; f.time += dt;
+        f.auraA.rotation.z += dt * 1.25;
+        f.auraB.rotation.z -= dt * 1.8;
+        f.auraA.material.opacity = 0.22 + 0.12 * (0.5 + 0.5 * Math.sin(f.time * 4));
+        f.auraB.material.opacity = 0.18 + 0.14 * (0.5 + 0.5 * Math.sin(f.time * 5 + 1));
+        for (let i=0;i<f.sparks.length;i++) {
+          const a = f.time * (1.1 + (i%3)*0.25) + i * Math.PI * 2 / f.sparks.length;
+          const r = 0.62 + 0.12 * Math.sin(f.time*2+i);
+          f.sparks[i].position.set(Math.cos(a)*r, 0.65 + ((i%4)*0.42) + 0.12*Math.sin(f.time*3+i), Math.sin(a)*r);
+          const pulse = 0.7 + 0.45 * (0.5 + 0.5*Math.sin(f.time*6+i));
+          f.sparks[i].scale.setScalar(pulse);
+        }
+      }
 
       if (this.buff) { this.buff.t -= dt; if (this.buff.t <= 0) this.buff = null; }
 
@@ -1338,7 +1782,7 @@
         Player.attackT = 0.1;
         if (Math.random() < 0.8) FX.burst(Player.pos, d.el.color, 2, 2, 0.3);
         for (const m of Monsters.list) {
-          if (m.dead || d.hit.has(m)) continue;
+          if (m.dead || (Arena.active && !m.arenaEnemy) || d.hit.has(m)) continue;
           if (Math.hypot(m.pos.x - Player.pos.x, m.pos.z - Player.pos.z) < m.radius + 1.0) {
             d.hit.add(m);
             Monsters.hurt(m, this.dmg(d.sk.mul), d.el.id, d.sk, Player.pos);
@@ -1355,7 +1799,7 @@
         p.mesh.position.set(p.x, Game.heightAt(p.x, p.z) + 1.1, p.z);
         let done = p.life <= 0;
         for (const m of Monsters.list) {
-          if (m.dead || p.hit.has(m)) continue;
+          if (m.dead || (Arena.active && !m.arenaEnemy) || p.hit.has(m)) continue;
           if (Math.hypot(m.pos.x - p.x, m.pos.z - p.z) < m.radius + p.size) {
             p.hit.add(m);
             Monsters.hurt(m, this.dmg(p.sk.mul), p.el.id, p.sk, { x: p.x, z: p.z });
@@ -1385,7 +1829,7 @@
       ['lvText', 'buffText', 'hpFill', 'hpText', 'mpFill', 'mpText', 'expFill', 'expText',
         'qName', 'qDesc', 'qProg', 'btnInteract', 'btnAttack', 'btnSkill1', 'btnSkill2', 'btnUlt',
         'bnAttack', 'bnSkill1', 'bnSkill2', 'bnUlt', 'dialog', 'inventory', 'invStats', 'invList',
-        'toasts', 'banner', 'hurtFlash', 'deathBox', 'elemBar'].forEach(function (id) { e[id] = $(id); });
+        'toasts', 'banner', 'hurtFlash', 'deathBox', 'elemBar', 'btnMap', 'mapPanel', 'mapDestinations'].forEach(function (id) { e[id] = $(id); });
 
       // pemilih elemen
       this.ebtns = {};
@@ -1420,6 +1864,8 @@
       press(e.btnUlt, function () { Combat.cast('ult'); });
       e.btnInteract.addEventListener('pointerdown', function (ev) { ev.preventDefault(); NPCs.interact(); });
       $('btnBag').addEventListener('pointerdown', function (ev) { ev.preventDefault(); self.toggleInventory(); });
+      e.btnMap.addEventListener('pointerdown', function (ev) { ev.preventDefault(); self.toggleMap(); });
+      $('mapClose').addEventListener('click', function () { self.setModal(null); });
       $('invClose').addEventListener('click', function () { self.setModal(null); });
       $('invTabs').addEventListener('click', function (ev) { const b = ev.target.closest('[data-filter]'); if (!b) return; self.invFilter = b.dataset.filter; self.renderInventory(); });
       $('btnRespawn').addEventListener('click', function () { Stats.respawn(); });
@@ -1434,6 +1880,7 @@
           case 'Digit3': Combat.cast('ult'); break;
           case 'KeyE': NPCs.interact(); break;
           case 'KeyI': self.toggleInventory(); break;
+          case 'KeyM': self.toggleMap(); break;
           case 'KeyQ': if (!self.modal && !Stats.dead) Combat.setElement(ORDER[(ORDER.indexOf(Combat.element) + 1) % ORDER.length], true); break;
         }
       });
@@ -1490,14 +1937,38 @@
       this.modal = name;
       this.el.dialog.style.display = name === 'dialog' ? 'block' : 'none';
       this.el.inventory.style.display = name === 'inventory' ? 'block' : 'none';
+      this.el.mapPanel.style.display = name === 'map' ? 'block' : 'none';
       if (name) { Input.attackHeld = false; Player.locked = true; }
       if (name === 'inventory') this.renderInventory();
+      if (name === 'map') this.renderMap();
     },
 
     toggleInventory: function () {
       if (Stats.dead) return;
       if (this.modal === 'inventory') this.setModal(null);
       else if (!this.modal) this.setModal('inventory');
+    },
+
+    toggleMap: function () {
+      if (Stats.dead || Arena.active) return;
+      if (this.modal === 'map') this.setModal(null);
+      else if (!this.modal) this.setModal('map');
+    },
+
+    renderMap: function () {
+      const box=this.el.mapDestinations; box.innerHTML='';
+      for(const island of Config.islands){
+        const unlocked=Stats.level>=island.minLevel;
+        const b=document.createElement('button'); b.type='button'; b.className='map-destination'+(unlocked?'':' locked'); b.disabled=!unlocked;
+        const label=island.biome==='grass'?'Padang awal':island.biome==='forest'?'Hutan lebat':island.biome==='reef'?'Karang pesisir':island.biome==='snow'?'Pegunungan es':island.biome==='sky'?'Kepulauan awan':'Kawah vulkanik';
+        b.innerHTML='<b>'+island.name+'</b><small>'+label+' · '+(unlocked?'Terbuka':'Terbuka pada Lv '+island.minLevel)+'</small>';
+        if(unlocked)b.addEventListener('click',()=>{
+          const x=island.x, z=island.z+12;
+          Player.pos.set(x,Game.heightAt(x,z),z); Player.model.position.copy(Player.pos); Player.vy=0; Player.grounded=true; Player.heading=0; if(J.World)J.World.setBiome(island.id);
+          this.setModal(null); this.toast('Tiba di '+island.name,'good');
+        });
+        box.appendChild(b);
+      }
     },
 
     renderInventory: function () {
@@ -1513,11 +1984,12 @@
 
       const categories = {
         gold: 'material', core: 'material', fire: 'material', stone: 'material',
+        forestBloom: 'material', iceShard: 'material', magmaCore: 'material', coralPearl: 'material', skyCrystal: 'material', fireblaze:'material', tidalheart:'material', terracore:'material', windcrest:'material', lightning:'material', frostheart:'material',
         potion: 'consumable'
       };
-      const icons = { gold: '◈', core: '✧', fire: '🔥', stone: '◆', potion: '🧪' };
+      const icons = { gold: '◈', core: '✧', fire: '🔥', stone: '◆', forestBloom: '🌿', iceShard: '❄', magmaCore: '🌋', coralPearl: '🪸', skyCrystal: '💎', fireblaze:'🔥', tidalheart:'🌊', terracore:'🪨', windcrest:'🌪️', lightning:'⚡', frostheart:'❄️', potion: '🧪' };
       const entries = ITEM_ORDER.filter(function (id) {
-        return self.invFilter === 'all' || categories[id] === self.invFilter;
+        return self.invFilter === 'all' || categories[id] === self.invFilter || (id.indexOf('fusion_')===0 && self.invFilter==='material');
       });
       const list = this.el.invList;
       list.innerHTML = '';
@@ -1527,7 +1999,7 @@
         const def = ITEM_DEFS[id], n = Inventory.count(id); total += n;
         const row = document.createElement('button');
         row.type = 'button'; row.className = 'inv-slot' + (self.selectedItem === id ? ' selected' : '');
-        row.innerHTML = '<span class="inv-item-icon">' + icons[id] + '</span><span class="inv-item-name">' + def.name + '</span><span class="inv-item-qty">' + n + '</span>';
+        row.innerHTML = '<span class="inv-item-icon">' + (icons[id] || '✦') + '</span><span class="inv-item-name">' + def.name + '</span><span class="inv-item-qty">' + n + '</span>';
         row.addEventListener('click', function () { self.selectedItem = id; self.renderInventory(); });
         list.appendChild(row);
       });
@@ -1541,10 +2013,10 @@
 
       const id = this.selectedItem, def = ITEM_DEFS[id], qty = Inventory.count(id);
       const detail = $('invDetail');
-      if (!def || (self.invFilter !== 'all' && categories[id] !== self.invFilter)) {
+      if (!def || (self.invFilter !== 'all' && categories[id] !== self.invFilter && !(id.indexOf('fusion_')===0 && self.invFilter==='material'))) {
         detail.innerHTML = '<div class="inv-empty-icon">✦</div><b>Pilih barang</b><p>Ketuk salah satu kotak barang untuk melihat detailnya.</p>';
       } else {
-        detail.innerHTML = '<div class="inv-detail-icon">' + icons[id] + '</div><div class="inv-detail-name">' + def.name + '</div><p>' + def.desc + '</p><div class="inv-detail-qty">Jumlah dimiliki <b>' + qty + '</b></div>';
+        detail.innerHTML = '<div class="inv-detail-icon">' + (icons[id] || '✦') + '</div><div class="inv-detail-name">' + def.name + '</div><p>' + def.desc + '</p><div class="inv-detail-qty">Jumlah dimiliki <b>' + qty + '</b></div>';
         if (def.usable) {
           const use = document.createElement('button');
           use.type = 'button'; use.className = 'inv-use-btn'; use.textContent = 'GUNAKAN ITEM'; use.disabled = qty <= 0;
@@ -1553,7 +2025,25 @@
         } else if (def.sell) {
           const note = document.createElement('div'); note.className = 'inv-item-note'; note.textContent = 'Jual item ini ke pedagang Pak Dago.'; detail.appendChild(note);
         } else {
-          const note = document.createElement('div'); note.className = 'inv-item-note'; note.textContent = 'Item koleksi dan mata uang.'; detail.appendChild(note);
+          const note = document.createElement('div'); note.className = 'inv-item-note'; note.textContent = def.bossCore ? 'Inti Boss. Gabungkan dengan inti boss elemen lain untuk membuka elemental fusion.' : 'Item koleksi dan mata uang.'; detail.appendChild(note);
+        }
+        if (def.bossCore) {
+          const coreIds=['fireblaze','tidalheart','terracore','windcrest','lightning','frostheart'];
+          const owned=coreIds.filter(function(k){return k!==id && Inventory.count(k)>0;});
+          const panel=document.createElement('div'); panel.className='fusion-craft-panel';
+          const heading=document.createElement('b'); heading.textContent='FUSION ELEMENTAL'; panel.appendChild(heading);
+          const hint=document.createElement('small'); hint.textContent='Pilih inti boss kedua untuk menggabungkan dua elemen.'; panel.appendChild(hint);
+          if(!owned.length){const empty=document.createElement('small');empty.textContent='Kalahkan boss elemen lain untuk membuka resep fusion.';panel.appendChild(empty);}
+          owned.forEach(function(other){
+            const fusedId='fusion_'+[id,other].sort().join('_');
+            const btn=document.createElement('button');btn.type='button';btn.className='inv-use-btn';
+            btn.textContent='Gabungkan '+ITEM_DEFS[id].name+' + '+ITEM_DEFS[other].name;
+            btn.disabled=!!ELEMENTS[fusedId];
+            if(btn.disabled)btn.textContent='Fusion '+(ELEMENTS[fusedId].name)+' sudah terbuka';
+            btn.addEventListener('click',function(){Inventory.fuse(id,other);});
+            panel.appendChild(btn);
+          });
+          detail.appendChild(panel);
         }
       }
     },
@@ -1576,7 +2066,7 @@
       setText(e.qName, q.name); setText(e.qDesc, q.desc); setText(e.qProg, q.prog);
 
       // tombol interaksi
-      const show = NPCs.near && !this.modal && !s.dead;
+      const show = NPCs.near && !this.modal && !s.dead && !Arena.active;
       e.btnInteract.style.display = show ? 'block' : 'none';
       if (show) setText(e.btnInteract, 'BICARA: ' + NPCs.near.name);
 
@@ -1606,36 +2096,13 @@
         .register(Monsters)
         .register(Combat)
         .register(FX)
+        .register(Physics)
         .register(UI)
+        .register(Arena)
         .register({ update: function (dt) { Labels.refresh(dt); } });   // label diproyeksikan paling akhir, setelah kamera
     J.rpg = { Stats: Stats, Combat: Combat, Monsters: Monsters, NPCs: NPCs, Quests: Quests, Inventory: Inventory, UI: UI, ELEMENTS: ELEMENTS,
-      startArena: function (teamSize, difficulty) {
-        const levels = { easy: 1, normal: 5, hard: 10, extreme: 18 };
-        const scale = { easy: 0.75, normal: 1, hard: 1.45, extreme: 2.1 }[difficulty] || 1;
-        const lv = levels[difficulty] || 5;
-        const defs = [MONSTER_TYPES.slime, MONSTER_TYPES.imp, MONSTER_TYPES.golem];
-        const palette = ['Api', 'Petir', 'Es'];
-        const n = Math.max(1, Math.min(3, Number(teamSize) || 1));
-        for (let i = 0; i < n; i++) {
-          const base = defs[i % defs.length];
-          const def = Object.assign({}, base, {
-            id: 'arena_' + difficulty + '_' + i + '_' + Date.now(),
-            name: 'Petarung ' + palette[i % palette.length] + ' · Lv ' + lv,
-            hp: Math.round(base.hp * scale * (1 + lv * 0.08)),
-            dmg: Math.round(base.dmg * scale), speed: base.speed * (1 + lv * 0.012),
-            detect: 40, leash: 55, respawn: 999999,
-            exp: 0, gold: [0,0], loot: [],
-            weak: ['water','earth','fire'][i % 3], resist: ['fire','lightning','ice'][i % 3]
-          });
-          const angle = (Math.PI * 2 * i / n) + Math.PI;
-          const x = Math.cos(angle) * 9, z = Math.sin(angle) * 9;
-          const bot = Monsters.spawn(def, x, z);
-          bot.hp = bot.maxHp = def.hp;
-        }
-        Player.pos.set(0, Game.heightAt(0,0), 0);
-        if (Player.model) Player.model.position.copy(Player.pos);
-        if (UI && UI.toast) UI.toast('Arena ' + n + 'v' + n + ' dimulai · Kesulitan ' + difficulty + ' · Bot Lv ' + lv, 'quest');
-      }
+      Arena: Arena, Audio: AudioManager, Physics: Physics, startArena: function (teamSize, difficulty) { Arena.start(teamSize, difficulty); },
+      stopArena: function () { Arena.clear(); }
     };
     J.boot();
   } catch (err) {

@@ -27,7 +27,7 @@
 
 <!-- HUD permainan -->
 <div id="hud">
-  <div id="topLeft" class="panel"><div class="label">Stamina</div><div class="bar"><div id="staminaFill"></div></div></div>
+  
   <div id="topRight" class="panel"><div id="statusText">Diam</div><div id="infoText">-- FPS</div></div>
   <div id="hint">Geser kiri untuk bergerak. Geser kanan untuk memutar kamera.</div>
   <div id="joyZone"></div><div id="joyBase"><div id="joyKnob"></div></div>
@@ -48,9 +48,18 @@
     <button id="btnUlt" class="action-btn ultimate" type="button"><span class="cd"></span><span class="ct"></span><b>ULT</b><small id="bnUlt">Ultimate</small></button>
   </div>
   <button id="btnBag" type="button" class="small-ui">TAS</button>
+  <button id="btnMap" type="button" class="small-ui">PETA</button>
   <button id="btnInteract" type="button" class="interact-btn">BICARA</button>
   <div id="labels"></div><div id="toasts"></div><div id="banner"></div><div id="hurtFlash"></div>
   <div id="dialog" class="modal-card"><h2 id="dlgName"></h2><small id="dlgRole"></small><p id="dlgText"></p><div id="dlgChoices"></div></div>
+  <div id="mapPanel" class="modal-card map-card">
+    <header class="inv-header"><div><div class="inv-kicker">WORLD ATLAS</div><h2>PETA DUNIA</h2><p>Jelajahi enam wilayah dan temukan bioma baru.</p></div><button id="mapClose" class="close-btn" type="button" aria-label="Tutup peta">✕</button></header>
+    <div class="world-map-visual" aria-label="Peta enam wilayah">
+      <span class="map-route route-a"></span><span class="map-route route-b"></span><span class="map-route route-c"></span>
+      <span class="map-dot home-dot">AWAL</span><span class="map-dot forest-dot">HUTAN</span><span class="map-dot reef-dot">KARANG</span><span class="map-dot snow-dot">SALJU</span><span class="map-dot volcano-dot">KAWAH</span><span class="map-dot" style="left:76%;top:8%;background:#c9b8ff">LANGIT</span>
+    </div>
+    <div id="mapDestinations" class="map-destinations"></div>
+  </div>
   <div id="inventory" class="modal-card inventory-card">
     <header class="inv-header"><div><div class="inv-kicker">ADVENTURER STORAGE</div><h2>TAS PETUALANG</h2><p>Kelola barang dan lihat kemampuan karaktermu.</p></div><button id="invClose" class="close-btn" type="button" aria-label="Tutup tas">✕</button></header>
     <div class="inv-wallet"><span>◈ GOLD</span><b id="invGold">0 G</b></div>
@@ -98,6 +107,8 @@
     <button id="rotateBtn" class="mode-choice" type="button"><b>↻ ROTASI LAYAR</b><small>Kunci ke lanskap jika browser mendukung.</small></button>
     <label class="menu-label" for="qualitySelect">KUALITAS GRAFIS</label><select id="qualitySelect" class="menu-select"><option value="0.75">Hemat</option><option value="1" selected>Seimbang</option><option value="1.5">Tinggi</option></select>
     <label class="menu-label" for="cameraSelect">SENSITIVITAS KAMERA</label><select id="cameraSelect" class="menu-select"><option value="0.0035">Rendah</option><option value="0.0055" selected>Normal</option><option value="0.008">Tinggi</option></select>
+    <label class="menu-label" for="musicVolume">VOLUME MUSIK</label><div class="volume-row"><input id="musicVolume" type="range" min="0" max="1" step="0.05" value="0.2"><small id="musicVolumeText">20%</small></div>
+    <label class="menu-label" for="sfxVolume">VOLUME EFEK SUARA</label><div class="volume-row"><input id="sfxVolume" type="range" min="0" max="1" step="0.05" value="0.65"><small id="sfxVolumeText">65%</small></div>
     <p id="settingsStatus" class="arena-note">Beberapa fitur fullscreen dan rotasi bergantung pada dukungan browser serta mode instalasi.</p>
   </div>
 </div>
@@ -120,8 +131,9 @@
   const arena=$('arenaMenu'), settings=$('settingsMenu');
   let playing=false, currentMode='open';
   function hideMenus(){[main,modes,pause,arena,settings].forEach(x=>x.classList.add('hidden'));}
-  function showGame(mode){currentMode=mode||'open';hideMenus();hud.classList.add('active');playing=true;}
-  function showMain(){hideMenus();main.classList.remove('hidden');hud.classList.remove('active');playing=false;}
+  function stopCurrentMode(nextMode){if(currentMode==='arena'&&nextMode!=='arena'&&window.JKM&&JKM.rpg&&JKM.rpg.stopArena) JKM.rpg.stopArena();}
+  function showGame(mode){const next=mode||'open';stopCurrentMode(next);currentMode=next;hideMenus();hud.classList.add('active');playing=true;if(window.JKM&&JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.startMusic();}
+  function showMain(){stopCurrentMode('title');if(window.JKM&&JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.stopMusic();hideMenus();main.classList.remove('hidden');hud.classList.remove('active');playing=false;}
   $('menuPlay').addEventListener('click',()=>showGame('open'));
   $('menuModes').addEventListener('click',()=>{hideMenus();modes.classList.remove('hidden')});
   $('modeBack').addEventListener('click',showMain);
@@ -149,6 +161,8 @@
     $('settingsStatus').textContent='Kualitas grafis diterapkan. Jika FPS turun, pilih Hemat.';
   });
   $('cameraSelect').addEventListener('change',e=>{if(window.JKM) JKM.Config.camera.sens=Number(e.target.value);$('settingsStatus').textContent='Sensitivitas kamera diperbarui.';});
+  $('musicVolume').addEventListener('input',e=>{const v=Number(e.target.value);if(window.JKM&&JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.setMusicVolume(v);$('musicVolumeText').textContent=Math.round(v*100)+'%';});
+  $('sfxVolume').addEventListener('input',e=>{const v=Number(e.target.value);if(window.JKM&&JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.setSfxVolume(v);$('sfxVolumeText').textContent=Math.round(v*100)+'%';});
   $('resumeGame').addEventListener('click',()=>showGame(currentMode));
   $('backToTitle').addEventListener('click',showMain);
   window.addEventListener('keydown',e=>{if(e.code==='Escape'&&playing){pause.classList.remove('hidden');hud.classList.remove('active');playing=false;}});

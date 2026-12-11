@@ -1,5 +1,5 @@
 /* ==========================================================
-   JKM: ELEMENTAL WORLD  -  TAHAP 1
+   JKM: ELEMENTAL WORLD  -  V0.5 MULTI-ISLAND WORLD
    Dunia pulau 3D, karakter sementara, kamera third-person,
    joystick virtual, jalan/lari, lompat, HUD.
 
@@ -32,12 +32,20 @@
      ======================================================== */
   const Config = {
     seed: 20260101,
-    islandRadius: 100,
-    meshSize: 260,
-    meshSegments: 110,
-    walkableMin: 0.2,          // tinggi minimum yang boleh diinjak (di bawah itu = air)
-    treeCount: 170,
-    rockCount: 70,
+    islandRadius: 250,
+    meshSize: 1450,
+    meshSegments: 250,
+    walkableMin: 0.2,
+    treeCount: 300,
+    rockCount: 150,
+    islands: [
+      { id: 'home', name: 'Pulau Awal', x: 0, z: 0, radius: 250, minLevel: 1, biome: 'grass' },
+      { id: 'forest', name: 'Pulau Hutan', x: -420, z: 0, radius: 105, minLevel: 1, biome: 'forest' },
+      { id: 'reef', name: 'Pulau Karang', x: 0, z: 420, radius: 105, minLevel: 3, biome: 'reef' },
+      { id: 'snow', name: 'Pulau Salju', x: 0, z: -420, radius: 105, minLevel: 5, biome: 'snow' },
+      { id: 'volcano', name: 'Pulau Vulkanik', x: 420, z: 0, radius: 105, minLevel: 10, biome: 'volcano' },
+      { id: 'sky', name: 'Pulau Langit', x: 420, z: -420, radius: 90, minLevel: 15, biome: 'sky', baseHeight: 55 }
+    ],
     cloudCount: 9,
     maxPixelRatio: 1.5,        // batas resolusi demi performa HP kelas menengah
     player: {
@@ -47,10 +55,6 @@
       runThreshold: 0.8,       // dorongan joystick minimal untuk berlari
       jumpSpeed: 8,
       gravity: 24,
-      staminaMax: 100,
-      staminaDrain: 20,        // per detik saat berlari
-      staminaRegen: 14,        // per detik saat tidak berlari
-      staminaResume: 25        // stamina minimal agar bisa berlari lagi setelah habis
     },
     camera: {
       fov: 62,
@@ -124,9 +128,9 @@
 
       this.scene = new THREE.Scene();
       this.scene.background = new THREE.Color(0xbfe3f5);
-      this.scene.fog = new THREE.Fog(0xbfe3f5, 70, 300);
+      this.scene.fog = new THREE.Fog(0xbfe3f5, 100, 1050);
 
-      this.camera = new THREE.PerspectiveCamera(Config.camera.fov, window.innerWidth / window.innerHeight, 0.1, 900);
+      this.camera = new THREE.PerspectiveCamera(Config.camera.fov, window.innerWidth / window.innerHeight, 0.1, 1600);
 
       window.addEventListener('resize', () => this.resize());
       window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 250));
@@ -271,11 +275,36 @@
   const World = {
     water: null, sky: null, sun: null, clouds: [],
 
+    setBiome: function (id) {
+      const palette = {
+        home: [0xffffff, 0xbfe3f5], forest: [0xd0ffd2, 0x9dc9a4],
+        reef: [0xb2fff5, 0x75cbd0], snow: [0xd7f5ff, 0xb8d5e7],
+        volcano: [0xffc1a0, 0x806d72], sky: [0xc3d9ff, 0x426da5]
+      };
+      const c=palette[id]||palette.home;
+      if(Game.scene&&Game.scene.background&&Game.scene.background.setHex)Game.scene.background.setHex(c[1]);
+      if(Game.scene&&Game.scene.fog&&Game.scene.fog.color&&Game.scene.fog.color.setHex)Game.scene.fog.color.setHex(c[1]);
+      if(this.sky&&this.sky.material&&this.sky.material.color&&this.sky.material.color.setHex)this.sky.material.color.setHex(c[0]);
+      this.currentBiome=id;
+    },
+
+    nearestIsland: function (x, z) {
+      let best = null, ratio = Infinity;
+      for (const island of Config.islands) {
+        const d = Math.hypot(x - island.x, z - island.z) / island.radius;
+        if (d < ratio) { ratio = d; best = island; }
+      }
+      return { island: best, ratio: ratio };
+    },
+
+    currentBiome: 'home',
+
     heightAt: function (x, z) {
-      const d = Math.hypot(x, z) / Config.islandRadius;
-      const f = Math.max(0, 1 - Math.pow(d, 2.4));        // 1 di tengah, 0 di tepi pulau
+      const near = World.nearestIsland(x, z), d = near.ratio;
+      if (d > 1.02) return -3;
+      const f = Math.max(0, 1 - Math.pow(d, 2.4));
       const n = fbm(x * 0.018 + 50, z * 0.018 + 50);
-      return f * (3 + n * 9) - 3 * (1 - f);
+      return (near.island.baseHeight || 0) + f * (3 + n * 9) - 3 * (1 - f);
     },
 
     init: function (game) {
@@ -287,6 +316,8 @@
       this.buildTrees(game);
       this.buildRocks(game);
       this.buildVillage(game);
+      this.buildBiomeLandmarks(game);
+      this.buildRemoteIslands(game);
       this.buildClouds(game);
     },
 
@@ -298,7 +329,7 @@
     },
 
     buildSky: function (game) {
-      const R = 500;
+      const R = 1900;
       const geo = new THREE.SphereGeometry(R, 16, 10);
       const pos = geo.attributes.position;
       const colors = new Float32Array(pos.count * 3);
@@ -314,7 +345,7 @@
       game.scene.add(this.sky);
 
       this.sun = new THREE.Mesh(new THREE.SphereGeometry(16, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff4c2, fog: false }));
-      this.sunDir = new THREE.Vector3(0.45, 0.75, 0.3).normalize().multiplyScalar(440);
+      this.sunDir = new THREE.Vector3(0.45, 0.75, 0.3).normalize().multiplyScalar(1050);
       game.scene.add(this.sun);
     },
 
@@ -328,11 +359,26 @@
       for (let i = 0; i < pos.count; i++) {
         const h = this.heightAt(pos.getX(i), pos.getZ(i));
         pos.setY(i, h);
-        if (h < 0) c.set(0xb9a574);            // dasar laut
-        else if (h < 0.9) c.set(0xe3d3a0);     // pasir pantai
-        else if (h < 6.5) c.set(0x5fa04e);     // rumput
-        else if (h < 9.5) c.set(0x4a7d3f);     // rumput tinggi
-        else c.set(0x8b8d90);                  // batu puncak
+        const x = pos.getX(i), z = pos.getZ(i), near = this.nearestIsland(x, z), island = near.island;
+        if (h < 0) c.set(0x8bbbc4);
+        else if (island.biome === 'sky') c.set(h > 60 ? 0xe6f4ff : 0x8bbbd3);
+        else if (island.biome === 'snow') c.set(h < 1 ? 0xc8dce2 : (h > 7 ? 0xf0f7fb : 0xa8c6cf));
+        else if (island.biome === 'volcano') c.set(h < 1 ? 0x8d624d : (h > 7 ? 0x51464a : 0x9a543a));
+        else if (island.biome === 'reef') c.set(h < 1 ? 0x9bd5c8 : (h > 7 ? 0x668d82 : 0x55a99a));
+        else if (island.biome === 'forest') c.set(h < 1 ? 0xd5c58d : (h > 7 ? 0x285b36 : 0x397d43));
+        else {
+          const forest = x < -75 && Math.abs(z) < 125;
+          const snow = z < -95 && Math.abs(x) < 125;
+          const volcano = x > 95 && Math.abs(z) < 125;
+          const coast = z > 105 && Math.abs(x) < 125;
+          if (h < 0.9) c.set(coast ? 0xd9c48d : 0xe3d3a0);
+          else if (snow) c.set(h > 7 ? 0xdce8ee : 0x9bb9bd);
+          else if (volcano) c.set(h > 7 ? 0x62565a : 0x9b5840);
+          else if (forest) c.set(h > 6.5 ? 0x315f3b : 0x397a43);
+          else if (h < 6.5) c.set(0x5fa04e);
+          else if (h < 9.5) c.set(0x4a7d3f);
+          else c.set(0x8b8d90);
+        }
         c.offsetHSL(0, 0, (rng() - 0.5) * 0.07);
         colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
       }
@@ -342,7 +388,7 @@
     },
 
     buildWater: function (game) {
-      const geo = new THREE.PlaneGeometry(1500, 1500);
+      const geo = new THREE.PlaneGeometry(2200, 2200);
       geo.rotateX(-Math.PI / 2);
       this.water = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({
         color: 0x2a9fd6, transparent: true, opacity: 0.82, shininess: 70, specular: 0x99ccee
@@ -364,8 +410,9 @@
       let tries = 0;
       while (placed.length < N && tries < N * 12) {
         tries++;
-        const a = rng() * Math.PI * 2, r = Math.sqrt(rng()) * Config.islandRadius * 0.95;
-        const x = Math.cos(a) * r, z = Math.sin(a) * r;
+        const zone = rng() < 0.72 ? Config.islands[0] : Config.islands[1];
+        const a = rng() * Math.PI * 2, r = Math.sqrt(rng()) * zone.radius * 0.9;
+        const x = zone.x + Math.cos(a) * r, z = zone.z + Math.sin(a) * r;
         const h = this.heightAt(x, z);
         if (h < 1.3 || h > 8.5) continue;
         if (Math.hypot(x, z) < 6) continue;                    // area aman tempat pemain muncul
@@ -398,8 +445,10 @@
       let n = 0, tries = 0;
       while (n < N && tries < N * 12) {
         tries++;
-        const a = rng() * Math.PI * 2, r = Math.sqrt(rng()) * Config.islandRadius * 0.95;
-        const x = Math.cos(a) * r, z = Math.sin(a) * r;
+        const zones = [Config.islands[0], Config.islands[2], Config.islands[3], Config.islands[4]];
+        const zone = zones[Math.floor(rng() * zones.length)];
+        const a = rng() * Math.PI * 2, r = Math.sqrt(rng()) * zone.radius * 0.88;
+        const x = zone.x + Math.cos(a) * r, z = zone.z + Math.sin(a) * r;
         const h = this.heightAt(x, z);
         if (h < 0.6 || h > 11) continue;
         if (Math.hypot(x, z) < 5) continue;
@@ -445,6 +494,41 @@
       well.position.set(0,this.heightAt(0,0)+0.4,10); game.scene.add(well); game.colliders.push({x:0,z:10,r:1.5});
     },
 
+    buildBiomeLandmarks: function (game) {
+      // Landmark sederhana sebagai penanda kawasan di pulau besar.
+      const makeCone = (x,z,r,h,color) => { const y=this.heightAt(x,z); const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,7),new THREE.MeshLambertMaterial({color:color,flatShading:true})); m.position.set(x,y+h/2,z); game.scene.add(m); game.colliders.push({x,z,r:r*.55}); };
+      // Kawah gunung api di timur.
+      makeCone(142,0,15,27,0x67433b);
+      const lava=new THREE.Mesh(new THREE.TorusGeometry(8,.65,6,20),new THREE.MeshBasicMaterial({color:0xff6a24})); lava.rotation.x=Math.PI/2; lava.position.set(142,this.heightAt(142,0)+18,0); game.scene.add(lava);
+      // Kristal es di utara.
+      for(let i=0;i<5;i++){const x=-9+i*4,z=-142+(i%2)*3,y=this.heightAt(x,z);const c=new THREE.Mesh(new THREE.ConeGeometry(2.2,8+(i%3)*2,5),new THREE.MeshLambertMaterial({color:0xbcecff,flatShading:true,emissive:0x183c52}));c.position.set(x,y+4,z);c.rotation.z=(i-2)*.12;game.scene.add(c);game.colliders.push({x,z,r:1.4});}
+      // Hutan tua di barat.
+      for(let i=0;i<7;i++){const x=-142+(i%3)*5,z=-10+Math.floor(i/3)*6,y=this.heightAt(x,z);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.45,.7,5,6),new THREE.MeshLambertMaterial({color:0x60452f}));trunk.position.set(x,y+2.5,z);game.scene.add(trunk);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(3.2,1),new THREE.MeshLambertMaterial({color:0x285c39,flatShading:true}));crown.position.set(x,y+6,z);game.scene.add(crown);game.colliders.push({x,z,r:1.1});}
+      // Reruntuhan pesisir selatan.
+      for(let i=0;i<4;i++){const x=-7+i*5,z=145,y=this.heightAt(x,z);const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.65,.8,5,5),new THREE.MeshLambertMaterial({color:0x9a8b72}));pillar.position.set(x,y+2.5,z);game.scene.add(pillar);game.colliders.push({x,z,r:.9});}
+    },
+
+    buildRemoteIslands: function (game) {
+      const portalColors = { forest: 0x63d879, reef: 0x4ce0d0, snow: 0x9be8ff, volcano: 0xff7138, sky: 0xe7f4ff };
+      for (const island of Config.islands) {
+        if (island.id === 'home') continue;
+        const x=island.x, z=island.z, y=this.heightAt(x,z), color=portalColors[island.biome];
+        const ring=new THREE.Mesh(new THREE.TorusGeometry(5.2,.35,7,28),new THREE.MeshBasicMaterial({color:color,transparent:true,opacity:.9}));
+        ring.rotation.x=Math.PI/2; ring.position.set(x,y+.18,z); game.scene.add(ring);
+        for(let i=0;i<4;i++){const a=i*Math.PI/2,px=x+Math.cos(a)*6.2,pz=z+Math.sin(a)*6.2;const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.35,.55,2.4,6),new THREE.MeshLambertMaterial({color:color,emissive:color}));pillar.position.set(px,y+1.2,pz);game.scene.add(pillar);game.colliders.push({x:px,z:pz,r:.55});}
+        if(island.biome==='volcano'){
+          const cone=new THREE.Mesh(new THREE.ConeGeometry(16,25,7),new THREE.MeshLambertMaterial({color:0x65463f,flatShading:true}));cone.position.set(x+23,y+12,z-12);game.scene.add(cone);
+          const lava=new THREE.Mesh(new THREE.TorusGeometry(5,.7,6,18),new THREE.MeshBasicMaterial({color:0xff5722}));lava.rotation.x=Math.PI/2;lava.position.set(x+23,y+20,z-12);game.scene.add(lava);
+        } else if(island.biome==='snow'){
+          for(let i=0;i<5;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(2,7+(i%3)*2,5),new THREE.MeshLambertMaterial({color:0xc8efff,flatShading:true}));c.position.set(x-14+i*6,y+4,z+17+(i%2)*3);game.scene.add(c);}
+        } else if(island.biome==='reef'){
+          for(let i=0;i<6;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(1.5,4+(i%3),5),new THREE.MeshLambertMaterial({color:i%2?0xf08d82:0xf2c66d,flatShading:true}));c.position.set(x-15+i*6,y+2,z+18);game.scene.add(c);}
+        } else if(island.biome==='sky'){
+          for(let i=0;i<6;i++){const c=new THREE.Mesh(new THREE.OctahedronGeometry(2.2+(i%2),0),new THREE.MeshLambertMaterial({color:0xc6efff,emissive:0x315b77,flatShading:true}));c.position.set(x-14+i*5,y+7+(i%3)*2,z+14+(i%2)*5);game.scene.add(c);}
+        }
+      }
+    },
+
     buildClouds: function (game) {
       const geo = new THREE.IcosahedronGeometry(1, 1);
       const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false });
@@ -456,7 +540,7 @@
           m.scale.set(9 + rng() * 5, 4 + rng() * 2, 6 + rng() * 3);
           g.add(m);
         }
-        const a = rng() * Math.PI * 2, r = 130 + rng() * 170;
+        const a = rng() * Math.PI * 2, r = 300 + rng() * 430;
         g.position.set(Math.cos(a) * r, 75 + rng() * 40, Math.sin(a) * r);
         game.scene.add(g);
         this.clouds.push(g);
@@ -470,13 +554,13 @@
       this.water.position.y = Math.sin(game.time * 0.8) * 0.05;
       for (const c of this.clouds) {
         c.position.x += dt * 1.5;
-        if (c.position.x > 320) c.position.x = -320;
+        if (c.position.x > 850) c.position.x = -850;
       }
     }
   };
 
   /* ========================================================
-     SISTEM: PLAYER - karakter sementara, gerak, lari, lompat, stamina
+     SISTEM: PLAYER - karakter sementara, gerak bebas, lari, lompat
      (Nanti: elemen, skill, HP, dan combat ditambahkan sebagai
      sistem terpisah yang membaca Player.pos / Player.heading)
      ======================================================== */
@@ -485,8 +569,6 @@
     heading: 0,
     vy: 0,
     grounded: true,
-    stamina: Config.player.staminaMax,
-    exhausted: false,
     running: false,
     state: 'Diam',
     speed: 0,
@@ -561,18 +643,11 @@
         dirX /= len; dirZ /= len;
       }
 
-      /* --- jalan atau lari + stamina --- */
-      if (this.exhausted && this.stamina >= P.staminaResume) this.exhausted = false;
-      this.running = m >= P.runThreshold && !this.exhausted && this.stamina > 0;
+      /* --- gerak bebas: tidak memakai stamina / kelelahan --- */
+      this.running = m >= P.runThreshold;
       let speed = 0;
       if (m > 0.05) {
         speed = this.running ? P.runSpeed : P.walkSpeed * clamp(m / P.runThreshold, 0.3, 1);
-      }
-      if (this.running) {
-        this.stamina -= P.staminaDrain * dt;
-        if (this.stamina <= 0) { this.stamina = 0; this.exhausted = true; }
-      } else {
-        this.stamina = Math.min(P.staminaMax, this.stamina + P.staminaRegen * dt);
       }
       this.speed = speed;
 
@@ -675,29 +750,25 @@
   };
 
   /* ========================================================
-     SISTEM: HUD - bar stamina, status, FPS, koordinat
+     SISTEM: HUD - status, FPS, koordinat
      ======================================================== */
   const HUD = {
-    fill: null, status: null, info: null,
+    status: null, info: null,
     frames: 0, acc: 0, fps: 0,
 
     init: function () {
-      this.fill = document.getElementById('staminaFill');
       this.status = document.getElementById('statusText');
       this.info = document.getElementById('infoText');
     },
 
     update: function (dt) {
-      const pct = Player.stamina / Config.player.staminaMax * 100;
-      this.fill.style.width = pct.toFixed(1) + '%';
-      this.fill.classList.toggle('empty', Player.exhausted);
-      this.status.textContent = Player.state;
+      if (this.status) this.status.textContent = Player.state;
 
       this.frames++; this.acc += dt;
       if (this.acc >= 0.5) {
         this.fps = Math.round(this.frames / this.acc);
         this.frames = 0; this.acc = 0;
-        this.info.textContent = this.fps + ' FPS  |  X ' + Math.round(Player.pos.x) + '  Z ' + Math.round(Player.pos.z);
+        if (this.info) this.info.textContent = this.fps + ' FPS  |  X ' + Math.round(Player.pos.x) + '  Z ' + Math.round(Player.pos.z);
       }
     }
   };
@@ -721,6 +792,7 @@
   window.JKM = {
     Game: Game,
     Config: Config,
+    World: World,
     Input: Input,
     Player: Player,
     util: { clamp: clamp, smooth: smooth, lerpAngle: lerpAngle },
