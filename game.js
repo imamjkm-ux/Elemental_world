@@ -133,7 +133,7 @@
       this.scene.background = new THREE.Color(0x83b8d8);
       this.scene.fog = new THREE.Fog(0x8fb8ce, 260, 1550);
 
-      this.camera = new THREE.PerspectiveCamera(Config.camera.fov, window.innerWidth / window.innerHeight, 0.1, 1600);
+      this.camera = new THREE.PerspectiveCamera(Config.camera.fov, window.innerWidth / window.innerHeight, 0.1, 9000);
 
       window.addEventListener('resize', () => this.resize());
       window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 250));
@@ -332,8 +332,9 @@
     },
 
     buildSky: function (game) {
-      const R = 1900;
-      const geo = new THREE.SphereGeometry(R, 16, 10);
+      const R = 5200;
+      // Segmen tinggi + radius di luar jarak pandang dunia mencegah tepi kubah terlihat terpotong.
+      const geo = new THREE.SphereGeometry(R, 48, 32);
       const pos = geo.attributes.position;
       const colors = new Float32Array(pos.count * 3);
       const horizon = new THREE.Color(0x83b8d8), top = new THREE.Color(0x245a9a), c = new THREE.Color();
@@ -348,7 +349,7 @@
       game.scene.add(this.sky);
 
       this.sun = new THREE.Mesh(new THREE.SphereGeometry(16, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff4c2, fog: false }));
-      this.sunDir = new THREE.Vector3(0.45, 0.75, 0.3).normalize().multiplyScalar(1050);
+      this.sunDir = new THREE.Vector3(0.45, 0.75, 0.3).normalize().multiplyScalar(3200);
       game.scene.add(this.sun);
     },
 

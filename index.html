@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0e1c26">
-<title>JKM: Elemental World</title>
+<title>JKM: Elemental World V0.7.3</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -116,6 +116,7 @@
   <div class="menu-card"><button class="back-menu" id="settingsBack" type="button">← KEMBALI</button><div class="eyebrow">KUSTOMISASI PERMAINAN</div><h2>PENGATURAN</h2>
     <button id="fullscreenBtn" class="mode-choice" type="button"><b>⛶ LAYAR PENUH</b><small>Aktifkan tampilan fullscreen.</small></button>
     <button id="rotateBtn" class="mode-choice" type="button"><b>↻ ROTASI LAYAR</b><small>Kunci ke lanskap jika browser mendukung.</small></button>
+    <label class="menu-label" for="profileNameInput">NAMA PROFIL PETUALANG</label><input id="profileNameInput" class="menu-select" type="text" maxlength="24" placeholder="Nama pemain" autocomplete="off"><button id="saveProfileBtn" class="mode-choice" type="button"><b>💾 SIMPAN PROGRES</b><small>Simpan level, EXP, HP, MP, item, elemen, dan fusion di perangkat ini.</small></button>
     <label class="menu-label" for="qualitySelect">KUALITAS GRAFIS</label><select id="qualitySelect" class="menu-select"><option value="0.75">Hemat</option><option value="1" selected>Seimbang</option><option value="1.5">Tinggi</option></select>
     <label class="menu-label" for="cameraSelect">SENSITIVITAS KAMERA</label><select id="cameraSelect" class="menu-select"><option value="0.0035">Rendah</option><option value="0.0055" selected>Normal</option><option value="0.008">Tinggi</option></select>
     <label class="menu-label" for="musicVolume">VOLUME MUSIK</label><div class="volume-row"><input id="musicVolume" type="range" min="0" max="1" step="0.05" value="0.2"><small id="musicVolumeText">20%</small></div>
@@ -145,6 +146,15 @@
   function stopCurrentMode(nextMode){if(currentMode==='arena'&&nextMode!=='arena'&&window.JKM&&JKM.rpg&&JKM.rpg.stopArena) JKM.rpg.stopArena();}
   function showGame(mode){const next=mode||'open';stopCurrentMode(next);currentMode=next;hideMenus();hud.classList.add('active');playing=true;if(window.JKM&&JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.startMusic();}
   function showMain(){stopCurrentMode('title');if(window.JKM&&JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.stopMusic();hideMenus();main.classList.remove('hidden');hud.classList.remove('active');playing=false;}
+  const profileInput=$('profileNameInput');
+  if(profileInput&&window.JKM&&JKM.rpg&&JKM.rpg.Stats)profileInput.value=JKM.rpg.Stats.profileName||'Petualang JKM';
+  $('saveProfileBtn').addEventListener('click',()=>{
+    if(!window.JKM||!JKM.rpg||!JKM.rpg.Stats)return;
+    const name=(profileInput.value||'').trim().slice(0,24)||'Petualang JKM';
+    JKM.rpg.Stats.profileName=name;
+    const ok=JKM.rpg.Stats.saveLocal();
+    $('settingsStatus').textContent=ok?'Profil '+name+' dan progres berhasil disimpan di perangkat ini.':'Penyimpanan gagal. Periksa ruang penyimpanan browser.';
+  });
   $('menuPlay').addEventListener('click',()=>showGame('open'));
   $('menuModes').addEventListener('click',()=>{hideMenus();modes.classList.remove('hidden')});
   $('btnMode').addEventListener('click',()=>{if(!playing)return;hud.classList.remove('active');hideMenus();modes.classList.remove('hidden');});

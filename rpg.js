@@ -178,6 +178,38 @@
       this.recalc();
       this.hp = this.maxHp;
       this.mp = this.maxMp;
+      this.loadLocal();
+      this.saveClock = 0;
+    },
+    saveLocal: function () {
+      try {
+        const fusionIds=ORDER.filter(id=>id.indexOf('fusion_')===0);
+        const payload={version:2,profileName:this.profileName||'Petualang JKM',level:this.level,exp:this.exp,hp:this.hp,mp:this.mp,
+          items:Object.assign({},Inventory.items),element:Combat&&ELEMENTS[Combat.element]?Combat.element:'fire',
+          fusionElements:fusionIds.reduce((out,id)=>{out[id]=ELEMENTS[id];return out;},{}),
+          fusionItemDefs:fusionIds.reduce((out,id)=>{if(ITEM_DEFS[id])out[id]=ITEM_DEFS[id];return out;},{})};
+        localStorage.setItem('jkm_elemental_profile_v1',JSON.stringify(payload)); return true;
+      } catch(e){ console.warn('Gagal menyimpan progres:',e); return false; }
+    },
+    loadLocal: function () {
+      try {
+        const raw=localStorage.getItem('jkm_elemental_profile_v1'); if(!raw)return false;
+        const d=JSON.parse(raw); if(!d||(d.version!==1&&d.version!==2))return false;
+        this.profileName=typeof d.profileName==='string'?d.profileName:'Petualang JKM';
+        this.level=Math.max(1,Math.min(MAX_LEVEL,Number(d.level)||1));this.recalc();
+        this.exp=Math.max(0,Math.min(this.expNext-1,Number(d.exp)||0));
+        this.hp=Math.max(1,Math.min(this.maxHp,Number(d.hp)||this.maxHp));this.mp=Math.max(0,Math.min(this.maxMp,Number(d.mp)||this.maxMp));
+        if(d.fusionElements&&typeof d.fusionElements==='object')for(const id of Object.keys(d.fusionElements)){
+          if(id.indexOf('fusion_')!==0)continue; const el=d.fusionElements[id];
+          if(el&&el.id===id&&el.basic&&el.s1&&el.s2&&el.ult){ELEMENTS[id]=el;if(!ORDER.includes(id))ORDER.push(id);}
+          const def=d.fusionItemDefs&&d.fusionItemDefs[id];if(def){ITEM_DEFS[id]=def;if(!ITEM_ORDER.includes(id))ITEM_ORDER.push(id);}
+        }
+        if(d.items&&typeof d.items==='object')for(const k of Object.keys(d.items)){
+          if(!/^(gold|core|fire|stone|forestBloom|iceShard|magmaCore|coralPearl|skyCrystal|fireblaze|tidalheart|terracore|windcrest|lightning|frostheart|potion|fusion_[a-z_]+)$/.test(k))continue;
+          const v=Number(d.items[k]);if(Number.isFinite(v))Inventory.items[k]=Math.max(0,Math.floor(v));
+        }
+        this.savedElement=typeof d.element==='string'&&ELEMENTS[d.element]?d.element:'fire';return true;
+      } catch(e){ console.warn('Gagal memuat progres:',e); return false; }
     },
 
     recalc: function () {
@@ -1433,20 +1465,46 @@
     stopMusic:function(){this.musicOn=false;for(const n of this.oscillators){try{n.osc.stop();}catch(e){}try{n.osc.disconnect();n.gain.disconnect();}catch(e){}}this.oscillators.length=0;},
     effect:function(kind, element, slot){
       if(!this.unlock())return;
-      const base={fire:1.08,water:.82,earth:.58,wind:1.42,lightning:1.72,ice:1.25};
-      const pitch=base[element]||1;
-      const presets={
-        basic:{f:430,d:.09,w:'triangle',end:.55}, skill:{f:610,d:.19,w:'sine',end:1.35}, ultimate:{f:170,d:.5,w:'sawtooth',end:.32}, hit:{f:125,d:.1,w:'square',end:.7}, win:{f:880,d:.32,w:'sine',end:1.5}, switch:{f:520,d:.14,w:'triangle',end:1.7}
+      // Profil suara khusus untuk tiap elemen dasar dan fusion.
+      const id=String(element||'').toLowerCase();
+      let family=id;
+      if(/fire|api|plasma|magma|bara/.test(id))family='fire';
+      else if(/water|air|tide|uap|kabut|topan/.test(id))family='water';
+      else if(/earth|tanah|terra|lumpur|kristal|magnet|debu/.test(id))family='earth';
+      else if(/wind|angin|storm|badai/.test(id))family='wind';
+      else if(/lightning|petir|spark|aurora/.test(id))family='lightning';
+      else if(/ice|es|frost|salju/.test(id))family='ice';
+      const profiles={
+        fire:{f:150,w:'sawtooth',harm:2.4,filter:1800,decay:.72},
+        water:{f:520,w:'sine',harm:1.5,filter:2600,decay:1.35},
+        earth:{f:105,w:'triangle',harm:1.9,filter:900,decay:.58},
+        wind:{f:680,w:'sine',harm:2.1,filter:3400,decay:1.55},
+        lightning:{f:920,w:'square',harm:1.35,filter:4800,decay:.42},
+        ice:{f:760,w:'triangle',harm:2.8,filter:3800,decay:1.8}
       };
-      const variants={fire:[1.12,'sawtooth'],water:[.82,'sine'],earth:[.62,'triangle'],wind:[1.38,'sine'],lightning:[1.8,'square'],ice:[1.48,'triangle']};
-      const c=presets[kind]||presets.skill, v=variants[element]||[1,'sine'], now=this.ctx.currentTime;
-      const o=this.ctx.createOscillator(),g=this.ctx.createGain(),filter=this.ctx.createBiquadFilter();
-      o.type=(kind==='hit'?c.w:v[1]);
-      const f=c.f*pitch*(slot==='ult'?0.72:slot==='s2'?1.18:slot==='s1'?1.05:1);
-      o.frequency.setValueAtTime(f,now);o.frequency.exponentialRampToValueAtTime(Math.max(42,f*c.end*v[0]),now+c.d);
-      filter.type='lowpass';filter.frequency.setValueAtTime(element==='lightning'?4200:2200,now);filter.frequency.exponentialRampToValueAtTime(500,now+c.d);
-      g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(kind==='ultimate'?.22:.14,now+.012);g.gain.exponentialRampToValueAtTime(.0001,now+c.d);
-      o.connect(filter);filter.connect(g);g.connect(this.sfxGain);o.start(now);o.stop(now+c.d+.025);
+      const p=profiles[family]||{f:440,w:'sine',harm:2,filter:2400,decay:1};
+      const isUlt=kind==='ultimate'||slot==='ult';
+      const isSwitch=kind==='switch';
+      const now=this.ctx.currentTime;
+      const duration=isUlt?.72:(kind==='skill'?.28:(kind==='basic'?.12:.2));
+      const root=p.f*(isUlt?.72:(kind==='skill'?1.08:(isSwitch?1.35:1)));
+      const amp=isUlt?.2:(kind==='skill'?.14:.095);
+      const makeTone=(freq,type,level,delay,decay)=>{
+        const o=this.ctx.createOscillator(),g=this.ctx.createGain(),f=this.ctx.createBiquadFilter();
+        o.type=type; o.frequency.setValueAtTime(Math.max(35,freq),now+delay);
+        o.frequency.exponentialRampToValueAtTime(Math.max(35,freq*decay),now+delay+duration);
+        f.type='lowpass';f.frequency.setValueAtTime(p.filter,now+delay);f.frequency.exponentialRampToValueAtTime(420,now+delay+duration);
+        g.gain.setValueAtTime(.0001,now+delay);g.gain.exponentialRampToValueAtTime(level,now+delay+.014);g.gain.exponentialRampToValueAtTime(.0001,now+delay+duration);
+        o.connect(f);f.connect(g);g.connect(this.sfxGain);o.start(now+delay);o.stop(now+delay+duration+.03);
+      };
+      // Nada utama + harmonik membuat skill dan ultimate terdengar berbeda.
+      makeTone(root,p.w,amp,0,isUlt?.28:p.decay);
+      makeTone(root*p.harm,isUlt?'sawtooth':p.w,amp*(isUlt?.42:.28),isUlt?.055:.018,isUlt?.48:1.22);
+      if(isUlt){
+        makeTone(root*.5,'triangle',amp*.62,.12,.38);
+        // Tiga nada pendek sebagai aksen akhir ultimate.
+        makeTone(root*1.5,p.w,amp*.3,.22,1.65);
+      }
     }
   };
 
@@ -1611,7 +1669,7 @@
   };
 
   const Combat = {
-    element: 'fire', cd: {}, timers: [], projs: [], dash: null, buff: null, orb: null,
+    element: 'fire', cd: {}, timers: [], projs: [], dash: null, buff: null, orb: null, tornado: null,
 
     init: function () {
       Player.heading = Math.PI;      // menghadap menjauhi kamera saat mulai
@@ -1619,7 +1677,7 @@
       orb.position.set(0, -0.8, 0.12);
       Player.parts.armR.add(orb);
       this.orb = orb;
-      this.setElement('fire');
+      this.setElement(ELEMENTS[Stats.savedElement] ? Stats.savedElement : 'fire');
     },
 
     buildFusion: function () {
@@ -1666,11 +1724,52 @@
       this.fusion.glowMat.color.setHex(color);
       this.fusion.root.visible = true;
       if (UI.ready) UI.refreshSkills();
+      this.buildElementForm(id, color);
+      if (fromUser && this.elementForm) this.elementForm.scale.setScalar(0.01);
       if (fromUser) {
         AudioManager.effect('switch', id, 'switch');
         FX.ring(Player.pos, 2.0, color, 0.65, 'expand');
         FX.burst({x:Player.pos.x,y:Player.pos.y+1,z:Player.pos.z}, color, 22, 3.8, 0.8);
+        this.elementTransition = { t: 0, duration: 0.72 };
       }
+    },
+
+    // Wujud elemental: armor dan siluet berbeda, bukan hanya aura yang berubah warna.
+    buildElementForm: function (id, color) {
+      if (this.elementForm) {
+        Player.model.remove(this.elementForm);
+        this.elementForm.traverse(function (o) { if (o.geometry && o.geometry.dispose) o.geometry.dispose(); if (o.material && o.material.dispose) o.material.dispose(); });
+      }
+      const root = new THREE.Group(); root.name = 'ElementalForm_' + id;
+      const mat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.48, metalness: 0.18, emissive: color, emissiveIntensity: 0.16 });
+      const dark = new THREE.MeshStandardMaterial({ color: new THREE.Color(color).multiplyScalar(0.42), roughness: 0.78, metalness: 0.08 });
+      const add = (geo, material, x, y, z, sx, sy, sz, rz) => { const m = new THREE.Mesh(geo, material); m.position.set(x,y,z); m.scale.set(sx,sy,sz); if(rz)m.rotation.z=rz; root.add(m); return m; };
+      // Pelindung dada dan bahu selalu hadir, dengan bentuk spesifik tiap elemen.
+      add(new THREE.OctahedronGeometry(0.58, 1), mat, 0, 1.32, 0, 0.78, 0.58, 0.42);
+      add(new THREE.BoxGeometry(0.38,0.28,0.42), dark, -0.48,1.48,0,1,1,1);
+      add(new THREE.BoxGeometry(0.38,0.28,0.42), dark, 0.48,1.48,0,1,1,1);
+      if (id === 'fire') {
+        for(let i=0;i<5;i++) add(new THREE.ConeGeometry(0.16,0.58,5), mat, (i-2)*0.2, 2.05+(i%2)*0.12,-0.02,1,1,1,(i-2)*-0.18);
+        add(new THREE.ConeGeometry(0.22,0.62,6), dark, 0,0.35,0,1,1,1);
+      } else if (id === 'water') {
+        for(let i=0;i<3;i++) { add(new THREE.ConeGeometry(0.12,0.8,6),mat,-0.62+i*0.62,1.55,-0.08,1,1,1,Math.PI/2); }
+        add(new THREE.TorusGeometry(0.62,0.07,7,24),mat,0,1.12,0,1,1,1,Math.PI/2);
+      } else if (id === 'earth') {
+        for(let i=0;i<3;i++) add(new THREE.DodecahedronGeometry(0.27,0),dark,(i-1)*0.43,1.85,-0.02,1.1,1.25,0.9);
+        add(new THREE.DodecahedronGeometry(0.34,0),mat,0,2.18,0,1.2,0.9,1);
+      } else if (id === 'wind') {
+        for(let side of [-1,1]) { const wing=add(new THREE.ConeGeometry(0.34,1.15,5),mat,side*0.78,1.58,-0.08,1,1,0.48,side*-0.95); wing.rotation.x=Math.PI/2; }
+        add(new THREE.TorusGeometry(0.82,0.045,6,28),mat,0,1.42,0,1,1,1,Math.PI/2);
+      } else if (id === 'lightning') {
+        for(let side of [-1,1]) { add(new THREE.ConeGeometry(0.13,0.9,4),mat,side*0.36,2.18,-0.02,1,1,1,side*0.45); add(new THREE.BoxGeometry(0.12,0.72,0.12),dark,side*0.65,1.42,0,1,1,1,side*0.35); }
+      } else if (id === 'ice') {
+        for(let i=0;i<5;i++) add(new THREE.OctahedronGeometry(0.2,0),mat,(i-2)*0.25,2.02+(i%2)*0.16,-0.03,0.8,1.8,0.8);
+        add(new THREE.BoxGeometry(0.92,0.12,0.52),dark,0,1.03,0,1,1,1);
+      } else {
+        // Fusion: dua tanduk kristal dan pelat bahu melebar.
+        for(let side of [-1,1]) { add(new THREE.ConeGeometry(0.17,0.72,5),mat,side*0.42,2.12,0,1,1,1,side*0.32); add(new THREE.OctahedronGeometry(0.28,0),dark,side*0.68,1.52,0,1.5,0.8,1); }
+      }
+      root.scale.setScalar(1); Player.model.add(root); this.elementForm=root;
     },
 
     canAct: function () { return !Stats.dead && !UI.modal && !this.dash && !(Arena.active && Arena.finished); },
@@ -1759,7 +1858,10 @@
       FX.ring(c,sk.radius,color,0.8,'telegraph');
       if(el.id==='fire') {
         const g=new THREE.Group();
-        const core=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),FX.mat(0xffa12b,1)); core.scale.set(1.25,1.55,1.25);
+        const rockMat=FX.mat(0x49352e,1), hotMat=FX.mat(0xff7a20,0.95);
+        const core=new THREE.Mesh(new THREE.IcosahedronGeometry(1,2),rockMat); core.scale.set(1.35,1.45,1.28);
+        for(let i=0;i<13;i++){const a=i*2.399,r=0.72+(i%3)*0.13;const shard=new THREE.Mesh(new THREE.DodecahedronGeometry(0.28+(i%4)*0.09,0),i%3===0?hotMat:rockMat);shard.position.set(Math.cos(a)*r,Math.sin(a*1.7)*0.9,Math.sin(a)*r);shard.rotation.set(a,a*0.7,a*1.2);g.add(shard);}
+        const crack=new THREE.Mesh(new THREE.IcosahedronGeometry(0.94,1),hotMat);crack.scale.set(1.08,1.18,1.05);g.add(crack); core.material=rockMat;
         const halo=new THREE.Mesh(new THREE.SphereGeometry(1.65,10,8),FX.mat(0xff4b16,0.42));
         const tail=new THREE.Mesh(new THREE.ConeGeometry(1.05,3.8,8),FX.mat(0xff6a18,0.8)); tail.rotation.x=Math.PI;
         tail.position.y=2.1; g.add(core,halo,tail);
@@ -1767,15 +1869,20 @@
         FX.add(g,0.95,function(o,k){o.position.y=c.y+19-19*k;o.rotation.y+=0.12;o.scale.setScalar(1+0.12*Math.sin(k*18));});
         this.later(0.9,function(){FX.pillar(c,0xff7a1a,0.65,10,1.4);FX.burst({x:c.x,y:c.y+0.5,z:c.z},0xff8a20,30,9,1);self.aoeHit(c,sk,el,1);});
       } else if(el.id==='water') {
-        const g=new THREE.Group(), mat=FX.mat(0x37baff,0.88), glow=FX.mat(0x9beeff,0.8);
-        for(let i=0;i<7;i++){const part=new THREE.Mesh(new THREE.SphereGeometry(0.75-i*0.045,9,7),i%2?glow:mat);part.position.set(0,1.2, -i*0.9);g.add(part);}
-        const head=new THREE.Mesh(new THREE.ConeGeometry(0.8,1.8,7),glow);head.position.set(0,1.4,0.9);head.rotation.x=Math.PI/2;g.add(head);
-        const fin1=new THREE.Mesh(new THREE.ConeGeometry(0.55,1.2,5),mat);fin1.position.set(-0.8,1.7,-1);fin1.rotation.z=Math.PI/2;g.add(fin1);
-        const fin2=fin1.clone();fin2.position.x=0.8;fin2.rotation.z=-Math.PI/2;g.add(fin2);
-        g.position.set(c.x,c.y,c.z);g.rotation.y=Math.atan2(dir.x,dir.z); 
-        FX.add(g,1.15,function(o,k){o.position.x=c.x+dir.x*18*k;o.position.z=c.z+dir.z*18*k;o.position.y=c.y+0.4+Math.sin(k*18)*0.35;o.scale.setScalar(1+0.25*Math.sin(k*10));});
+        const g=new THREE.Group(), mat=FX.mat(0x168fca,0.92), glow=FX.mat(0x9beeff,0.9), dark=FX.mat(0x07527f,0.85);
+        // Tubuh naga bersegmen dengan sisik, sirip punggung, tanduk, mata, dan kumis.
+        for(let i=0;i<11;i++){const r=0.72-i*0.038;const part=new THREE.Mesh(new THREE.SphereGeometry(r,12,9),i%2?glow:mat);part.position.set(0,1.0,-i*0.62);part.scale.set(1,0.82,1.18);g.add(part);
+          if(i<9){const fin=new THREE.Mesh(new THREE.ConeGeometry(0.22,0.72,5),dark);fin.position.set(0,1.0+r*0.72,-i*0.62);fin.rotation.x=-0.25;g.add(fin);}}
+        const head=new THREE.Mesh(new THREE.SphereGeometry(0.78,14,10),glow);head.position.set(0,1.25,0.95);head.scale.set(1.25,0.82,1.25);g.add(head);
+        const snout=new THREE.Mesh(new THREE.ConeGeometry(0.48,1.05,7),mat);snout.position.set(0,1.05,1.72);snout.rotation.x=Math.PI/2;g.add(snout);
+        for(const side of [-1,1]){const horn=new THREE.Mesh(new THREE.ConeGeometry(0.18,0.95,6),dark);horn.position.set(side*0.48,1.9,0.72);horn.rotation.z=side*-0.48;g.add(horn);
+          const eye=new THREE.Mesh(new THREE.SphereGeometry(0.105,8,6),FX.mat(0xffe66d,1));eye.position.set(side*0.53,1.42,1.25);g.add(eye);
+          const whisker=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.07,1.1,5),glow);whisker.position.set(side*0.82,1.12,1.55);whisker.rotation.z=side*0.8;g.add(whisker);
+          const fin=new THREE.Mesh(new THREE.ConeGeometry(0.48,1.15,5),dark);fin.position.set(side*0.82,1.45,-0.25);fin.rotation.z=side*Math.PI/2;g.add(fin);}
+        g.position.set(c.x,c.y-5,c.z);g.rotation.y=Math.atan2(dir.x,dir.z);
+        FX.add(g,1.7,function(o,k){o.position.x=c.x+dir.x*13*k;o.position.z=c.z+dir.z*13*k;o.position.y=c.y-5+Math.sin(k*Math.PI)*10;o.rotation.z=Math.sin(k*12)*0.12;o.scale.setScalar(1+0.12*Math.sin(k*18));});
         FX.ring(c,sk.radius*1.15,0x65dfff,1.0,'expand');
-        this.later(0.8,function(){self.aoeHit(c,sk,el,1);});
+        this.later(0.78,function(){self.aoeHit(c,sk,el,1);});
       } else if(el.id==='earth') {
         // Golem hidup dipanggil setelah hentakan tanah, lalu menjadi sekutu sementara.
         const rise={x:c.x,y:c.y,z:c.z};
@@ -1791,17 +1898,18 @@
         for(let i=0;i<6;i++){const h=1.5+i*0.55, r=2.5-i*0.27;const cone=new THREE.Mesh(new THREE.ConeGeometry(r,h,9,1,true),mat);cone.position.y=h*0.5;g.add(cone);}
         for(let i=0;i<3;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(1.4+i*0.45,0.09,6,18),FX.mat(0xd8fff0,0.85));ring.position.y=1+i*1.3;ring.rotation.x=Math.PI/2;g.add(ring);}
         g.position.set(c.x,c.y,c.z);
-        FX.add(g,2.6,function(o,k,dt){o.rotation.y+=dt*4.8;o.position.x=c.x+dir.x*2*k;o.position.z=c.z+dir.z*2*k;});
-        for(let i=0;i<7;i++) this.later(0.25+i*0.35,function(){self.aoeHit(c, Object.assign({},sk,{mul:sk.mul*0.35}), el,1);});
+        this.tornado={group:g,center:{x:c.x,y:c.y,z:c.z},time:10,hitCd:0,sk:sk,el:el};
+        FX.add(g,10,function(o,k,dt){o.rotation.y+=dt*7.5;o.position.y=c.y+0.25*Math.sin(k*40);});
+        UI.toast('Tornado aktif selama 10 detik: menarik lalu melempar musuh!', 'good');
       } else if(el.id==='lightning') {
-        for(let i=0;i<7;i++) this.later(0.2+i*0.32,function(){
+        for(let i=0;i<24;i++) this.later(0.12+i*0.39,function(){
           const a=rand(0,Math.PI*2),r=Math.sqrt(Math.random())*sk.radius;
-          const p={x:c.x+Math.cos(a)*r,y:Game.heightAt(c.x+Math.cos(a)*r,c.z+Math.sin(a)*r),z:c.z+Math.sin(a)*r};
-          FX.bolt(new THREE.Vector3(p.x,p.y+18,p.z),new THREE.Vector3(p.x,p.y+0.2,p.z),0xfff26b,0.3);
-          FX.pillar(p,0xffe14a,0.38,12,0.55);
-          FX.burst({x:p.x,y:p.y+0.2,z:p.z},0xffe14a,8,4,0.45);
-          self.aoeHit(p,Object.assign({},sk,{radius:2.7,mul:sk.mul*0.55}),el,1);
+          const x=c.x+Math.cos(a)*r,z=c.z+Math.sin(a)*r,p={x:x,y:Game.heightAt(x,z),z:z};
+          FX.bolt(new THREE.Vector3(x,p.y+18,z),new THREE.Vector3(x,p.y+0.2,z),0xfff8a0,0.34);
+          FX.pillar(p,0xffe14a,0.42,12,0.58);FX.burst({x:p.x,y:p.y+0.2,z:p.z},0xffe14a,10,4.5,0.5);
+          self.aoeHit(p,Object.assign({},sk,{radius:2.7,mul:sk.mul*0.22}),el,1);
         });
+        this.later(9.55,function(){const y=Game.heightAt(c.x,c.z);FX.bolt(new THREE.Vector3(c.x,y+34,c.z),new THREE.Vector3(c.x,y+0.1,c.z),0xffffff,1.05);FX.pillar(c,0xfff06a,1.2,28,1.4);FX.burst({x:c.x,y:y+0.3,z:c.z},0xffffff,48,13,1.1);self.aoeHit(c,Object.assign({},sk,{radius:sk.radius*1.25,mul:sk.mul*1.4}),el,1);});
       } else if(el.id==='ice') {
         FX.ring(c,sk.radius,0x9feaff,1.25,'expand');
         FX.ring(c,sk.radius*0.72,0xe5fbff,1.0,'expand');
@@ -1811,7 +1919,7 @@
           FX.pillar(p,0x9feaff,0.9,3.6,0.42);
         }
         FX.burst({x:c.x,y:c.y+0.2,z:c.z},0xcaf5ff,36,6,1.0);
-        this.later(0.42,function(){self.aoeHit(c,sk,el,1);});
+        this.later(0.42,function(){self.aoeHit(c,Object.assign({},sk,{stun:5}),el,1);});
       } else {
         // Ultimate generic khusus elemental fusion: pusaran warna campuran + ledakan inti.
         const g=new THREE.Group(), core=new THREE.Mesh(new THREE.IcosahedronGeometry(1.5,1),FX.mat(color,0.92));
@@ -1910,7 +2018,16 @@
     },
 
     update: function (dt) {
+      this.saveClock=(this.saveClock||0)+dt; if(this.saveClock>=5){this.saveClock=0;Stats.saveLocal();}
       for (const k in this.cd) if (this.cd[k] > 0) this.cd[k] = Math.max(0, this.cd[k] - dt);
+      if (this.elementTransition && this.elementForm) {
+        const tr=this.elementTransition; tr.t=Math.min(tr.duration,tr.t+dt);
+        const p=tr.t/tr.duration; const eased=1-Math.pow(1-p,3);
+        const pulse=Math.sin(p*Math.PI)*0.16;
+        this.elementForm.scale.setScalar(Math.max(0.01,eased*(1+pulse)));
+        this.elementForm.rotation.y += dt*2.4;
+        if(tr.t>=tr.duration){this.elementForm.scale.setScalar(1);this.elementTransition=null;}
+      }
 
       // Animasi aura fusion untuk semua enam elemen; objek dibuat sekali agar ringan di HP.
       if (this.fusion) {
@@ -1934,6 +2051,12 @@
         const t = this.timers[i];
         t.t -= dt;
         if (t.t <= 0) { this.timers.splice(i, 1); t.fn(); }
+      }
+      // Tornado Angin aktif 10 detik: menarik target ke pusat, lalu knockback saat akhir.
+      if(this.tornado){const tw=this.tornado;tw.time-=dt;tw.hitCd-=dt;tw.group.rotation.y+=dt*7.5;
+        for(const m of Monsters.list){if(m.dead||(Arena.active&&!m.arenaEnemy))continue;const dx=tw.center.x-m.pos.x,dz=tw.center.z-m.pos.z,d=Math.hypot(dx,dz);if(d<tw.sk.radius+4&&d>0.05){const pull=Math.min(3.8*dt,d*0.22);m.pos.x+=dx/d*pull;m.pos.z+=dz/d*pull;if(tw.hitCd<=0&&d<tw.sk.radius){Monsters.hurt(m,{amount:Math.max(1,Math.round(Stats.atk*tw.sk.mul*0.10)),crit:false},'wind',{stun:0.12},tw.center);}}}
+        if(tw.hitCd<=0)tw.hitCd=0.5;
+        if(tw.time<=0){for(const m of Monsters.list){if(m.dead||(Arena.active&&!m.arenaEnemy))continue;const dx=m.pos.x-tw.center.x,dz=m.pos.z-tw.center.z,d=Math.hypot(dx,dz);if(d<tw.sk.radius+3&&d>0.01){m.pos.x+=dx/d*5.5;m.pos.z+=dz/d*5.5;}}Game.scene.remove(tw.group);this.tornado=null;}
       }
 
       if (Input.attackHeld && this.canAct()) this.cast('basic');
