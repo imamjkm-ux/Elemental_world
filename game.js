@@ -1,5 +1,5 @@
 /* ==========================================================
-   JKM: ELEMENTAL WORLD  -  V0.5.9 MULTI-ISLAND WORLD
+   JKM: ELEMENTAL WORLD  -  V0.6.0 MULTI-ISLAND WORLD
    Dunia pulau 3D, karakter sementara, kamera third-person,
    joystick virtual, jalan/lari, lompat, HUD.
 
@@ -126,7 +126,7 @@
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Config.maxPixelRatio));
       this.renderer.setSize(window.innerWidth, window.innerHeight);
       // Output lebih bersih dan kontras, tetap dibatasi agar ramah HP.
-      if (THREE.ACESFilmicToneMapping !== undefined) { this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.08; }
+      if (THREE.ACESFilmicToneMapping !== undefined) { this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 0.88; }
       if (THREE.sRGBEncoding !== undefined) this.renderer.outputEncoding = THREE.sRGBEncoding;
 
       this.scene = new THREE.Scene();
@@ -325,8 +325,8 @@
     },
 
     buildLighting: function (game) {
-      game.scene.add(new THREE.HemisphereLight(0xd9efff, 0x405d38, 1.12));
-      const sun = new THREE.DirectionalLight(0xfff3d9, 1.05);
+      game.scene.add(new THREE.HemisphereLight(0xc7d9e6, 0x34442e, 0.82));
+      const sun = new THREE.DirectionalLight(0xe4e8ef, 0.78);
       sun.position.set(60, 100, 40);
       game.scene.add(sun);               // tanpa bayangan real-time demi performa
     },
@@ -350,6 +350,37 @@
       this.sun = new THREE.Mesh(new THREE.SphereGeometry(16, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff4c2, fog: false }));
       this.sunDir = new THREE.Vector3(0.45, 0.75, 0.3).normalize().multiplyScalar(1050);
       game.scene.add(this.sun);
+    },
+
+    makeTerrainTexture: function () {
+      // Tekstur grayscale berbutir halus; warna biome dari vertex color tetap dominan.
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      const img = ctx.createImageData(256, 256);
+      let seed = 94731;
+      for (let i = 0; i < img.data.length; i += 4) {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        const grain = 178 + (seed % 58);
+        img.data[i] = grain; img.data[i + 1] = grain;
+        img.data[i + 2] = grain; img.data[i + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      // Guratan tanah tipis agar permukaan tidak tampak rata/polos.
+      ctx.globalAlpha = 0.12;
+      ctx.strokeStyle = '#555555'; ctx.lineWidth = 1;
+      for (let i = 0; i < 42; i++) {
+        const x = (i * 67) % 256, y = (i * 113) % 256;
+        ctx.beginPath(); ctx.moveTo(x, y);
+        ctx.lineTo((x + 18 + (i % 13)) % 256, (y + 3 + (i % 7)) % 256); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(95, 95);
+      if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding;
+      if (gameRendererAnisotropy()) tex.anisotropy = gameRendererAnisotropy();
+      tex.needsUpdate = true;
+      return tex;
     },
 
     buildTerrain: function (game) {
@@ -382,12 +413,16 @@
           else if (h < 9.5) c.set(0x4a7d3f);
           else c.set(0x8b8d90);
         }
-        c.offsetHSL(0, 0, (rng() - 0.5) * 0.07);
+        c.offsetHSL(0, 0, (rng() - 0.5) * 0.035);
         colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
       }
       geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
       geo.computeVertexNormals();
-      game.scene.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.02 })));
+      const terrainTexture = this.makeTerrainTexture();
+      const terrainMaterial = new THREE.MeshStandardMaterial({
+        vertexColors: true, map: terrainTexture, roughness: 1, metalness: 0
+      });
+      game.scene.add(new THREE.Mesh(geo, terrainMaterial));
     },
 
     buildWater: function (game) {

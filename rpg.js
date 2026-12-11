@@ -1,5 +1,5 @@
 /* ==========================================================
-   JKM: ELEMENTAL WORLD  -  V0.5.9 (TELEPORT LOADING TRANSITION)
+   JKM: ELEMENTAL WORLD  -  V0.6.0 (TELEPORT LOADING TRANSITION)
    Dimuat SETELAH game.js. Memakai objek window.JKM dari game.js
    dan menambahkan sistem baru lewat Game.register():
 
@@ -1467,19 +1467,63 @@
   const elementTextures = {};
   function makeElementTexture(id, hex) {
     if (elementTextures[id]) return elementTextures[id];
-    const canvas=document.createElement('canvas'); canvas.width=canvas.height=256;
-    const ctx=canvas.getContext('2d');
-    const color='#'+hex.toString(16).padStart(6,'0');
-    const styles={fire:['#ffb13b','#671d12'],water:['#b5f5ff','#07518d'],earth:['#d7bd83','#47311e'],wind:['#e2fff2','#247c65'],lightning:['#fff7a6','#5b4a08'],ice:['#e6fbff','#376e9a']};
-    const pair=styles[id]||['#f4e5ff','#342b62'];
-    const grad=ctx.createLinearGradient(0,0,128,128);grad.addColorStop(0,pair[0]);grad.addColorStop(.48,color);grad.addColorStop(1,pair[1]);ctx.fillStyle=grad;ctx.fillRect(0,0,128,128);
-    ctx.globalAlpha=.34;ctx.strokeStyle='#ffffff';ctx.lineWidth=2;
-    for(let i=-128;i<256;i+=18){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i+128,128);ctx.stroke();}
-    ctx.globalAlpha=.22;ctx.fillStyle=pair[0];
-    for(let y=8;y<128;y+=24)for(let x=8;x<128;x+=24){ctx.beginPath();if(id==='earth'||id==='ice'){ctx.moveTo(x,y-7);ctx.lineTo(x+7,y);ctx.lineTo(x,y+7);ctx.lineTo(x-7,y);}else{ctx.arc(x,y,4,0,Math.PI*2);}ctx.fill();}
-    ctx.globalAlpha=1;
-    const tex=new THREE.CanvasTexture(canvas);tex.wrapS=THREE.RepeatWrapping;tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(2,2);if(THREE.sRGBEncoding!==undefined)tex.encoding=THREE.sRGBEncoding;if(Game.renderer&&Game.renderer.capabilities)tex.anisotropy=Math.min(4,Game.renderer.capabilities.getMaxAnisotropy());tex.needsUpdate=true;
-    elementTextures[id]=tex;return tex;
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    const styles = {
+      fire: ['#a83d1b', '#30100d'], water: ['#4b9ab7', '#123b61'],
+      earth: ['#80613a', '#30251b'], wind: ['#7eaa91', '#254c42'],
+      lightning: ['#b49b3c', '#40370f'], ice: ['#83b5c8', '#294b66']
+    };
+    const pair = styles[id] || ['#8c78a8', '#302844'];
+    const base = '#' + hex.toString(16).padStart(6, '0');
+    const grad = ctx.createLinearGradient(0, 0, 256, 256);
+    grad.addColorStop(0, pair[0]); grad.addColorStop(0.52, base); grad.addColorStop(1, pair[1]);
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, 256, 256);
+    ctx.save(); ctx.globalAlpha = 0.22; ctx.lineWidth = 2;
+    if (id === 'earth') {
+      ctx.strokeStyle = '#241b13';
+      for (let y = 12; y < 256; y += 28) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(80, y - 5); ctx.lineTo(145, y + 4); ctx.lineTo(256, y - 3); ctx.stroke();
+      }
+      ctx.globalAlpha = 0.18; ctx.fillStyle = '#d2b27a';
+      for (let i = 0; i < 34; i++) { const x = (i * 73) % 256, y = (i * 47) % 256; ctx.fillRect(x, y, 3 + (i % 4), 2 + (i % 3)); }
+    } else if (id === 'ice') {
+      ctx.strokeStyle = '#e1f6ff';
+      for (let i = -256; i < 512; i += 42) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 150, 256); ctx.stroke(); }
+    } else if (id === 'water') {
+      ctx.strokeStyle = '#d0f5ff';
+      for (let y = 14; y < 256; y += 30) {
+        ctx.beginPath();
+        for (let x = 0; x <= 256; x += 8) { const yy = y + Math.sin((x / 256) * Math.PI * 4 + y) * 5; if (x === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy); }
+        ctx.stroke();
+      }
+    } else if (id === 'fire') {
+      ctx.strokeStyle = '#ffd08a';
+      for (let i = 0; i < 22; i++) { const x = (i * 61) % 256, y = (i * 97) % 256; ctx.beginPath(); ctx.moveTo(x, y + 12); ctx.quadraticCurveTo(x - 8, y, x + 3, y - 10); ctx.stroke(); }
+    } else if (id === 'lightning') {
+      ctx.strokeStyle = '#fff0a0';
+      for (let i = 0; i < 14; i++) { const x = (i * 83) % 256, y = (i * 59) % 256; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 5, y + 12); ctx.lineTo(x + 5, y + 17); ctx.lineTo(x, y + 29); ctx.stroke(); }
+    } else {
+      ctx.strokeStyle = '#d9fff0';
+      for (let i = 0; i < 18; i++) { const x = (i * 67) % 256, y = (i * 101) % 256; ctx.beginPath(); ctx.arc(x, y, 8 + (i % 4) * 3, 0.2, Math.PI * 1.55); ctx.stroke(); }
+    }
+    ctx.restore();
+    const image = ctx.getImageData(0, 0, 256, 256);
+    let seed = 58321;
+    for (let i = 0; i < image.data.length; i += 4) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const n = ((seed >>> 24) - 128) * 0.10;
+      image.data[i] = Math.max(0, Math.min(255, image.data[i] + n));
+      image.data[i + 1] = Math.max(0, Math.min(255, image.data[i + 1] + n));
+      image.data[i + 2] = Math.max(0, Math.min(255, image.data[i + 2] + n));
+    }
+    ctx.putImageData(image, 0, 0);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2, 2);
+    if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding;
+    if (Game.renderer && Game.renderer.capabilities) tex.anisotropy = Math.min(4, Game.renderer.capabilities.getMaxAnisotropy());
+    tex.needsUpdate = true; elementTextures[id] = tex; return tex;
   }
 
   /* ========================================================
@@ -1581,8 +1625,8 @@
     buildFusion: function () {
       if (this.fusion) return;
       const root = new THREE.Group();
-      const armorMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: makeElementTexture('fire', ELEMENTS.fire.color), metalness: 0.22, roughness: 0.48, emissive: 0x160b04, emissiveIntensity: 0.22 });
-      const glowMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42, depthWrite: false });
+      const armorMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: makeElementTexture('fire', ELEMENTS.fire.color), metalness: 0.06, roughness: 0.82, emissive: 0x090503, emissiveIntensity: 0.07 });
+      const glowMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.24, depthWrite: false });
       const plate = (w,h,d,x,y,z,mat) => {
         const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
         m.position.set(x,y,z); root.add(m); return m;
