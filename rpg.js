@@ -1,5 +1,5 @@
 /* ==========================================================
-   JKM: ELEMENTAL WORLD  -  V0.5.4 (BOSS + ELEMENTAL FUSION)
+   JKM: ELEMENTAL WORLD  -  V0.5.9 (TELEPORT LOADING TRANSITION)
    Dimuat SETELAH game.js. Memakai objek window.JKM dari game.js
    dan menambahkan sistem baru lewat Game.register():
 
@@ -60,7 +60,7 @@
     },
     earth: {
       id: 'earth', name: 'Tanah', color: 0xb08a4a, css: '#b08a4a',
-      basic: { name: 'Batu', type: 'proj', mul: 1.1, speed: 18, size: 0.35, range: 14, cd: 0.55, mana: 0 },
+      basic: { name: 'Pukulan Batu', type: 'melee', mul: 1.25, range: 2.8, cd: 0.58, mana: 0 },
       s1: { name: 'Gempa', type: 'aoe', at: 'self', radius: 5, mul: 2.0, delay: 0.2, cd: 6, mana: 12, stun: 1.5 },
       s2: { name: 'Perisai', type: 'buff', defMul: 1.8, t: 8, cd: 14, mana: 16 },
       ult: { name: 'Earth Golem', type: 'aoe', at: 'target', radius: 8, mul: 5.8, delay: 1.0, cd: 30, mana: 40, stun: 2, drop: true, destroy: true }
@@ -1427,25 +1427,26 @@
     setSfxVolume:function(v){if(this.init())this.sfxGain.gain.setTargetAtTime(clamp(Number(v),0,1),this.ctx.currentTime,.04);},
     startMusic:function(){
       if(!this.unlock()||this.musicOn)return;
-      this.musicOn=true;
-      const notes=[110,164.81,220];
-      for(let i=0;i<notes.length;i++){
-        const o=this.ctx.createOscillator(),g=this.ctx.createGain();o.type='sine';o.frequency.value=notes[i];g.gain.value=i===0?.16:.055;
-        o.connect(g);g.connect(this.musicGain);o.start();this.oscillators.push({osc:o,gain:g});
-      }
+      this.musicOn=true; const notes=[110,164.81,220];
+      for(let i=0;i<notes.length;i++){const o=this.ctx.createOscillator(),g=this.ctx.createGain();o.type='sine';o.frequency.value=notes[i];g.gain.value=i===0?.16:.055;o.connect(g);g.connect(this.musicGain);o.start();this.oscillators.push({osc:o,gain:g});}
     },
-    stopMusic:function(){
-      this.musicOn=false;
-      for(const n of this.oscillators){try{n.osc.stop();}catch(e){}try{n.osc.disconnect();n.gain.disconnect();}catch(e){}}
-      this.oscillators.length=0;
-    },
-    effect:function(kind){
+    stopMusic:function(){this.musicOn=false;for(const n of this.oscillators){try{n.osc.stop();}catch(e){}try{n.osc.disconnect();n.gain.disconnect();}catch(e){}}this.oscillators.length=0;},
+    effect:function(kind, element, slot){
       if(!this.unlock())return;
-      const cfg={basic:[420,.07,'triangle'],skill:[620,.16,'sine'],ultimate:[180,.42,'sawtooth'],hit:[130,.09,'square'],win:[880,.32,'sine']};
-      const c=cfg[kind]||cfg.skill,o=this.ctx.createOscillator(),g=this.ctx.createGain(),now=this.ctx.currentTime;
-      o.type=c[2];o.frequency.setValueAtTime(c[0],now);o.frequency.exponentialRampToValueAtTime(Math.max(45,c[0]*.62),now+c[1]);
-      g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(.18,now+.015);g.gain.exponentialRampToValueAtTime(.0001,now+c[1]);
-      o.connect(g);g.connect(this.sfxGain);o.start(now);o.stop(now+c[1]+.02);
+      const base={fire:1.08,water:.82,earth:.58,wind:1.42,lightning:1.72,ice:1.25};
+      const pitch=base[element]||1;
+      const presets={
+        basic:{f:430,d:.09,w:'triangle',end:.55}, skill:{f:610,d:.19,w:'sine',end:1.35}, ultimate:{f:170,d:.5,w:'sawtooth',end:.32}, hit:{f:125,d:.1,w:'square',end:.7}, win:{f:880,d:.32,w:'sine',end:1.5}, switch:{f:520,d:.14,w:'triangle',end:1.7}
+      };
+      const variants={fire:[1.12,'sawtooth'],water:[.82,'sine'],earth:[.62,'triangle'],wind:[1.38,'sine'],lightning:[1.8,'square'],ice:[1.48,'triangle']};
+      const c=presets[kind]||presets.skill, v=variants[element]||[1,'sine'], now=this.ctx.currentTime;
+      const o=this.ctx.createOscillator(),g=this.ctx.createGain(),filter=this.ctx.createBiquadFilter();
+      o.type=(kind==='hit'?c.w:v[1]);
+      const f=c.f*pitch*(slot==='ult'?0.72:slot==='s2'?1.18:slot==='s1'?1.05:1);
+      o.frequency.setValueAtTime(f,now);o.frequency.exponentialRampToValueAtTime(Math.max(42,f*c.end*v[0]),now+c.d);
+      filter.type='lowpass';filter.frequency.setValueAtTime(element==='lightning'?4200:2200,now);filter.frequency.exponentialRampToValueAtTime(500,now+c.d);
+      g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(kind==='ultimate'?.22:.14,now+.012);g.gain.exponentialRampToValueAtTime(.0001,now+c.d);
+      o.connect(filter);filter.connect(g);g.connect(this.sfxGain);o.start(now);o.stop(now+c.d+.025);
     }
   };
 
@@ -1463,6 +1464,108 @@
     return projMats[color];
   }
 
+  const elementTextures = {};
+  function makeElementTexture(id, hex) {
+    if (elementTextures[id]) return elementTextures[id];
+    const canvas=document.createElement('canvas'); canvas.width=canvas.height=256;
+    const ctx=canvas.getContext('2d');
+    const color='#'+hex.toString(16).padStart(6,'0');
+    const styles={fire:['#ffb13b','#671d12'],water:['#b5f5ff','#07518d'],earth:['#d7bd83','#47311e'],wind:['#e2fff2','#247c65'],lightning:['#fff7a6','#5b4a08'],ice:['#e6fbff','#376e9a']};
+    const pair=styles[id]||['#f4e5ff','#342b62'];
+    const grad=ctx.createLinearGradient(0,0,128,128);grad.addColorStop(0,pair[0]);grad.addColorStop(.48,color);grad.addColorStop(1,pair[1]);ctx.fillStyle=grad;ctx.fillRect(0,0,128,128);
+    ctx.globalAlpha=.34;ctx.strokeStyle='#ffffff';ctx.lineWidth=2;
+    for(let i=-128;i<256;i+=18){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i+128,128);ctx.stroke();}
+    ctx.globalAlpha=.22;ctx.fillStyle=pair[0];
+    for(let y=8;y<128;y+=24)for(let x=8;x<128;x+=24){ctx.beginPath();if(id==='earth'||id==='ice'){ctx.moveTo(x,y-7);ctx.lineTo(x+7,y);ctx.lineTo(x,y+7);ctx.lineTo(x-7,y);}else{ctx.arc(x,y,4,0,Math.PI*2);}ctx.fill();}
+    ctx.globalAlpha=1;
+    const tex=new THREE.CanvasTexture(canvas);tex.wrapS=THREE.RepeatWrapping;tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(2,2);if(THREE.sRGBEncoding!==undefined)tex.encoding=THREE.sRGBEncoding;if(Game.renderer&&Game.renderer.capabilities)tex.anisotropy=Math.min(4,Game.renderer.capabilities.getMaxAnisotropy());tex.needsUpdate=true;
+    elementTextures[id]=tex;return tex;
+  }
+
+  /* ========================================================
+     SUMMON: sekutu Golem Tanah dari ultimate Earth Golem
+     ======================================================== */
+  const Summons = {
+    active: null,
+    spawnEarthGolem: function (at) {
+      if (this.active) {
+        Game.scene.remove(this.active.group);
+        this.active.mats.forEach(function (m) { if (m && m.dispose) m.dispose(); });
+        this.active = null;
+      }
+      const built = buildGolem();
+      const golem = {
+        group: built.group, mats: built.mats, parts: built.parts,
+        x: at.x, z: at.z, heading: 0, phase: 0,
+        life: 26, attackCd: 0.8, moving: false, hitFlash: 0
+      };
+      golem.group.scale.setScalar(1.22);
+      // Retakan bercahaya menandai golem sebagai sekutu pemain.
+      for (const mat of golem.mats) {
+        if (mat.emissive && mat.emissive.setHex) mat.emissive.setHex(0x49300e);
+      }
+      golem.group.position.set(golem.x, Game.heightAt(golem.x, golem.z), golem.z);
+      Game.scene.add(golem.group);
+      this.active = golem;
+      UI.toast('Golem Tanah dipanggil! Ia akan menyerang monster di dekatmu selama 26 detik.', 'good');
+      if (AudioManager) AudioManager.effect('ultimate', 'earth', 'summon');
+    },
+    update: function (dt) {
+      const g = this.active;
+      if (!g) return;
+      g.life -= dt;
+      g.attackCd = Math.max(0, g.attackCd - dt);
+      g.phase += dt * (g.moving ? 8 : 2.4);
+      if (g.life <= 0) {
+        FX.burst({x:g.x,y:Game.heightAt(g.x,g.z)+1,z:g.z},0xb08a4a,18,5,0.8);
+        Game.scene.remove(g.group);
+        g.mats.forEach(function (m) { if (m && m.dispose) m.dispose(); });
+        this.active = null;
+        UI.toast('Golem Tanah kembali menjadi batu.', '');
+        return;
+      }
+      let target = null, nearest = 19;
+      for (const m of Monsters.list) {
+        if (m.dead || (Arena.active && !m.arenaEnemy)) continue;
+        const d = Math.hypot(m.pos.x - g.x, m.pos.z - g.z);
+        if (d < nearest) { nearest = d; target = m; }
+      }
+      let tx, tz, dist;
+      if (target) { tx = target.pos.x; tz = target.pos.z; }
+      else {
+        const backX = -Math.sin(Player.heading || 0) * 2.8;
+        const backZ = -Math.cos(Player.heading || 0) * 2.8;
+        tx = Player.pos.x + backX; tz = Player.pos.z + backZ;
+      }
+      const dx = tx - g.x, dz = tz - g.z;
+      dist = Math.hypot(dx, dz) || 0.001;
+      g.moving = false;
+      if (target && dist <= 3.7 && g.attackCd <= 0) {
+        g.heading = Math.atan2(dx, dz);
+        g.attackCd = 1.65;
+        g.parts.armL.rotation.x = -1.9;
+        g.parts.armR.rotation.x = -1.9;
+        const hitPos = {x:g.x + dx/dist*1.5, y:Game.heightAt(g.x,g.z)+0.3, z:g.z + dz/dist*1.5};
+        FX.ring(hitPos,2.8,0xc59b5c,0.38,'expand');
+        FX.burst({x:hitPos.x,y:hitPos.y+0.7,z:hitPos.z},0xd2b078,12,4,0.45);
+        Monsters.hurt(target,{amount:Math.max(8,Math.round(Stats.atk*1.65)),crit:false},'earth',{stun:0.35},hitPos);
+        if (AudioManager) AudioManager.effect('basic','earth','golem-hit');
+      } else if (dist > (target ? 3.0 : 2.0)) {
+        const speed = target ? 4.2 : 3.4;
+        const step = Math.min(dist, speed * dt);
+        g.x += dx/dist*step; g.z += dz/dist*step;
+        g.heading = Math.atan2(dx,dz); g.moving = true;
+      }
+      const swing = g.moving ? Math.sin(g.phase)*0.32 : 0;
+      g.parts.legL.rotation.x = swing; g.parts.legR.rotation.x = -swing;
+      const armPose = target && dist <= 3.7 && g.attackCd > 1.25 ? -1.35 : -swing*0.5;
+      g.parts.armL.rotation.x += (armPose-g.parts.armL.rotation.x)*Math.min(1,dt*10);
+      g.parts.armR.rotation.x += (armPose-g.parts.armR.rotation.x)*Math.min(1,dt*10);
+      g.group.position.set(g.x,Game.heightAt(g.x,g.z),g.z);
+      g.group.rotation.y = g.heading;
+    }
+  };
+
   const Combat = {
     element: 'fire', cd: {}, timers: [], projs: [], dash: null, buff: null, orb: null,
 
@@ -1478,8 +1581,8 @@
     buildFusion: function () {
       if (this.fusion) return;
       const root = new THREE.Group();
-      const armorMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.88 });
-      const glowMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.34, depthWrite: false });
+      const armorMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: makeElementTexture('fire', ELEMENTS.fire.color), metalness: 0.22, roughness: 0.48, emissive: 0x160b04, emissiveIntensity: 0.22 });
+      const glowMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42, depthWrite: false });
       const plate = (w,h,d,x,y,z,mat) => {
         const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
         m.position.set(x,y,z); root.add(m); return m;
@@ -1513,11 +1616,14 @@
       document.documentElement.style.setProperty('--ec', ELEMENTS[id].css);
       this.buildFusion();
       const color = ELEMENTS[id].color;
-      this.fusion.armorMat.color.setHex(color);
+      this.fusion.armorMat.color.setHex(0xffffff);
+      this.fusion.armorMat.map = makeElementTexture(id, color);
+      this.fusion.armorMat.needsUpdate = true;
       this.fusion.glowMat.color.setHex(color);
       this.fusion.root.visible = true;
       if (UI.ready) UI.refreshSkills();
       if (fromUser) {
+        AudioManager.effect('switch', id, 'switch');
         FX.ring(Player.pos, 2.0, color, 0.65, 'expand');
         FX.burst({x:Player.pos.x,y:Player.pos.y+1,z:Player.pos.z}, color, 22, 3.8, 0.8);
       }
@@ -1562,7 +1668,7 @@
       if (sk.type === 'chain' && !aim.target) { UI.toast('Tidak ada target di dekat', 'warn'); return false; }
 
       Stats.mp -= sk.mana;
-      if(AudioManager)AudioManager.effect(slot==='basic'?'basic':slot==='ult'?'ultimate':'skill');
+      if(AudioManager)AudioManager.effect(slot==='basic'?'basic':slot==='ult'?'ultimate':'skill', el.id, slot);
       this.cd[key] = sk.cd;
       Player.heading = Math.atan2(aim.dir.x, aim.dir.z);
       Player.attackT = 0.28;
@@ -1576,6 +1682,7 @@
 
       switch (sk.type) {
         case 'proj': this.shoot(el, sk, aim.dir); break;
+        case 'melee': this.melee(el, sk, aim.dir); break;
         case 'aoe': {
           const c = sk.at === 'self' ? pp.clone() : (aim.target ? aim.target.pos.clone() : pp.clone().addScaledVector(aim.dir, 5));
           this.aoe(c, sk, el);
@@ -1626,14 +1733,15 @@
         FX.ring(c,sk.radius*1.15,0x65dfff,1.0,'expand');
         this.later(0.8,function(){self.aoeHit(c,sk,el,1);});
       } else if(el.id==='earth') {
-        const g=new THREE.Group(), stone=FX.mat(0x9a7545,1), light=FX.mat(0xd9b477,1);
-        const add=(w,h,d,x,y,z,m)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);g.add(o);return o;};
-        add(1.8,2.3,1.2,0,2.0,0,stone); add(1.15,1.1,1.0,0,3.65,0,light);
-        add(0.85,1.8,0.9,-1.35,2.2,0,stone);add(0.85,1.8,0.9,1.35,2.2,0,stone);
-        add(0.8,1.6,0.9,-0.55,0.65,0,light);add(0.8,1.6,0.9,0.55,0.65,0,light);
-        g.position.set(c.x,c.y-5,c.z); 
-        FX.add(g,1.4,function(o,k){o.position.y=c.y-5+Math.min(5,k*10);o.rotation.y=Math.sin(k*5)*0.12;});
-        this.later(1.0,function(){FX.burst({x:c.x,y:c.y+1,z:c.z},0xb08a4a,24,7,0.8);FX.ring(c,sk.radius,0xb08a4a,0.65,'expand');self.aoeHit(c,sk,el,1);});
+        // Golem hidup dipanggil setelah hentakan tanah, lalu menjadi sekutu sementara.
+        const rise={x:c.x,y:c.y,z:c.z};
+        FX.pillar(rise,0xb08a4a,0.8,7,1.5);
+        this.later(1.0,function(){
+          FX.burst({x:c.x,y:c.y+1,z:c.z},0xd0ad70,28,7,0.9);
+          FX.ring(c,sk.radius,0xb08a4a,0.75,'expand');
+          self.aoeHit(c,sk,el,1);
+          Summons.spawnEarthGolem(c);
+        });
       } else if(el.id==='wind') {
         const g=new THREE.Group(), mat=FX.mat(0x9df5d0,0.62);
         for(let i=0;i<6;i++){const h=1.5+i*0.55, r=2.5-i*0.27;const cone=new THREE.Mesh(new THREE.ConeGeometry(r,h,9,1,true),mat);cone.position.y=h*0.5;g.add(cone);}
@@ -1672,6 +1780,23 @@
       }
       // Pecahan blok hanya untuk ultimate, bukan serangan biasa.
       if (sk.destroy) this.later(el.id==='fire'?0.92:el.id==='earth'?1.02:0.48,function(){Physics.breakAt(c,sk.radius,el.id==='earth'?9:7);});
+    },
+
+    melee: function (el, sk, dir) {
+      const pp=Player.pos, reach=sk.range||2.8;
+      const center={x:pp.x+dir.x*1.25,y:Game.heightAt(pp.x+dir.x*1.25,pp.z+dir.z*1.25)+0.15,z:pp.z+dir.z*1.25};
+      FX.ring(center,reach,el.color,.28,'expand');
+      FX.burst({x:center.x,y:center.y+0.45,z:center.z},el.color,12,3.4,.32);
+      let hit=0;
+      for(const m of Monsters.list){
+        if(m.dead||(Arena.active&&!m.arenaEnemy))continue;
+        const dx=m.pos.x-pp.x,dz=m.pos.z-pp.z,d=Math.hypot(dx,dz);
+        if(d>reach+m.radius)continue;
+        const facing=(dx*dir.x+dz*dir.z)/Math.max(.001,d);
+        if(facing<.18)continue;
+        Monsters.hurt(m,this.dmg(sk.mul),el.id,sk,center);hit++;
+      }
+      if(!hit)FX.ring(center,1.15,0xe0c28a,.22,'expand');
     },
 
     shoot: function (el, sk, dir) {
@@ -1822,14 +1947,14 @@
   function setText(el, s) { if (el._t !== s) { el.textContent = s; el._t = s; } }
 
   const UI = {
-    ready: false, modal: null, el: {}, invFilter: 'all', selectedItem: 'potion',
+    ready: false, modal: null, el: {}, invFilter: 'all', selectedItem: 'potion', teleporting: false,
 
     init: function () {
       const e = this.el;
       ['lvText', 'buffText', 'hpFill', 'hpText', 'mpFill', 'mpText', 'expFill', 'expText',
         'qName', 'qDesc', 'qProg', 'btnInteract', 'btnAttack', 'btnSkill1', 'btnSkill2', 'btnUlt',
         'bnAttack', 'bnSkill1', 'bnSkill2', 'bnUlt', 'dialog', 'inventory', 'invStats', 'invList',
-        'toasts', 'banner', 'hurtFlash', 'deathBox', 'elemBar', 'btnMap', 'mapPanel', 'mapDestinations'].forEach(function (id) { e[id] = $(id); });
+        'toasts', 'banner', 'hurtFlash', 'deathBox', 'elemBar', 'btnMap', 'mapPanel', 'mapDestinations', 'travelLoading', 'travelTitle', 'travelSubtitle'].forEach(function (id) { e[id] = $(id); });
 
       // pemilih elemen
       this.ebtns = {};
@@ -1955,6 +2080,39 @@
       else if (!this.modal) this.setModal('map');
     },
 
+
+    travelToIsland: function (island) {
+      if (this.teleporting || !island || Stats.dead || Arena.active) return;
+      const current = J.World && J.World.currentBiome;
+      if (current === island.id) { this.setModal(null); this.toast('Kamu sudah berada di '+island.name,'good'); return; }
+      this.teleporting = true;
+      this.setModal(null);
+      // Hentikan semua input gerak agar karakter tidak berjalan saat layar transisi.
+      Input.joy.x = Input.joy.y = 0;
+      Input.kb.x = Input.kb.y = 0;
+      Input.move.x = Input.move.y = Input.moveMag = 0;
+      Input.jump = false;
+      if (Input.keys) Object.keys(Input.keys).forEach(key => { Input.keys[key] = false; });
+      this.el.travelTitle.textContent = 'Menuju '+island.name;
+      this.el.travelSubtitle.textContent = 'Menyiapkan wilayah '+(island.biome==='snow'?'bersalju':island.biome==='volcano'?'vulkanik':island.biome==='reef'?'terumbu karang':island.biome==='forest'?'hutan':island.biome==='sky'?'langit':'awal')+'...';
+      this.el.travelLoading.classList.add('show');
+      this.el.travelLoading.setAttribute('aria-hidden','false');
+      // Jeda memberi waktu layar transisi tampil sebelum posisi pemain dipindahkan.
+      window.setTimeout(() => {
+        const x = island.x, z = island.z + 12;
+        Player.pos.set(x, Game.heightAt(x,z) + 0.15, z);
+        Player.model.position.copy(Player.pos);
+        Player.vy = 0; Player.grounded = true; Player.heading = 0;
+        if (J.World) J.World.setBiome(island.id);
+        window.setTimeout(() => {
+          this.el.travelLoading.classList.remove('show');
+          this.el.travelLoading.setAttribute('aria-hidden','true');
+          this.teleporting = false;
+          this.toast('Tiba di '+island.name,'good');
+        }, 650);
+      }, 950);
+    },
+
     renderMap: function () {
       const box=this.el.mapDestinations; box.innerHTML='';
       for(const island of Config.islands){
@@ -1962,11 +2120,7 @@
         const b=document.createElement('button'); b.type='button'; b.className='map-destination'+(unlocked?'':' locked'); b.disabled=!unlocked;
         const label=island.biome==='grass'?'Padang awal':island.biome==='forest'?'Hutan lebat':island.biome==='reef'?'Karang pesisir':island.biome==='snow'?'Pegunungan es':island.biome==='sky'?'Kepulauan awan':'Kawah vulkanik';
         b.innerHTML='<b>'+island.name+'</b><small>'+label+' · '+(unlocked?'Terbuka':'Terbuka pada Lv '+island.minLevel)+'</small>';
-        if(unlocked)b.addEventListener('click',()=>{
-          const x=island.x, z=island.z+12;
-          Player.pos.set(x,Game.heightAt(x,z),z); Player.model.position.copy(Player.pos); Player.vy=0; Player.grounded=true; Player.heading=0; if(J.World)J.World.setBiome(island.id);
-          this.setModal(null); this.toast('Tiba di '+island.name,'good');
-        });
+        if(unlocked)b.addEventListener('click',()=>this.travelToIsland(island));
         box.appendChild(b);
       }
     },
@@ -2050,7 +2204,7 @@
 
     update: function () {
       const e = this.el, s = Stats;
-      Player.locked = !!this.modal || s.dead || !!Combat.dash;
+      Player.locked = !!this.modal || s.dead || !!Combat.dash || this.teleporting;
 
       e.hpFill.style.width = (s.hp / s.maxHp * 100).toFixed(1) + '%';
       e.mpFill.style.width = (s.mp / s.maxMp * 100).toFixed(1) + '%';
@@ -2095,13 +2249,14 @@
         .register(NPCs)
         .register(Monsters)
         .register(Combat)
+        .register(Summons)
         .register(FX)
         .register(Physics)
         .register(UI)
         .register(Arena)
         .register({ update: function (dt) { Labels.refresh(dt); } });   // label diproyeksikan paling akhir, setelah kamera
     J.rpg = { Stats: Stats, Combat: Combat, Monsters: Monsters, NPCs: NPCs, Quests: Quests, Inventory: Inventory, UI: UI, ELEMENTS: ELEMENTS,
-      Arena: Arena, Audio: AudioManager, Physics: Physics, startArena: function (teamSize, difficulty) { Arena.start(teamSize, difficulty); },
+      Arena: Arena, Audio: AudioManager, Physics: Physics, Summons: Summons, startArena: function (teamSize, difficulty) { Arena.start(teamSize, difficulty); },
       stopArena: function () { Arena.clear(); }
     };
     J.boot();

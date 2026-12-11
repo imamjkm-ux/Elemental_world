@@ -1,5 +1,5 @@
 /* ==========================================================
-   JKM: ELEMENTAL WORLD  -  V0.5 MULTI-ISLAND WORLD
+   JKM: ELEMENTAL WORLD  -  V0.5.9 MULTI-ISLAND WORLD
    Dunia pulau 3D, karakter sementara, kamera third-person,
    joystick virtual, jalan/lari, lompat, HUD.
 
@@ -125,6 +125,9 @@
       this.renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Config.maxPixelRatio));
       this.renderer.setSize(window.innerWidth, window.innerHeight);
+      // Output lebih bersih dan kontras, tetap dibatasi agar ramah HP.
+      if (THREE.ACESFilmicToneMapping !== undefined) { this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.08; }
+      if (THREE.sRGBEncoding !== undefined) this.renderer.outputEncoding = THREE.sRGBEncoding;
 
       this.scene = new THREE.Scene();
       this.scene.background = new THREE.Color(0xbfe3f5);
@@ -322,8 +325,8 @@
     },
 
     buildLighting: function (game) {
-      game.scene.add(new THREE.HemisphereLight(0xcfe9ff, 0x4a6b3a, 0.95));
-      const sun = new THREE.DirectionalLight(0xfff1d0, 0.85);
+      game.scene.add(new THREE.HemisphereLight(0xd9efff, 0x405d38, 1.12));
+      const sun = new THREE.DirectionalLight(0xfff3d9, 1.05);
       sun.position.set(60, 100, 40);
       game.scene.add(sun);               // tanpa bayangan real-time demi performa
     },
@@ -384,7 +387,7 @@
       }
       geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
       geo.computeVertexNormals();
-      game.scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })));
+      game.scene.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.02 })));
     },
 
     buildWater: function (game) {

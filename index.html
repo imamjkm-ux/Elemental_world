@@ -49,8 +49,19 @@
   </div>
   <button id="btnBag" type="button" class="small-ui">TAS</button>
   <button id="btnMap" type="button" class="small-ui">PETA</button>
+  <button id="btnMode" type="button" class="small-ui">MODE</button>
   <button id="btnInteract" type="button" class="interact-btn">BICARA</button>
   <div id="labels"></div><div id="toasts"></div><div id="banner"></div><div id="hurtFlash"></div>
+  <div id="travelLoading" aria-live="polite" aria-hidden="true">
+    <div class="travel-card">
+      <div class="travel-mark">✦</div>
+      <div class="travel-kicker">WORLD TRAVEL</div>
+      <h2 id="travelTitle">Menuju wilayah baru</h2>
+      <p id="travelSubtitle">Menyiapkan perjalanan...</p>
+      <div class="travel-track"><i></i></div>
+      <small>Mohon tunggu sebentar</small>
+    </div>
+  </div>
   <div id="dialog" class="modal-card"><h2 id="dlgName"></h2><small id="dlgRole"></small><p id="dlgText"></p><div id="dlgChoices"></div></div>
   <div id="mapPanel" class="modal-card map-card">
     <header class="inv-header"><div><div class="inv-kicker">WORLD ATLAS</div><h2>PETA DUNIA</h2><p>Jelajahi enam wilayah dan temukan bioma baru.</p></div><button id="mapClose" class="close-btn" type="button" aria-label="Tutup peta">✕</button></header>
@@ -84,7 +95,7 @@
     <button id="menuPlay" class="primary-menu" type="button">MULAI PETUALANGAN</button>
     <button id="menuModes" type="button" class="secondary-menu">PILIH MODE</button>
     <button id="menuSettings" type="button" class="secondary-menu">⚙ PENGATURAN</button>
-    <div class="menu-foot">V0.4 · ELEMENTAL ADVENTURE</div>
+    <div class="menu-foot">V0.5.9 · ELEMENTAL ADVENTURE</div>
   </div>
 </div>
 <div id="modeMenu" class="screen-menu hidden">
@@ -136,10 +147,11 @@
   function showMain(){stopCurrentMode('title');if(window.JKM&&JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.stopMusic();hideMenus();main.classList.remove('hidden');hud.classList.remove('active');playing=false;}
   $('menuPlay').addEventListener('click',()=>showGame('open'));
   $('menuModes').addEventListener('click',()=>{hideMenus();modes.classList.remove('hidden')});
-  $('modeBack').addEventListener('click',showMain);
+  $('btnMode').addEventListener('click',()=>{if(!playing)return;hud.classList.remove('active');hideMenus();modes.classList.remove('hidden');});
+  $('modeBack').addEventListener('click',()=>{if(playing){hideMenus();hud.classList.add('active');}else showMain();});
   $('modeOpenWorld').addEventListener('click',()=>showGame('open'));
   $('modeArena').addEventListener('click',()=>{hideMenus();arena.classList.remove('hidden')});
-  $('arenaBack').addEventListener('click',()=>{hideMenus();modes.classList.remove('hidden')});
+  $('arenaBack').addEventListener('click',()=>{hideMenus();if(playing){modes.classList.remove('hidden');}else modes.classList.remove('hidden');});
   $('arenaStart').addEventListener('click',()=>{
     const count=Number($('arenaTeam').value), diff=$('arenaDifficulty').value;
     if(window.JKM && JKM.rpg && JKM.rpg.startArena) JKM.rpg.startArena(count,diff);
