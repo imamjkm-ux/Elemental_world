@@ -1,5 +1,5 @@
 /* ==========================================================
-   JKM: ELEMENTAL WORLD  -  V0.8.0 MULTI-ISLAND WORLD + QUALITY
+   JKM: ELEMENTAL WORLD  -  V0.9.0 MULTI-ISLAND WORLD + QUALITY
    Dunia pulau 3D, karakter sementara, kamera third-person,
    joystick virtual, jalan/lari, lompat, HUD.
 
@@ -783,9 +783,17 @@
     target: new THREE.Vector3(),
     desired: new THREE.Vector3(),
     first: true,
+    off: new THREE.Vector3(), shakeT: 0, shakeDur: 1, shakeAmp: 0,
+
+    // Getaran kamera: offset dihapus lagi setiap frame, jadi kamera selalu kembali normal.
+    shake: function (amp, dur) {
+      if (amp * amp < this.shakeAmp * this.shakeAmp * (this.shakeT / this.shakeDur)) return;
+      this.shakeAmp = amp; this.shakeDur = Math.max(0.05, dur); this.shakeT = this.shakeDur;
+    },
 
     update: function (dt, game) {
       const C = Config.camera, s = game.camState;
+      game.camera.position.sub(this.off); this.off.set(0, 0, 0);
       s.yaw -= Input.lookDX * C.sens;
       s.pitch = clamp(s.pitch + Input.lookDY * C.sens, C.minPitch, C.maxPitch);
       Input.lookDX = 0; Input.lookDY = 0;
@@ -803,6 +811,12 @@
 
       if (this.first) { game.camera.position.copy(this.desired); this.first = false; }
       else game.camera.position.lerp(this.desired, smooth(dt, 16));
+      if (this.shakeT > 0) {
+        this.shakeT = Math.max(0, this.shakeT - dt);
+        const k = this.shakeT / this.shakeDur, a = this.shakeAmp * k * k;
+        this.off.set((Math.random() - 0.5) * 2 * a, (Math.random() - 0.5) * 2 * a, (Math.random() - 0.5) * 2 * a);
+        game.camera.position.add(this.off);
+      }
       game.camera.lookAt(this.target);
     }
   };
@@ -946,6 +960,8 @@
     Input: Input,
     Player: Player,
     Quality: Quality,
+    CameraRig: CameraRig,
+    shake: function (amp, dur) { CameraRig.shake(amp, dur); },
     util: { clamp: clamp, smooth: smooth, lerpAngle: lerpAngle },
     showError: showError,
     boot: function () {

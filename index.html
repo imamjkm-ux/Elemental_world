@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0e1c26">
-<title>JKM: Elemental World V0.8.0</title>
+<title>JKM: Elemental World V0.9.0</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -50,6 +50,7 @@
   <button id="btnBag" type="button" class="small-ui">TAS</button>
   <button id="btnMap" type="button" class="small-ui">PETA</button>
   <button id="btnMode" type="button" class="small-ui">MODE</button>
+  <div id="bossBar" class="boss-bar" aria-hidden="true"><div id="bossName" class="boss-name"></div><div class="boss-track"><i id="bossFill"></i><span id="bossHp"></span></div></div>
   <button id="btnSettingsHud" type="button" class="small-ui">⚙ SET</button>
   <button id="btnInteract" type="button" class="interact-btn">BICARA</button>
   <div id="labels"></div><div id="toasts"></div><div id="banner"></div><div id="hurtFlash"></div>
@@ -93,10 +94,11 @@
 <!-- Menu awal -->
 <div id="mainMenu" class="screen-menu">
   <div class="menu-card"><div class="eyebrow">PETUALANGAN DIMULAI</div><h1>JKM <span>ELEMENTAL</span><br>WORLD</h1><p>Jelajahi pulau, temui penduduk, kuasai elemen, dan hadapi monster.</p>
+    <div id="menuProfile" class="menu-profile">👤 <span>Pemain:</span> <b id="menuProfileName">Petualang JKM</b></div>
     <button id="menuPlay" class="primary-menu" type="button">MULAI PETUALANGAN</button>
     <button id="menuModes" type="button" class="secondary-menu">PILIH MODE</button>
     <button id="menuSettings" type="button" class="secondary-menu">⚙ PENGATURAN</button>
-    <div class="menu-foot">V0.8.0 · ELEMENTAL ADVENTURE</div>
+    <div class="menu-foot">V0.9.0 · ELEMENTAL ADVENTURE</div>
   </div>
 </div>
 <div id="modeMenu" class="screen-menu hidden">
@@ -115,20 +117,43 @@
 </div>
 <div id="settingsMenu" class="screen-menu hidden">
   <div class="menu-card"><button class="back-menu" id="settingsBack" type="button">← KEMBALI</button><div class="eyebrow">KUSTOMISASI PERMAINAN</div><h2>PENGATURAN</h2>
-    <button id="fullscreenBtn" class="mode-choice" type="button"><b>⛶ LAYAR PENUH</b><small>Aktifkan tampilan fullscreen.</small></button>
-    <button id="rotateBtn" class="mode-choice" type="button"><b>↻ ROTASI LAYAR</b><small>Kunci ke lanskap jika browser mendukung.</small></button>
-    <label class="menu-label" for="profileNameInput">NAMA PROFIL PETUALANG</label><input id="profileNameInput" class="menu-select" type="text" maxlength="24" placeholder="Nama pemain" autocomplete="off"><button id="saveProfileBtn" class="mode-choice" type="button"><b>💾 SIMPAN PROGRES</b><small>Simpan level, EXP, HP, MP, item, elemen, dan fusion di perangkat ini.</small></button>
-    <button id="exportDataBtn" class="mode-choice" type="button"><b>⬇ EKSPOR DATA</b><small>Unduh backup progres sebagai file .json.</small></button>
-    <button id="copyDataBtn" class="mode-choice" type="button"><b>📋 SALIN DATA</b><small>Salin backup sebagai teks, berguna jika unduhan tidak jalan di APK.</small></button>
-    <button id="importFileBtn" class="mode-choice" type="button"><b>⬆ IMPOR DARI FILE</b><small>Pilih file backup .json. Progres saat ini akan ditimpa.</small></button>
-    <input id="importFileInput" type="file" accept=".json,application/json,text/plain" hidden>
-    <label class="menu-label" for="importText">IMPOR DARI TEKS</label><textarea id="importText" class="menu-select menu-text" rows="3" placeholder="Tempel data backup di sini" spellcheck="false"></textarea>
-    <button id="importTextBtn" class="mode-choice" type="button"><b>⬆ IMPOR DARI TEKS</b><small>Tekan dua kali untuk konfirmasi menimpa progres.</small></button>
+    <div class="set-section"><h3>🖥 TAMPILAN</h3>
+      <button id="fullscreenBtn" class="mode-choice" type="button"><b>⛶ LAYAR PENUH</b><small>Aktifkan tampilan fullscreen.</small></button>
+      <button id="rotateBtn" class="mode-choice" type="button"><b>↻ ROTASI LAYAR</b><small>Kunci ke lanskap jika browser mendukung.</small></button>
+    </div>
+    <div class="set-section"><h3>👤 NAMA PROFIL</h3>
+      <p class="set-help"><b>Nama Profil:</b> nama identitas pemain di perangkat ini. Bisa diubah kapan saja dan tersimpan otomatis.</p>
+      <input id="profileNameInput" class="menu-select" type="text" maxlength="24" placeholder="Tulis nama profil" autocomplete="off">
+      <button id="saveProfileBtn" class="mode-choice" type="button"><b>💾 SIMPAN NAMA PROFIL</b><small>Menyimpan nama dan progres sekarang.</small></button>
+    </div>
+    <div class="set-section"><h3>🗂 CADANGAN DATA</h3>
+      <p class="set-help"><b>Salin Data:</b> membuat salinan data permainan untuk dicadangkan.<br><b>Pulihkan Data:</b> mengembalikan progres dari salinan data sebelumnya.</p>
+      <p class="set-warn">⚠ Penting: data tersimpan secara lokal di browser/perangkat. Jika kamu mengganti perangkat atau menghapus data browser, progres bisa hilang. Gunakan Salin Data untuk membuat cadangan secara berkala.</p>
+      <button id="exportDataBtn" class="mode-choice" type="button"><b>📋 SALIN DATA</b><small>Buat cadangan lalu tampilkan datanya di bawah.</small></button>
+      <div id="backupBox" class="hidden">
+        <textarea id="backupText" class="menu-select menu-text" rows="4" readonly spellcheck="false" aria-label="Data cadangan"></textarea>
+        <button id="copyClipBtn" class="mode-choice" type="button"><b>📎 SALIN KE CLIPBOARD</b><small>Salin seluruh data cadangan.</small></button>
+        <button id="downloadBtn" class="mode-choice" type="button"><b>⬇ UNDUH FILE CADANGAN (.json)</b><small>Dipakai jika clipboard tidak tersedia.</small></button>
+      </div>
+      <button id="importFileBtn" class="mode-choice" type="button"><b>📂 PULIHKAN DARI FILE</b><small>Pilih file cadangan .json.</small></button>
+      <input id="importFileInput" type="file" accept=".json,application/json,text/plain" hidden>
+      <label class="menu-label" for="importText">PULIHKAN DARI TEKS</label>
+      <textarea id="importText" class="menu-select menu-text" rows="3" placeholder="Tempel data cadangan JSON di sini" spellcheck="false"></textarea>
+      <button id="importTextBtn" class="mode-choice" type="button"><b>♻ PERIKSA DAN PULIHKAN</b><small>Data diperiksa dulu, lalu kamu diminta konfirmasi.</small></button>
+      <div id="importConfirm" class="import-confirm hidden" role="alertdialog" aria-live="assertive">
+        <p id="importSummary"></p>
+        <p class="set-warn">Progres permainan saat ini akan diganti dengan data cadangan ini.</p>
+        <button id="importYes" class="primary-menu" type="button">✔ YA, GANTI DATA</button>
+        <button id="importNo" class="secondary-menu" type="button">✖ BATAL</button>
+      </div>
+    </div>
+    <div class="set-section"><h3>🎮 GRAFIS DAN SUARA</h3>
     <label class="menu-label" for="qualitySelect">KUALITAS GRAFIS</label><select id="qualitySelect" class="menu-select"><option value="low">Rendah (hemat baterai, tanpa bayangan)</option><option value="medium" selected>Sedang (bayangan pemain & monster)</option><option value="high">Tinggi (bayangan + pohon)</option></select>
     <label class="menu-label" for="cameraSelect">SENSITIVITAS KAMERA</label><select id="cameraSelect" class="menu-select"><option value="0.0035">Rendah</option><option value="0.0055" selected>Normal</option><option value="0.008">Tinggi</option></select>
     <label class="menu-label" for="musicVolume">VOLUME MUSIK</label><div class="volume-row"><input id="musicVolume" type="range" min="0" max="1" step="0.05" value="0.2"><small id="musicVolumeText">20%</small></div>
     <label class="menu-label" for="sfxVolume">VOLUME EFEK SUARA</label><div class="volume-row"><input id="sfxVolume" type="range" min="0" max="1" step="0.05" value="0.65"><small id="sfxVolumeText">65%</small></div>
-    <p id="settingsStatus" class="arena-note">Beberapa fitur fullscreen dan rotasi bergantung pada dukungan browser serta mode instalasi.</p>
+    </div>
+    <p id="settingsStatus" class="arena-note" role="status" aria-live="polite">Beberapa fitur fullscreen dan rotasi bergantung pada dukungan browser serta mode instalasi.</p>
   </div>
 </div>
 <div id="pauseMenu" class="screen-menu hidden">
@@ -142,6 +167,7 @@
   }
 </script>
 <script src="game.js"></script>
+<script src="effects.js"></script>
 <script src="rpg.js"></script>
 <script>
 (function () {
@@ -154,14 +180,88 @@
   function showGame(mode){const next=mode||'open';stopCurrentMode(next);currentMode=next;hideMenus();hud.classList.add('active');playing=true;if(window.JKM&&JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.startMusic();}
   function showMain(){stopCurrentMode('title');if(window.JKM&&JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.stopMusic();hideMenus();main.classList.remove('hidden');hud.classList.remove('active');playing=false;}
   const profileInput=$('profileNameInput');
-  if(profileInput&&window.JKM&&JKM.rpg&&JKM.rpg.Stats)profileInput.value=JKM.rpg.Stats.profileName||'Petualang JKM';
+  const status=(t,ok)=>{const s=$('settingsStatus');s.textContent=t;s.classList.remove('ok','err');if(ok===true)s.classList.add('ok');if(ok===false)s.classList.add('err');};
+  const St=()=>window.JKM&&JKM.rpg&&JKM.rpg.Stats;
+  function showProfileName(){const n=(St()&&St().profileName)||'Petualang JKM';if(profileInput&&document.activeElement!==profileInput)profileInput.value=n;$('menuProfileName').textContent=n;}
+  showProfileName();
+  function applyProfileName(){
+    if(!St())return false;
+    const name=(profileInput.value||'').replace(/[<>&"']/g,'').trim().slice(0,24)||'Petualang JKM';
+    St().profileName=name;profileInput.value=name;$('menuProfileName').textContent=name;
+    return St().saveLocal();
+  }
+  let nameTimer=0;   // simpan otomatis beberapa saat setelah mengetik
+  profileInput.addEventListener('input',()=>{clearTimeout(nameTimer);nameTimer=setTimeout(()=>{if(applyProfileName())status('Nama profil tersimpan otomatis.',true);},600);});
+  profileInput.addEventListener('change',()=>{clearTimeout(nameTimer);applyProfileName();});
   $('saveProfileBtn').addEventListener('click',()=>{
-    if(!window.JKM||!JKM.rpg||!JKM.rpg.Stats)return;
-    const name=(profileInput.value||'').trim().slice(0,24)||'Petualang JKM';
-    JKM.rpg.Stats.profileName=name;
-    const ok=JKM.rpg.Stats.saveLocal();
-    $('settingsStatus').textContent=ok?'Profil '+name+' dan progres berhasil disimpan di perangkat ini.':'Penyimpanan gagal. Periksa ruang penyimpanan browser.';
+    if(!St()){status('Sistem data belum siap.',false);return;}
+    const ok=applyProfileName();
+    status(ok?'Profil "'+St().profileName+'" dan progres berhasil disimpan di perangkat ini.':'Penyimpanan gagal. Periksa ruang penyimpanan browser.',ok);
   });
+
+  /* ---- Salin Data (ekspor) ---- */
+  let backupText='';
+  function makeBackup(){
+    if(!St()){status('Sistem data belum siap.',false);return false;}
+    St().saveLocal();backupText=St().exportString();
+    $('backupText').value=backupText;$('backupBox').classList.remove('hidden');return true;
+  }
+  async function copyToClipboard(){
+    try{await navigator.clipboard.writeText(backupText);return true;}
+    catch(e){const ta=$('backupText');ta.focus();ta.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){ }return ok;}
+  }
+  function downloadBackup(){
+    try{
+      const blob=new Blob([backupText],{type:'application/json'}),a=document.createElement('a');
+      const nm=(St().profileName||'pemain').replace(/[^A-Za-z0-9_-]+/g,'_').slice(0,24)||'pemain';
+      a.href=URL.createObjectURL(blob);a.download='jkm-elemental-save-'+nm+'.json';document.body.appendChild(a);a.click();
+      setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);return true;
+    }catch(e){return false;}
+  }
+  $('exportDataBtn').addEventListener('click',async()=>{
+    if(!makeBackup())return;
+    if(await copyToClipboard())status('Berhasil! Data cadangan disalin ke clipboard. Simpan di tempat aman (catatan atau chat pribadi).',true);
+    else status('Clipboard tidak tersedia. Data sudah ditampilkan di kotak: tekan UNDUH FILE CADANGAN atau salin manual dari kotak.',false);
+  });
+  $('copyClipBtn').addEventListener('click',async()=>{
+    if(!backupText&&!makeBackup())return;
+    const ok=await copyToClipboard();
+    status(ok?'Berhasil! Data cadangan disalin ke clipboard.':'Gagal menyalin otomatis. Tekan lama pada kotak data lalu pilih Salin, atau unduh file cadangan.',ok);
+  });
+  $('downloadBtn').addEventListener('click',()=>{
+    if(!backupText&&!makeBackup())return;
+    const ok=downloadBackup();
+    status(ok?'Berhasil! File cadangan .json diminta diunduh. Jika tidak muncul, pakai SALIN KE CLIPBOARD.':'Unduhan gagal di perangkat ini. Pakai SALIN KE CLIPBOARD.',ok);
+  });
+
+  /* ---- Pulihkan Data (impor) dengan konfirmasi ---- */
+  let pendingImport=null;
+  function askImport(text){
+    if(!St()){status('Sistem data belum siap.',false);return;}
+    const res=St().inspectImport(text);
+    if(!res.ok){pendingImport=null;$('importConfirm').classList.add('hidden');status('Gagal memulihkan: '+res.msg,false);return;}
+    pendingImport=res.clean;
+    $('importSummary').textContent='Data valid: profil "'+res.name+'", Level '+res.level+', '+res.fusions+' elemen fusion, '+res.bosses+' boss dikalahkan, '+res.gold+' Gold. Ganti progres saat ini?';
+    $('importConfirm').classList.remove('hidden');status('Data cadangan valid. Silakan konfirmasi.',null);
+  }
+  $('importYes').addEventListener('click',()=>{
+    if(!pendingImport||!St())return;
+    if(!St().commitImport(pendingImport)){status('Gagal menulis ke penyimpanan perangkat.',false);return;}
+    const n=pendingImport.profileName;pendingImport=null;$('importConfirm').classList.add('hidden');
+    status('Berhasil! Data "'+n+'" dipulihkan. Memuat ulang game...',true);
+    setTimeout(()=>location.reload(),900);
+  });
+  $('importNo').addEventListener('click',()=>{pendingImport=null;$('importConfirm').classList.add('hidden');status('Pemulihan dibatalkan. Progres tidak diubah.',null);});
+  $('importFileBtn').addEventListener('click',()=>$('importFileInput').click());
+  $('importFileInput').addEventListener('change',e=>{
+    const f=e.target.files&&e.target.files[0];if(!f)return;
+    if(f.size>300000){status('File terlalu besar untuk cadangan JKM.',false);e.target.value='';return;}
+    const fr=new FileReader();
+    fr.onload=()=>{e.target.value='';askImport(String(fr.result));};
+    fr.onerror=()=>status('File tidak bisa dibaca.',false);
+    fr.readAsText(f);
+  });
+  $('importTextBtn').addEventListener('click',()=>askImport($('importText').value));
   $('menuPlay').addEventListener('click',()=>showGame('open'));
   $('menuModes').addEventListener('click',()=>{hideMenus();modes.classList.remove('hidden')});
   $('btnMode').addEventListener('click',()=>{if(!playing)return;hud.classList.remove('active');hideMenus();modes.classList.remove('hidden');});
@@ -205,48 +305,6 @@
   $('sfxVolume').addEventListener('input',e=>{const v=Number(e.target.value);if(window.JKM&&JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.setSfxVolume(v);if(Q())JKM.Quality.settings.sfx=v;$('sfxVolumeText').textContent=Math.round(v*100)+'%';});
   $('sfxVolume').addEventListener('change',()=>{if(Q())JKM.Quality.saveSettings();});
 
-  /* ---- Ekspor / impor data ---- */
-  const status=t=>{$('settingsStatus').textContent=t;};
-  function afterImport(res){
-    if(!res.ok){status('Impor gagal: '+res.msg);return;}
-    status('Impor berhasil: '+res.name+' (Lv '+res.level+'). Memuat ulang game...');
-    setTimeout(()=>location.reload(),900);
-  }
-  $('exportDataBtn').addEventListener('click',()=>{
-    if(!S()){status('Sistem data belum siap.');return;}
-    S().saveLocal();
-    try{
-      const text=S().exportString(), blob=new Blob([text],{type:'application/json'}), a=document.createElement('a');
-      const nm=(S().profileName||'pemain').replace(/[^A-Za-z0-9_-]+/g,'_').slice(0,24)||'pemain';
-      a.href=URL.createObjectURL(blob);a.download='jkm-elemental-save-'+nm+'.json';document.body.appendChild(a);a.click();
-      setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
-      status('Backup diminta diunduh. Jika tidak ada file muncul, pakai SALIN DATA.');
-    }catch(e){status('Unduhan gagal. Pakai SALIN DATA lalu simpan teksnya.');}
-  });
-  $('copyDataBtn').addEventListener('click',async()=>{
-    if(!S()){status('Sistem data belum siap.');return;}
-    S().saveLocal();const text=S().exportString();
-    try{await navigator.clipboard.writeText(text);status('Data backup disalin. Tempel dan simpan di catatan atau chat pribadi.');}
-    catch(e){const ta=$('importText');ta.value=text;ta.focus();ta.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){ }
-      status(ok?'Data backup disalin.':'Salin otomatis diblokir. Teks backup ditaruh di kotak impor, salin manual dari sana.');}
-  });
-  $('importFileBtn').addEventListener('click',()=>$('importFileInput').click());
-  $('importFileInput').addEventListener('change',e=>{
-    const f=e.target.files&&e.target.files[0];if(!f)return;
-    if(f.size>300000){status('File terlalu besar untuk backup JKM.');e.target.value='';return;}
-    const fr=new FileReader();
-    fr.onload=()=>{e.target.value='';if(!S()){status('Sistem data belum siap.');return;}afterImport(S().importString(String(fr.result)));};
-    fr.onerror=()=>status('File tidak bisa dibaca.');
-    fr.readAsText(f);
-  });
-  let importArmed=0;
-  $('importTextBtn').addEventListener('click',()=>{
-    if(!S())return;
-    const text=$('importText').value;
-    if(!text.trim()){status('Kotak teks masih kosong.');return;}
-    if(Date.now()-importArmed>6000){importArmed=Date.now();status('Tekan IMPOR DARI TEKS sekali lagi dalam 6 detik untuk menimpa progres saat ini.');return;}
-    importArmed=0;afterImport(S().importString(text));
-  });
   $('resumeGame').addEventListener('click',()=>showGame(currentMode));
   $('backToTitle').addEventListener('click',showMain);
   window.addEventListener('keydown',e=>{if(e.code==='Escape'&&playing){pause.classList.remove('hidden');hud.classList.remove('active');playing=false;}});
