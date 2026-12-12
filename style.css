@@ -421,3 +421,10 @@ html, body {
 #mainMenu .secondary-menu { color: #31566b; background: #e8f4f8; border: 1px solid #d0e7ef; }
 #mainMenu .menu-foot { color: #77909d; }
 #mainMenu .menu-card button { min-height: 46px; }
+
+/* V0.7.4: tombol pengaturan selalu tersedia saat menjelajah */
+#btnSettingsHud { position:absolute; z-index:14; left:calc(env(safe-area-inset-left,0px) + 230px); bottom:calc(env(safe-area-inset-bottom,0px) + 28px); pointer-events:auto; background:linear-gradient(145deg,#29465d,#10283c); border:1px solid #e8bd6380!important; border-radius:12px; padding:12px 13px; box-shadow:0 5px 16px #0006; font-weight:900; }
+@media(max-width:420px){#btnSettingsHud{left:214px;padding:12px 10px;font-size:11px}}
+
+/* V0.8.0: kotak impor teks */
+.menu-text { resize:none; font-size:12px; line-height:1.35; font-family:ui-monospace,Menlo,Consolas,monospace; min-height:64px; }

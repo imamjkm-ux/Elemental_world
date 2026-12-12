@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0e1c26">
-<title>JKM: Elemental World V0.7.3</title>
+<title>JKM: Elemental World V0.8.0</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -50,6 +50,7 @@
   <button id="btnBag" type="button" class="small-ui">TAS</button>
   <button id="btnMap" type="button" class="small-ui">PETA</button>
   <button id="btnMode" type="button" class="small-ui">MODE</button>
+  <button id="btnSettingsHud" type="button" class="small-ui">⚙ SET</button>
   <button id="btnInteract" type="button" class="interact-btn">BICARA</button>
   <div id="labels"></div><div id="toasts"></div><div id="banner"></div><div id="hurtFlash"></div>
   <div id="travelLoading" aria-live="polite" aria-hidden="true">
@@ -95,7 +96,7 @@
     <button id="menuPlay" class="primary-menu" type="button">MULAI PETUALANGAN</button>
     <button id="menuModes" type="button" class="secondary-menu">PILIH MODE</button>
     <button id="menuSettings" type="button" class="secondary-menu">⚙ PENGATURAN</button>
-    <div class="menu-foot">V0.6.2 · ELEMENTAL ADVENTURE</div>
+    <div class="menu-foot">V0.8.0 · ELEMENTAL ADVENTURE</div>
   </div>
 </div>
 <div id="modeMenu" class="screen-menu hidden">
@@ -117,7 +118,13 @@
     <button id="fullscreenBtn" class="mode-choice" type="button"><b>⛶ LAYAR PENUH</b><small>Aktifkan tampilan fullscreen.</small></button>
     <button id="rotateBtn" class="mode-choice" type="button"><b>↻ ROTASI LAYAR</b><small>Kunci ke lanskap jika browser mendukung.</small></button>
     <label class="menu-label" for="profileNameInput">NAMA PROFIL PETUALANG</label><input id="profileNameInput" class="menu-select" type="text" maxlength="24" placeholder="Nama pemain" autocomplete="off"><button id="saveProfileBtn" class="mode-choice" type="button"><b>💾 SIMPAN PROGRES</b><small>Simpan level, EXP, HP, MP, item, elemen, dan fusion di perangkat ini.</small></button>
-    <label class="menu-label" for="qualitySelect">KUALITAS GRAFIS</label><select id="qualitySelect" class="menu-select"><option value="0.75">Hemat</option><option value="1" selected>Seimbang</option><option value="1.5">Tinggi</option></select>
+    <button id="exportDataBtn" class="mode-choice" type="button"><b>⬇ EKSPOR DATA</b><small>Unduh backup progres sebagai file .json.</small></button>
+    <button id="copyDataBtn" class="mode-choice" type="button"><b>📋 SALIN DATA</b><small>Salin backup sebagai teks, berguna jika unduhan tidak jalan di APK.</small></button>
+    <button id="importFileBtn" class="mode-choice" type="button"><b>⬆ IMPOR DARI FILE</b><small>Pilih file backup .json. Progres saat ini akan ditimpa.</small></button>
+    <input id="importFileInput" type="file" accept=".json,application/json,text/plain" hidden>
+    <label class="menu-label" for="importText">IMPOR DARI TEKS</label><textarea id="importText" class="menu-select menu-text" rows="3" placeholder="Tempel data backup di sini" spellcheck="false"></textarea>
+    <button id="importTextBtn" class="mode-choice" type="button"><b>⬆ IMPOR DARI TEKS</b><small>Tekan dua kali untuk konfirmasi menimpa progres.</small></button>
+    <label class="menu-label" for="qualitySelect">KUALITAS GRAFIS</label><select id="qualitySelect" class="menu-select"><option value="low">Rendah (hemat baterai, tanpa bayangan)</option><option value="medium" selected>Sedang (bayangan pemain & monster)</option><option value="high">Tinggi (bayangan + pohon)</option></select>
     <label class="menu-label" for="cameraSelect">SENSITIVITAS KAMERA</label><select id="cameraSelect" class="menu-select"><option value="0.0035">Rendah</option><option value="0.0055" selected>Normal</option><option value="0.008">Tinggi</option></select>
     <label class="menu-label" for="musicVolume">VOLUME MUSIK</label><div class="volume-row"><input id="musicVolume" type="range" min="0" max="1" step="0.05" value="0.2"><small id="musicVolumeText">20%</small></div>
     <label class="menu-label" for="sfxVolume">VOLUME EFEK SUARA</label><div class="volume-row"><input id="sfxVolume" type="range" min="0" max="1" step="0.05" value="0.65"><small id="sfxVolumeText">65%</small></div>
@@ -168,7 +175,8 @@
     showGame('arena');
   });
   $('menuSettings').addEventListener('click',()=>{hideMenus();settings.classList.remove('hidden')});
-  $('settingsBack').addEventListener('click',showMain);
+  $('btnSettingsHud').addEventListener('click',()=>{if(!playing)return;hud.classList.remove('active');hideMenus();settings.classList.remove('hidden');});
+  $('settingsBack').addEventListener('click',()=>{if(playing){hideMenus();hud.classList.add('active');}else showMain();});
   $('fullscreenBtn').addEventListener('click',async()=>{
     try { if(!document.fullscreenElement) await document.documentElement.requestFullscreen(); else await document.exitFullscreen(); $('settingsStatus').textContent='Permintaan fullscreen berhasil diproses.'; }
     catch(e){$('settingsStatus').textContent='Fullscreen tidak didukung di browser ini. Coba buka game dari Chrome atau mode aplikasi.';}
@@ -177,14 +185,68 @@
     try { if(screen.orientation && screen.orientation.lock){await screen.orientation.lock('landscape');$('settingsStatus').textContent='Layar diminta terkunci ke lanskap.';} else {$('settingsStatus').textContent='Browser tidak mendukung kunci rotasi. Putar HP secara manual dan aktifkan rotasi otomatis.';} }
     catch(e){$('settingsStatus').textContent='Kunci rotasi ditolak browser. Aktifkan rotasi otomatis HP lalu putar perangkat.';}
   });
+  const Q=()=>window.JKM&&JKM.Quality, S=()=>window.JKM&&JKM.rpg&&JKM.rpg.Stats;
+  if(Q()){
+    $('qualitySelect').value=JKM.Quality.settings.quality;
+    $('cameraSelect').value=String(JKM.Quality.settings.camera);
+    if(![...$('cameraSelect').options].some(o=>o.value===$('cameraSelect').value)){const o=document.createElement('option');o.value=$('cameraSelect').value;o.textContent='Kustom';$('cameraSelect').appendChild(o);$('cameraSelect').value=o.value;}
+    const mv=JKM.Quality.settings.music, sv=JKM.Quality.settings.sfx;
+    $('musicVolume').value=mv;$('musicVolumeText').textContent=Math.round(mv*100)+'%';
+    $('sfxVolume').value=sv;$('sfxVolumeText').textContent=Math.round(sv*100)+'%';
+    if(JKM.rpg&&JKM.rpg.Audio){JKM.rpg.Audio.setMusicVolume(mv);JKM.rpg.Audio.setSfxVolume(sv);}
+  }
   $('qualitySelect').addEventListener('change',e=>{
-    const ratio=Number(e.target.value);
-    if(window.JKM && JKM.Game && JKM.Game.renderer){JKM.Game.renderer.setPixelRatio(Math.min(devicePixelRatio||1,ratio));JKM.Game.resize();}
-    $('settingsStatus').textContent='Kualitas grafis diterapkan. Jika FPS turun, pilih Hemat.';
+    if(Q()){JKM.Quality.set(e.target.value);JKM.Game.resize();}
+    $('settingsStatus').textContent='Grafis '+(Q()?JKM.Quality.cur().label:'')+' diterapkan dan disimpan. Jika FPS turun, pilih Rendah.';
   });
-  $('cameraSelect').addEventListener('change',e=>{if(window.JKM) JKM.Config.camera.sens=Number(e.target.value);$('settingsStatus').textContent='Sensitivitas kamera diperbarui.';});
-  $('musicVolume').addEventListener('input',e=>{const v=Number(e.target.value);if(window.JKM&&JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.setMusicVolume(v);$('musicVolumeText').textContent=Math.round(v*100)+'%';});
-  $('sfxVolume').addEventListener('input',e=>{const v=Number(e.target.value);if(window.JKM&&JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.setSfxVolume(v);$('sfxVolumeText').textContent=Math.round(v*100)+'%';});
+  $('cameraSelect').addEventListener('change',e=>{const v=Number(e.target.value);if(window.JKM){JKM.Config.camera.sens=v;if(Q()){JKM.Quality.settings.camera=v;JKM.Quality.saveSettings();}}$('settingsStatus').textContent='Sensitivitas kamera diperbarui.';});
+  $('musicVolume').addEventListener('input',e=>{const v=Number(e.target.value);if(window.JKM&&JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.setMusicVolume(v);if(Q())JKM.Quality.settings.music=v;$('musicVolumeText').textContent=Math.round(v*100)+'%';});
+  $('musicVolume').addEventListener('change',()=>{if(Q())JKM.Quality.saveSettings();});
+  $('sfxVolume').addEventListener('input',e=>{const v=Number(e.target.value);if(window.JKM&&JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.setSfxVolume(v);if(Q())JKM.Quality.settings.sfx=v;$('sfxVolumeText').textContent=Math.round(v*100)+'%';});
+  $('sfxVolume').addEventListener('change',()=>{if(Q())JKM.Quality.saveSettings();});
+
+  /* ---- Ekspor / impor data ---- */
+  const status=t=>{$('settingsStatus').textContent=t;};
+  function afterImport(res){
+    if(!res.ok){status('Impor gagal: '+res.msg);return;}
+    status('Impor berhasil: '+res.name+' (Lv '+res.level+'). Memuat ulang game...');
+    setTimeout(()=>location.reload(),900);
+  }
+  $('exportDataBtn').addEventListener('click',()=>{
+    if(!S()){status('Sistem data belum siap.');return;}
+    S().saveLocal();
+    try{
+      const text=S().exportString(), blob=new Blob([text],{type:'application/json'}), a=document.createElement('a');
+      const nm=(S().profileName||'pemain').replace(/[^A-Za-z0-9_-]+/g,'_').slice(0,24)||'pemain';
+      a.href=URL.createObjectURL(blob);a.download='jkm-elemental-save-'+nm+'.json';document.body.appendChild(a);a.click();
+      setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
+      status('Backup diminta diunduh. Jika tidak ada file muncul, pakai SALIN DATA.');
+    }catch(e){status('Unduhan gagal. Pakai SALIN DATA lalu simpan teksnya.');}
+  });
+  $('copyDataBtn').addEventListener('click',async()=>{
+    if(!S()){status('Sistem data belum siap.');return;}
+    S().saveLocal();const text=S().exportString();
+    try{await navigator.clipboard.writeText(text);status('Data backup disalin. Tempel dan simpan di catatan atau chat pribadi.');}
+    catch(e){const ta=$('importText');ta.value=text;ta.focus();ta.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){ }
+      status(ok?'Data backup disalin.':'Salin otomatis diblokir. Teks backup ditaruh di kotak impor, salin manual dari sana.');}
+  });
+  $('importFileBtn').addEventListener('click',()=>$('importFileInput').click());
+  $('importFileInput').addEventListener('change',e=>{
+    const f=e.target.files&&e.target.files[0];if(!f)return;
+    if(f.size>300000){status('File terlalu besar untuk backup JKM.');e.target.value='';return;}
+    const fr=new FileReader();
+    fr.onload=()=>{e.target.value='';if(!S()){status('Sistem data belum siap.');return;}afterImport(S().importString(String(fr.result)));};
+    fr.onerror=()=>status('File tidak bisa dibaca.');
+    fr.readAsText(f);
+  });
+  let importArmed=0;
+  $('importTextBtn').addEventListener('click',()=>{
+    if(!S())return;
+    const text=$('importText').value;
+    if(!text.trim()){status('Kotak teks masih kosong.');return;}
+    if(Date.now()-importArmed>6000){importArmed=Date.now();status('Tekan IMPOR DARI TEKS sekali lagi dalam 6 detik untuk menimpa progres saat ini.');return;}
+    importArmed=0;afterImport(S().importString(text));
+  });
   $('resumeGame').addEventListener('click',()=>showGame(currentMode));
   $('backToTitle').addEventListener('click',showMain);
   window.addEventListener('keydown',e=>{if(e.code==='Escape'&&playing){pause.classList.remove('hidden');hud.classList.remove('active');playing=false;}});

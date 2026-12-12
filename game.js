@@ -1,5 +1,5 @@
 /* ==========================================================
-   JKM: ELEMENTAL WORLD  -  V0.6.0 MULTI-ISLAND WORLD
+   JKM: ELEMENTAL WORLD  -  V0.8.0 MULTI-ISLAND WORLD + QUALITY
    Dunia pulau 3D, karakter sementara, kamera third-person,
    joystick virtual, jalan/lari, lompat, HUD.
 
@@ -328,7 +328,10 @@
       game.scene.add(new THREE.HemisphereLight(0xb8cbd8, 0x263626, 0.52));
       const sun = new THREE.DirectionalLight(0xffe2bd, 0.62);
       sun.position.set(60, 100, 40);
-      game.scene.add(sun);               // tanpa bayangan real-time demi performa
+      sun.shadow.camera.near = 1; sun.shadow.camera.far = 320;
+      sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.35;
+      game.scene.add(sun); game.scene.add(sun.target);
+      game.sun = sun;                    // bayangan diatur oleh sistem Quality (Rendah = mati)
     },
 
     buildSky: function (game) {
@@ -436,7 +439,9 @@
       const terrainMaterial = new THREE.MeshStandardMaterial({
         vertexColors: true, map: terrainTexture, roughness: 1, metalness: 0
       });
-      game.scene.add(new THREE.Mesh(geo, terrainMaterial));
+      const terrainMesh = new THREE.Mesh(geo, terrainMaterial);
+      terrainMesh.userData.shadowRole = 'receive';
+      game.scene.add(terrainMesh);
     },
 
     buildWater: function (game) {
@@ -456,6 +461,7 @@
       const trunks = new THREE.InstancedMesh(trunkGeo, new THREE.MeshLambertMaterial({ color: 0x6b4a2f, flatShading: true }), N);
       const leafA = new THREE.InstancedMesh(leafAGeo, new THREE.MeshLambertMaterial({ flatShading: true }), N);
       const leafB = new THREE.InstancedMesh(leafBGeo, new THREE.MeshLambertMaterial({ flatShading: true }), N);
+      trunks.userData.shadowRole = leafA.userData.shadowRole = leafB.userData.shadowRole = 'castHigh';
 
       const dummy = new THREE.Object3D(), col = new THREE.Color();
       const placed = [];
@@ -826,6 +832,96 @@
   };
 
   /* ========================================================
+     SISTEM: QUALITY - grafis Rendah / Sedang / Tinggi + pengaturan tersimpan
+     ======================================================== */
+  const Quality = {
+    KEY: 'jkm_elemental_settings_v1',
+    levels: {
+      low:    { label: 'Rendah', ratio: 0.75, shadow: false, shadowSize: 0,    shadowRange: 0,  particles: 0.45, treeShadow: false },
+      medium: { label: 'Sedang', ratio: 1,    shadow: true,  shadowSize: 1024, shadowRange: 34, particles: 0.75, treeShadow: false },
+      high:   { label: 'Tinggi', ratio: 1.5,  shadow: true,  shadowSize: 2048, shadowRange: 48, particles: 1,    treeShadow: true  }
+    },
+    level: 'medium',
+    settings: { quality: 'medium', camera: 0.0055, music: 0.2, sfx: 0.65 },
+    game: null,
+
+    cur: function () { return this.levels[this.level] || this.levels.medium; },
+
+    loadSettings: function () {
+      try {
+        const raw = localStorage.getItem(this.KEY); if (!raw) return;
+        const d = JSON.parse(raw); if (!d || typeof d !== 'object') return;
+        const num = function (v, lo, hi, def) { v = Number(v); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : def; };
+        if (typeof d.quality === 'string' && this.levels[d.quality]) this.settings.quality = d.quality;
+        this.settings.camera = num(d.camera, 0.001, 0.02, this.settings.camera);
+        this.settings.music = num(d.music, 0, 1, this.settings.music);
+        this.settings.sfx = num(d.sfx, 0, 1, this.settings.sfx);
+      } catch (e) { console.warn('Pengaturan tidak terbaca:', e); }
+    },
+    saveSettings: function () {
+      try { localStorage.setItem(this.KEY, JSON.stringify(this.settings)); return true; } catch (e) { return false; }
+    },
+
+    init: function (game) {
+      this.game = game;
+      this.loadSettings();
+      Config.camera.sens = this.settings.camera;
+      // Hanya mesh badan pemain yang bayangannya dibuat; efek elemental (glow) tidak.
+      if (Player.model) Player.model.traverse(function (n) { if (n.isMesh) n.userData.shadowRole = 'cast'; });
+      this.set(this.settings.quality, true);
+    },
+
+    // Tandai mesh agar ikut bayangan (dipakai monster/NPC saat dibuat).
+    tag: function (obj) {
+      const on = this.cur().shadow;
+      obj.traverse(function (n) { if (n.isMesh) { n.userData.shadowRole = 'cast'; n.castShadow = on; } });
+    },
+
+    set: function (name, silent) {
+      if (!this.levels[name]) name = 'medium';
+      this.level = name; this.settings.quality = name;
+      const q = this.cur(), g = this.game, r = g.renderer;
+      r.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.ratio));
+      r.setSize(window.innerWidth, window.innerHeight);
+      const wasOn = r.shadowMap.enabled;
+      r.shadowMap.enabled = q.shadow;
+      if (THREE.PCFShadowMap !== undefined) r.shadowMap.type = THREE.PCFShadowMap;
+      const sun = g.sun;
+      if (sun) {
+        sun.castShadow = q.shadow;
+        if (q.shadow) {
+          if (sun.shadow.mapSize.x !== q.shadowSize) {
+            sun.shadow.mapSize.set(q.shadowSize, q.shadowSize);
+            if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+          }
+          const R = q.shadowRange, c = sun.shadow.camera;
+          c.left = -R; c.right = R; c.top = R; c.bottom = -R; c.updateProjectionMatrix();
+        }
+      }
+      g.scene.traverse(function (n) {
+        const role = n.userData && n.userData.shadowRole; if (!role) return;
+        if (role === 'receive') n.receiveShadow = q.shadow;
+        else if (role === 'cast') n.castShadow = q.shadow;
+        else if (role === 'castHigh') n.castShadow = q.shadow && q.treeShadow;
+      });
+      if (wasOn !== q.shadow) g.scene.traverse(function (n) {
+        if (!n.material) return;
+        (Array.isArray(n.material) ? n.material : [n.material]).forEach(function (m) { m.needsUpdate = true; });
+      });
+      if (!silent) this.saveSettings();
+    },
+
+    update: function () {
+      const sun = this.game && this.game.sun; if (!sun || !sun.castShadow) return;
+      const p = Player.pos;   // jendela bayangan mengikuti pemain
+      sun.target.position.set(p.x, p.y, p.z);
+      sun.position.set(p.x + 60, p.y + 100, p.z + 40);
+      sun.target.updateMatrixWorld();
+    }
+  };
+
+
+  /* ========================================================
      DAFTAR SISTEM - urutan = urutan update tiap frame
      Tahap berikutnya (jangan ditambah dulu sebelum tahap 1 stabil):
        Game.register(Elemental)  // elemen & fusion
@@ -835,8 +931,10 @@
   Game.register(Input)
       .register(World)
       .register(Player)
+      .register(Quality)
       .register(CameraRig)
       .register(HUD);
+
 
   // API publik untuk lapisan RPG. Game baru dijalankan setelah rpg.js
   // mendaftarkan seluruh sistem tambahannya.
@@ -847,6 +945,7 @@
     World: World,
     Input: Input,
     Player: Player,
+    Quality: Quality,
     util: { clamp: clamp, smooth: smooth, lerpAngle: lerpAngle },
     showError: showError,
     boot: function () {
