@@ -1,5 +1,5 @@
 /* ==========================================================
-   JKM: ELEMENTAL WORLD  -  V0.9.0 MULTI-ISLAND WORLD + QUALITY
+   JKM: ELEMENTAL WORLD  -  V0.8.0 MULTI-ISLAND WORLD + QUALITY
    Dunia pulau 3D, karakter sementara, kamera third-person,
    joystick virtual, jalan/lari, lompat, HUD.
 
@@ -120,6 +120,13 @@
 
     register: function (system) { this.systems.push(system); return this; },
 
+    errorLog: {},                        // nama sistem -> jumlah error (untuk debugging/pengujian)
+    reportError: function (system, err) {
+      const key = (system && system.name) || (this.systems.indexOf(system) + '');
+      const n = (this.errorLog[key] = (this.errorLog[key] || 0) + 1);
+      if (n <= 3) console.error('[JKM] error di sistem ' + key + ':', err);   // jangan banjiri console
+    },
+
     init: function () {
       const canvas = document.getElementById('game');
       this.renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
@@ -155,7 +162,14 @@
         const dt = Math.min((now - last) / 1000, 0.05);   // batasi lonjakan saat lag
         last = now;
         this.time += dt;
-        for (const s of this.systems) if (s.update) s.update(dt, this);
+        // Setiap sistem dijalankan terisolasi: error di satu sistem tidak lagi
+        // menghentikan sistem lain (penyebab utama bug V0.8.0: error animasi boss
+        // membuat Combat/UI/Labels berhenti total).
+        for (const s of this.systems) {
+          if (!s.update) continue;
+          try { s.update(dt, this); }
+          catch (err) { this.reportError(s, err); }
+        }
         this.renderer.render(this.scene, this.camera);
       };
       requestAnimationFrame(loop);
@@ -605,7 +619,16 @@
       }
     },
 
+    islandOf: function (id) { return Config.islands.find(function (i) { return i.id === id; }) || null; },
+
     update: function (dt, game) {
+      // Bioma mengikuti pulau tempat pemain berada (bukan hanya saat teleportasi).
+      this.biomeClock = (this.biomeClock || 0) + dt;
+      if (this.biomeClock > 0.4 && Player && Player.pos) {
+        this.biomeClock = 0;
+        const n = this.nearestIsland(Player.pos.x, Player.pos.z);
+        if (n.ratio < 1.0 && n.island.id !== this.currentBiome) this.setBiome(n.island.id);
+      }
       const cam = game.camera.position;
       this.sky.position.copy(cam);
       this.sun.position.copy(cam).add(this.sunDir);
@@ -633,6 +656,15 @@
     phase: 0,
     parts: {},
     model: null,
+    locked: false,           // true saat dialog / mati / dash / teleportasi: input gerak diabaikan
+    attackT: 0,              // > 0 selama animasi menyerang (tangan kanan terangkat)
+    slowT: 0, slowF: 1,      // efek perlambatan (mis. dari boss)
+
+    // Perlambatan sementara. Nilai terkuat menang; durasi selalu terbatas.
+    applySlow: function (t, f) {
+      if (this.slowT <= 0 || f < this.slowF) this.slowF = f;
+      this.slowT = Math.max(this.slowT, Math.min(t, 6));
+    },
 
     init: function (game) {
       this.buildModel();
@@ -687,8 +719,11 @@
 
     update: function (dt, game) {
       const P = Config.player;
-      const m = Input.moveMag;
+      const m = this.locked ? 0 : Input.moveMag;
       let dirX = 0, dirZ = 0;
+      if (this.attackT > 0) this.attackT = Math.max(0, this.attackT - dt);
+      let slowMul = 1;
+      if (this.slowT > 0) { this.slowT -= dt; slowMul = this.slowF; if (this.slowT <= 0) this.slowF = 1; }
 
       /* --- arah gerak relatif terhadap kamera --- */
       if (m > 0.05) {
@@ -705,7 +740,7 @@
       this.running = m >= P.runThreshold;
       let speed = 0;
       if (m > 0.05) {
-        speed = this.running ? P.runSpeed : P.walkSpeed * clamp(m / P.runThreshold, 0.3, 1);
+        speed = (this.running ? P.runSpeed : P.walkSpeed * clamp(m / P.runThreshold, 0.3, 1)) * slowMul;
       }
       this.speed = speed;
 
@@ -725,7 +760,7 @@
 
       /* --- lompat dan gravitasi --- */
       const gy = game.heightAt(this.pos.x, this.pos.z);
-      if (Input.jump && this.grounded) { this.vy = P.jumpSpeed; this.grounded = false; }
+      if (Input.jump && this.grounded && !this.locked) { this.vy = P.jumpSpeed; this.grounded = false; }
       Input.jump = false;
       if (this.grounded) {
         this.pos.y = gy;
@@ -756,7 +791,7 @@
         p.legL.rotation.x += (0.5 - p.legL.rotation.x) * k;
         p.legR.rotation.x += (-0.3 - p.legR.rotation.x) * k;
         p.armL.rotation.x += (armTarget - p.armL.rotation.x) * k;
-        p.armR.rotation.x += (armTarget - p.armR.rotation.x) * k;
+        p.armR.rotation.x += ((this.attackT > 0 ? -1.55 : armTarget) - p.armR.rotation.x) * k;
         p.body.position.y += (0 - p.body.position.y) * k;
         return;
       }
@@ -771,7 +806,9 @@
       p.legL.rotation.x += (legSwing - p.legL.rotation.x) * k;
       p.legR.rotation.x += (-legSwing - p.legR.rotation.x) * k;
       p.armL.rotation.x += (armSwing - p.armL.rotation.x) * k;
-      p.armR.rotation.x += (-armSwing - p.armR.rotation.x) * k;
+      // Animasi menyerang: tangan kanan terangkat ke depan, lalu kembali mengikuti ayunan jalan.
+      const armRTarget = this.attackT > 0 ? -1.55 - Math.sin(this.attackT * 14) * 0.18 : -armSwing;
+      p.armR.rotation.x += (armRTarget - p.armR.rotation.x) * (this.attackT > 0 ? smooth(dt, 30) : k);
       p.body.position.y += (bob - p.body.position.y) * k;
     }
   };
@@ -783,12 +820,15 @@
     target: new THREE.Vector3(),
     desired: new THREE.Vector3(),
     first: true,
-    off: new THREE.Vector3(), shakeT: 0, shakeDur: 1, shakeAmp: 0,
 
-    // Getaran kamera: offset dihapus lagi setiap frame, jadi kamera selalu kembali normal.
+    // Getaran kamera: offset dicabut di awal frame berikutnya sehingga kamera
+    // PASTI kembali normal setelah efek selesai (tidak ada drift/akumulasi).
+    off: new THREE.Vector3(),
+    shakeAmp: 0, shakeT: 0, shakeDur: 1,
     shake: function (amp, dur) {
-      if (amp * amp < this.shakeAmp * this.shakeAmp * (this.shakeT / this.shakeDur)) return;
-      this.shakeAmp = amp; this.shakeDur = Math.max(0.05, dur); this.shakeT = this.shakeDur;
+      amp = Math.min(0.55, amp);
+      const remain = this.shakeT > 0 ? this.shakeAmp * (this.shakeT / this.shakeDur) : 0;
+      if (amp >= remain) { this.shakeAmp = amp; this.shakeDur = Math.max(0.05, dur); this.shakeT = this.shakeDur; }
     },
 
     update: function (dt, game) {
@@ -813,8 +853,8 @@
       else game.camera.position.lerp(this.desired, smooth(dt, 16));
       if (this.shakeT > 0) {
         this.shakeT = Math.max(0, this.shakeT - dt);
-        const k = this.shakeT / this.shakeDur, a = this.shakeAmp * k * k;
-        this.off.set((Math.random() - 0.5) * 2 * a, (Math.random() - 0.5) * 2 * a, (Math.random() - 0.5) * 2 * a);
+        const a = this.shakeAmp * Math.pow(this.shakeT / this.shakeDur, 1.3);
+        this.off.set((Math.random() - 0.5) * 2 * a, (Math.random() - 0.5) * 2 * a * 0.8, (Math.random() - 0.5) * 2 * a);
         game.camera.position.add(this.off);
       }
       game.camera.lookAt(this.target);
@@ -961,7 +1001,6 @@
     Player: Player,
     Quality: Quality,
     CameraRig: CameraRig,
-    shake: function (amp, dur) { CameraRig.shake(amp, dur); },
     util: { clamp: clamp, smooth: smooth, lerpAngle: lerpAngle },
     showError: showError,
     boot: function () {

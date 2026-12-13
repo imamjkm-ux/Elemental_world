@@ -429,23 +429,50 @@ html, body {
 /* V0.8.0: kotak impor teks */
 .menu-text { resize:none; font-size:12px; line-height:1.35; font-family:ui-monospace,Menlo,Consolas,monospace; min-height:64px; }
 
-/* V0.9.0: tombol Settings di kiri atas, boss bar, pengaturan berkelompok */
-#btnSettingsHud { top:calc(env(safe-area-inset-top,0px) + 12px)!important; left:calc(env(safe-area-inset-left,0px) + 12px)!important; bottom:auto!important; padding:9px 11px!important; font-size:12px!important; }
-.boss-bar { position:absolute; z-index:13; top:calc(env(safe-area-inset-top,0px) + 12px); left:112px; right:112px; max-width:440px; margin:0 auto; pointer-events:none; text-align:center; opacity:0; transform:translateY(-8px); transition:opacity .25s, transform .25s; }
-.boss-bar.show { opacity:1; transform:none; }
-.boss-name { font-weight:900; font-size:13px; letter-spacing:.8px; color:#ffe7a8; text-shadow:0 2px 6px #000, 0 0 10px rgba(255,120,40,.8); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.boss-track { position:relative; height:16px; margin-top:3px; border:2px solid #e8bd63; border-radius:10px; background:rgba(20,8,8,.82); box-shadow:0 0 12px rgba(255,115,30,.55); overflow:hidden; }
-.boss-track i { position:absolute; inset:0 auto 0 0; width:100%; background:linear-gradient(180deg,#ff6a4a,#b81d1d); transition:width .12s linear; }
-.boss-bar.phase2 .boss-track i { background:linear-gradient(180deg,#ffb23a,#d6420c); }
-.boss-track span { position:relative; z-index:1; font-size:10px; font-weight:800; line-height:12px; text-shadow:0 1px 3px #000; }
-@media(max-width:520px) { .boss-bar { left:104px; right:104px; } .boss-name { font-size:11px; } }
-.menu-profile { margin:2px 0 12px; font-size:13px; color:#cfe4ff; }
-.menu-profile b { color:#ffd36b; }
-.set-section { margin:12px 0 0; padding:10px; border:1px solid #e8bd6330; border-radius:14px; background:rgba(255,255,255,.03); }
-.set-section h3 { margin:0 0 6px; font-size:13px; letter-spacing:1px; color:#ffd36b; }
-.set-help { margin:4px 0 8px; font-size:12px; line-height:1.45; color:#cfdcea; }
-.set-warn { margin:6px 0 8px; padding:7px 9px; font-size:11.5px; line-height:1.4; color:#ffe1a8; background:rgba(255,160,40,.12); border-left:3px solid #ffb23a; border-radius:6px; }
-.import-confirm { margin-top:8px; padding:10px; border:2px solid #ffb23a; border-radius:12px; background:rgba(60,30,6,.55); }
-.import-confirm p { margin:0 0 6px; font-size:12.5px; }
-#settingsStatus.ok { color:#8dffb0; } #settingsStatus.err { color:#ff9a9a; }
-.hidden { display:none!important; }
+/* =========================================================
+   V0.9.0
+   ========================================================= */
+/* Tombol Pengaturan: kiri atas, tidak menutupi kontrol / bar elemen */
+#btnSettingsHud,
+#btnSettingsHud.small-ui { left:calc(env(safe-area-inset-left,0px) + 12px) !important; top:calc(env(safe-area-inset-top,0px) + 12px) !important; bottom:auto !important; width:46px; height:46px; min-width:46px; padding:0 !important; display:grid; place-items:center; font-size:22px; line-height:1; border-radius:14px !important; }
+#btnSettingsHud:active { filter:brightness(1.3); transform:scale(.95); }
+
+/* HP bar boss di tengah atas layar */
+#bossBar { position:absolute; z-index:17; top:calc(env(safe-area-inset-top,0px) + 8px); left:calc(env(safe-area-inset-left,0px) + 68px); right:calc(env(safe-area-inset-right,0px) + 124px); max-width:470px; margin:0 auto; padding:6px 12px 7px; border-radius:13px; border:1px solid rgba(232,189,99,.6); background:linear-gradient(145deg,rgba(14,26,40,.92),rgba(24,14,16,.9)); box-shadow:0 6px 22px #000a,0 0 18px color-mix(in srgb,var(--bc,#ff6a2a) 35%,transparent),inset 0 1px #ffffff18; text-align:center; pointer-events:none; opacity:0; visibility:hidden; transform:translateY(-14px); transition:opacity .3s ease,transform .3s ease,visibility .3s; --bc:#ff6a2a; }
+#bossBar.show { opacity:1; visibility:visible; transform:none; }
+#bossBar .bb-title { font-size:8px; letter-spacing:.22em; font-weight:900; color:#f4c65e; }
+#bossBar .bb-name { font-size:14px; font-weight:900; letter-spacing:.04em; color:#fff1c9; text-shadow:0 0 10px var(--bc),0 2px 3px #000; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#bossBar .bb-track { position:relative; height:13px; margin:4px 0 3px; border-radius:8px; overflow:hidden; background:#06101a; border:1px solid #ffffff30; box-shadow:inset 0 2px 4px #000a; }
+#bossBar .bb-track i { position:absolute; left:0; top:0; height:100%; width:100%; border-radius:8px; }
+#bossBar .bb-trail { background:#ffffffaa; }
+#bossBar .bb-fill { background:linear-gradient(90deg,color-mix(in srgb,var(--bc) 70%,#000),var(--bc)); box-shadow:0 0 10px var(--bc); transition:width .12s linear; }
+#bossBar .bb-text { font-size:11px; font-weight:800; font-variant-numeric:tabular-nums; color:#f6eedb; text-shadow:0 1px 2px #000; }
+#bossBar.rage .bb-title { color:#ff7a5a; }
+#bossBar.rage .bb-fill { animation:bbPulse .9s ease-in-out infinite; }
+@keyframes bbPulse { 50% { filter:brightness(1.35); } }
+@media (max-width:420px) { #bossBar { left:calc(env(safe-area-inset-left,0px) + 66px); right:calc(env(safe-area-inset-right,0px) + 8px); top:calc(env(safe-area-inset-top,0px) + 62px); max-width:none; } }
+
+/* Menu pengaturan V0.9.0 */
+.menu-profile { margin:12px 0 2px; padding:8px 12px; border-radius:12px; background:#ffffff14; font-size:13px; }
+#mainMenu .menu-profile { background:#e8f4f8; color:#31566b; }
+.settings-card { max-height:92vh; overflow-y:auto; text-align:left !important; }
+.settings-card h2 { text-align:center; }
+.set-card { margin:12px 0; padding:12px; border:1px solid #d9b66b44; border-radius:14px; background:#ffffff08; }
+.set-card h3 { margin:0 0 6px; font-size:14px; color:#f6e6c2; letter-spacing:.04em; }
+.set-help { margin:0 0 10px !important; font-size:12px !important; line-height:1.5; color:#b9cbd5 !important; }
+.set-important { margin:12px 0 !important; padding:11px 12px; border:1px solid #f0b45a77; border-radius:12px; background:#f0b45a14; font-size:12px !important; line-height:1.5; color:#ffe6bd !important; text-align:left !important; }
+.import-confirm { margin-top:10px; padding:12px; border:1px solid #ff9f6a88; border-radius:12px; background:#ff9f6a12; }
+.import-confirm.hidden, #exportArea.hidden { display:none; }
+.warn-text { color:#ffb98f !important; font-size:11px !important; }
+.mode-choice.danger { background:linear-gradient(90deg,#b8472a,#e0773e) !important; color:#fff !important; }
+#settingsToast { position:sticky; top:0; z-index:5; margin:0 0 8px; padding:0 12px; max-height:0; overflow:hidden; border-radius:10px; font-size:12px; font-weight:800; opacity:0; transition:opacity .2s,max-height .2s,padding .2s; }
+#settingsToast.show { max-height:90px; padding:9px 12px; opacity:1; }
+#settingsToast.good { background:#1c5a3a; color:#c9ffd9; border:1px solid #4fd08a; }
+#settingsToast.bad { background:#6a2222; color:#ffd2d2; border:1px solid #ff7a7a; }
+#settingsMenu input, #settingsMenu textarea { user-select:text; -webkit-user-select:text; touch-action:auto; }
+.back-menu { color:#f4ead6; }
+/* Portrait: bar elemen tidak tertimpa tombol TAS/PETA/MODE */
+@media (max-width:600px) and (orientation:portrait) {
+  #elemBar { left:calc(env(safe-area-inset-left,0px) + 10px) !important; transform:none !important; width:calc(100vw - 136px) !important; max-width:none !important; bottom:calc(env(safe-area-inset-bottom,0px) + 10px) !important; }
+  #btnBag, #btnMap, #btnMode { bottom:calc(env(safe-area-inset-bottom,0px) + 66px) !important; }
+}

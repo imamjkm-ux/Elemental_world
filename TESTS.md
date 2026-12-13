@@ -1,0 +1,4 @@
+# Daftar Tes (Chrome headless + WebGL software, simulasi dijalankan manual)
+LULUS (otomatis): node --check semua file; semua 6 elemen x basic/S1/S2/Ult terdaftar & menimbulkan damage/efek; stun/freeze berakhir; efek bersih setelah 14 dtk (tanpa kebocoran, 0 error); 6 boss ada, memakai semua skill, bar HP tampil/hilang benar; 12 teleport beruntun (Reef, Sky, dll) sukses, posisi di tanah, loading hilang; Settings: simpan nama, salin, unduh, validasi, konfirmasi, pulihkan (viewport 390x780).
+DICEK VISUAL (screenshot, sebagian): HUD, bar boss, efek api/air/tanah/angin/es.
+BELUM / TERBATAS: perangkat Android nyata & sentuhan, suara, kualitas visual dragon/boss serpent & sebagian efek (petir) belum ditinjau tuntas, regresi penuh (inventori, quest, arena) hanya dicek lewat tidak adanya error, goncangan kamera hanya diverifikasi di kode.
