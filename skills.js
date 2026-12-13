@@ -54,6 +54,7 @@
     },
 
     projVis: function (elId, slot, sk, dir) {
+      if (elId.indexOf('fusion_') === 0 && J.Fusion) return J.Fusion.projVis(elId, slot, sk, dir);
       const v = V(), size = sk.size || 0.3, g = new T.Group(), self = this;
       const yaw = Math.atan2(dir.x, dir.z); g.rotation.y = yaw;
       const vis = { mesh: g, t: 0, big: size > 0.5 };
@@ -576,6 +577,7 @@
       return new T.Vector3(Math.sin(C.Player.heading), 0, Math.cos(C.Player.heading));
     },
     dashStart: function (el, d) {
+      if (el.id.indexOf('fusion_') === 0 && J.Fusion) return J.Fusion.dashStart(el, d);
       const v = V(), P = C.Player, self = this, id = el.id;
       d.last = { x: P.pos.x, y: P.pos.y + 1, z: P.pos.z }; d.fxT = 0;
       if (id === 'wind') {
@@ -591,6 +593,7 @@
       }
     },
     dashTick: function (el, d, dt) {
+      if (el.id.indexOf('fusion_') === 0 && J.Fusion) return J.Fusion.dashTick(el, d, dt);
       const v = V(), P = C.Player, id = el.id;
       d.fxT -= dt; if (d.fxT > 0) return; d.fxT = id === 'lightning' ? 0.035 : 0.03;
       const x = P.pos.x, y = P.pos.y + 1, z = P.pos.z;
@@ -606,6 +609,7 @@
       }
     },
     dashEnd: function (el, d) {
+      if (el.id.indexOf('fusion_') === 0 && J.Fusion) return J.Fusion.dashEnd(el, d);
       const v = V(), P = C.Player;
       if (el.id === 'lightning') { v.burst(P.pos.x, P.pos.y + 1, P.pos.z, { n: 12, speed: 6, life: 0.35, s0: 0.45, s1: 0.04, c0: 0xfff6a0, tex: 'spark', g: 0 }); v.flash('#e0eaff', 0.15, 0.12); v.sfx('thunder', 0.35); v.ringWave(P.pos.x, P.pos.z, 0.3, 2.2, 0xfff08a, 0.3, { opacity: 0.8 }); }
       else v.ringWave(P.pos.x, P.pos.z, 0.3, 2.4, 0xdfffee, 0.35, { opacity: 0.6 });
@@ -798,6 +802,7 @@
        ===================================================== */
     cast: function (slot, el, sk, aim) {
       const id = el.id, pp = C.Player.pos;
+      if (id.indexOf('fusion_') === 0 && J.Fusion) { const t0 = sk.at === 'self' ? pp.clone() : (aim.target ? aim.target.pos.clone() : pp.clone().addScaledVector(aim.dir, slot === 'ult' ? 7 : 6)); t0.y = gh(t0.x, t0.z); return J.Fusion.cast(slot, el, sk, aim, t0); }
       const tgt = sk.at === 'self' ? pp.clone() : (aim.target ? aim.target.pos.clone() : pp.clone().addScaledVector(aim.dir, slot === 'ult' ? 7 : 5));
       tgt.y = gh(tgt.x, tgt.z);
       if (slot === 'ult') return this.ult(el, sk, tgt, aim.dir);
@@ -818,7 +823,8 @@
     },
 
     ult: function (el, sk, tgt, dir) {
-      const id = el.id; tgt = { x: tgt.x, y: gh(tgt.x, tgt.z), z: tgt.z };
+      const id = el.id;
+      if (id.indexOf('fusion_') === 0 && J.Fusion) return J.Fusion.cast('ult', el, sk, { dir: dir, target: null }, { x: tgt.x, y: gh(tgt.x, tgt.z), z: tgt.z }); tgt = { x: tgt.x, y: gh(tgt.x, tgt.z), z: tgt.z };
       if (id === 'fire') { this.fireUlt(tgt, sk, el); return true; }
       if (id === 'water') { this.waterUlt(tgt, sk, el, dir); return true; }
       if (id === 'earth') { this.earthUlt(tgt, sk, el); return true; }
@@ -841,6 +847,7 @@
       this.jobs.length = 0;
       if (this.shield) { this.freeShield(this.shield); this.shield = null; }
       if (C && C.Combat) C.Combat.tornado = null;
+      if (J.Fusion) J.Fusion.clear();
       if (V()) V().clearAll();
     }
   };

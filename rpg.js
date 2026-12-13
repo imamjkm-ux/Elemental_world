@@ -137,17 +137,16 @@
       if(!names[a]||!names[b]||a===b)return null;
       const ids=[a,b].sort(), id='fusion_'+ids.join('_');
       if(ELEMENTS[id])return id;
-      const A=names[a],B=names[b],color=((A[2]&0xfefefe)+(B[2]&0xfefefe))>>1;
-      const pair=[A[0],B[0]].sort();
-      const comboName=pair.join(' + ');
-      const nameMap={'Api + Petir':'Plasma','Air + Api':'Uap','Air + Es':'Kabut Beku','Air + Petir':'Badai','Air + Tanah':'Lumpur','Air + Angin':'Topan Laut','Api + Es':'Uap Beku','Api + Tanah':'Magma','Api + Angin':'Bara','Es + Petir':'Aurora','Es + Tanah':'Kristal','Es + Angin':'Badai Salju','Petir + Tanah':'Magnet','Petir + Angin':'Stormspark','Angin + Tanah':'Debu'};
-      const fusedName=nameMap[comboName]||comboName+' Fusion';
+      const A=names[a],B=names[b],pair=[A[0],B[0]].sort(),comboName=pair.join(' + ');
+      const fkey=J.Fusion&&J.Fusion.keyOf(id);
+      let fusedName,color;
+      if(fkey){ELEMENTS[id]=J.Fusion.build(id,fkey);fusedName=ELEMENTS[id].name;color=ELEMENTS[id].color;}
+      else{color=((A[2]&0xfefefe)+(B[2]&0xfefefe))>>1;fusedName=comboName+' Fusion';
       ELEMENTS[id]={id:id,name:fusedName,color:color,css:'#'+color.toString(16).padStart(6,'0'),
         basic:{name:'Serangan '+fusedName,type:'proj',mul:1.25,speed:25,size:.36,range:17,cd:.42,mana:0},
         s1:{name:'Ledakan '+fusedName,type:'aoe',at:'target',radius:5,mul:2.5,delay:.25,cd:5,mana:12,stun:.45},
         s2:{name:'Gelombang '+fusedName,type:'proj',mul:2.8,speed:18,size:.62,range:18,cd:8,mana:18,pierce:true,slow:{t:2,f:.65}},
-        ult:{name:'Fusion Cataclysm',type:'aoe',at:'target',radius:10,mul:6.2,delay:.5,cd:32,mana:48,stun:1.2,destroy:true}
-      };
+        ult:{name:'Fusion Cataclysm',type:'aoe',at:'target',radius:10,mul:6.2,delay:.5,cd:32,mana:48,stun:1.2,destroy:true}};}
       ITEM_DEFS[id]={name:fusedName+' Core',desc:'Inti fusion '+comboName+'. Gunakan tombol elemen baru untuk memakai kekuatan gabungan.',color:ELEMENTS[id].css};
       if(!ITEM_ORDER.includes(id))ITEM_ORDER.push(id);
       if(!ORDER.includes(id))ORDER.push(id);
@@ -230,6 +229,7 @@
         element: Combat && ELEMENTS[Combat.element] ? Combat.element : 'fire',
         fusions: ORDER.filter(function (id) { return id.indexOf('fusion_') === 0; }),
         bosses: Object.keys(defeated).filter(function (k) { return defeated[k]; }),
+        bossDefeats: (J.Bosses && J.Bosses.exportDefeats) ? J.Bosses.exportDefeats() : {},
         quests: Quests.list && Quests.list.length ? Quests.list.map(function (q) { return { state: q.state, progress: q.progress }; }) : (this.pendingQuests || []),
         savedAt: Date.now()
       };
@@ -268,6 +268,8 @@
         const v = Number(d.items[k]); if (Number.isFinite(v)) out.items[k] = Math.floor(Math.max(0, Math.min(1e9, v)));
       });
       out.element = (typeof d.element === 'string' && (['fire', 'water', 'earth', 'wind', 'lightning', 'ice'].indexOf(d.element) >= 0 || fus.indexOf(d.element) >= 0)) ? d.element : 'fire';
+      out.bossDefeats = {};
+      if (d.bossDefeats && typeof d.bossDefeats === 'object') Object.keys(d.bossDefeats).forEach(function (k) { const t = Number(d.bossDefeats[k]); if (/^[a-z]{1,16}$/.test(k) && Number.isFinite(t) && t > 0) out.bossDefeats[k] = t; });
       out.bosses = [];
       if (Array.isArray(d.bosses)) d.bosses.forEach(function (b) { if (typeof b === 'string' && /^boss_[a-z]{1,16}$/.test(b) && out.bosses.indexOf(b) < 0 && out.bosses.length < 12) out.bosses.push(b); });
       out.quests = [];
@@ -290,6 +292,7 @@
       Object.keys(c.items).forEach(function (k) { if (k in Inventory.items || ELEMENTS[k]) Inventory.items[k] = c.items[k]; });
       this.savedElement = ELEMENTS[c.element] ? c.element : 'fire';
       this.defeatedBosses = {}; c.bosses.forEach(function (b) { Stats.defeatedBosses[b] = true; });
+      if (J.Bosses && J.Bosses.loadDefeats) J.Bosses.loadDefeats(c.bossDefeats);
       this.pendingQuests = c.quests;
       this.lastPos = c.pos ? { x: c.pos.x, z: c.pos.z } : null;
     },
@@ -1199,7 +1202,6 @@
         boss.biome=b.island.biome;
       }
       // Boss yang sudah dikalahkan (dari save) tidak muncul lagi.
-      for (const m of this.list.slice()) if (m.def.boss && Stats.defeatedBosses[m.def.id]) this.discard(m);
     },
 
     discard: function (m) {
@@ -1232,10 +1234,11 @@
 
     /* ----- menerima damage ----- */
     hurt: function (m, d, elId, sk, src) {
-      if (m.dead) return;
+      if (m.dead || m.riseT > 0) return;
       let amount = d.amount, tag = d.crit ? 'crit' : 'hit';
       if (m.def.weak === elId) { amount = Math.round(amount * 1.35); tag = 'weak'; }
       else if (m.def.resist === elId) { amount = Math.max(1, Math.round(amount * 0.7)); tag = 'resist'; }
+      if (m.vuln > 0) amount = Math.round(amount * m.vulnF);
       m.hp -= amount;
       m.flash = 0.12;
       m.aggroT = 8;
@@ -1353,6 +1356,7 @@
     /* ----- serangan monster ----- */
     strike: function (m) {
       const D = m.def;
+      if (m.blindT > 0 && Math.random() < 0.55) { m.slamT = 0.3; return; }
       if (m.arenaEnemy && Arena.active) {
         let target={kind:'player',pos:Player.pos}, nearest=Math.hypot(Player.pos.x-m.pos.x,Player.pos.z-m.pos.z);
         for(const ally of Arena.allies){if(ally.dead)continue;const d0=Math.hypot(ally.pos.x-m.pos.x,ally.pos.z-m.pos.z);if(d0<nearest&&d0<=D.range+1){nearest=d0;target={kind:'ally',ref:ally,pos:ally.pos};}}
@@ -1422,7 +1426,7 @@
         m.stunT = Math.max(0, m.stunT - dt);
         if (m.ccLock > 0) m.ccLock -= dt;
         if (m.freezeT > 0) { m.freezeT -= dt; m.stunT = Math.max(m.stunT, 0.05); if (J.Skills) J.Skills.updateShell(m, dt); if (m.freezeT <= 0) { m.freezeT = 0; m.stunT = 0; if (J.Skills) J.Skills.unshell(m, true); } }
-        const slowF = st.slow ? st.slow.f : 1;
+        const slowF = (st.slow ? st.slow.f : 1) * (m.speedMul || 1) * (m.fSlow || 1);
 
         // dorongan (knockback / tarikan)
         if (m.kb.lengthSq() > 0.05) { this.shift(m, m.kb.x * dt, m.kb.z * dt); m.kb.multiplyScalar(Math.exp(-6 * dt)); }
@@ -1465,7 +1469,7 @@
 
         if (!(m.freezeT > 0)) this.animate(m, dt);
         m.pos.y = Game.heightAt(m.pos.x, m.pos.z);
-        m.group.position.set(m.pos.x, m.pos.y + D.hover + (D.id === 'imp' ? Math.sin(Game.time * 3 + m.phase) * 0.12 : 0), m.pos.z);
+        m.group.position.set(m.pos.x, m.pos.y + (m.lift || 0) + (m.riseY || 0) + D.hover + (D.id === 'imp' ? Math.sin(Game.time * 3 + m.phase) * 0.12 : 0), m.pos.z);
         m.group.rotation.y = m.heading;
         for (const mt of m.mats) if (mt.emissive) mt.emissive.setHex(m.flash > 0 ? 0x888888 : (m.freezeT > 0 ? 0x1a5a88 : (mt.userData.be || 0)));
       }
@@ -1493,6 +1497,7 @@
     },
 
     updateDead: function (m, dt) {
+      if (m.def.boss && J.Bosses) { J.Bosses.updateDead(m, dt); return; }
       if (m.deathT > 0) {
         m.deathT -= dt;
         const k = Math.max(0, m.deathT / 0.6);
@@ -2039,7 +2044,7 @@
     ultimate: function (el, sk, center, dir) {
       const c={x:center.x,y:Game.heightAt(center.x,center.z),z:center.z};
       const self=this, color=el.color;
-      UI.banner(el.id.indexOf('fusion_')===0?el.name.toUpperCase()+' FUSION':el.id==='fire'?'METEOR APOCALYPSE':el.id==='water'?'WATER DRAGON':el.id==='earth'?'LIVING EARTH GOLEM':el.id==='wind'?'CATACLYSM TORNADO':el.id==='lightning'?'THUNDERSTORM':'ICE STORM');
+      UI.banner(el.id.indexOf('fusion_')===0?sk.name.toUpperCase():el.id==='fire'?'METEOR APOCALYPSE':el.id==='water'?'WATER DRAGON':el.id==='earth'?'LIVING EARTH GOLEM':el.id==='wind'?'CATACLYSM TORNADO':el.id==='lightning'?'THUNDERSTORM':'ICE STORM');
       if (J.Skills && J.Skills.ult(el, sk, c, dir)) return;
       FX.ring(c,sk.radius,color,0.8,'telegraph');
       if(el.id==='fire') {
@@ -2638,7 +2643,8 @@
      DAFTAR SISTEM TAMBAHAN (urutan = urutan update)
      ======================================================== */
   try {
-    J.Bosses.bind({ Monsters: Monsters, Stats: Stats, Player: Player, UI: UI, Arena: Arena });
+    J.Bosses.bind({ Monsters: Monsters, Stats: Stats, Player: Player, UI: UI, Arena: Arena, Combat: Combat });
+    J.Fusion.bind({ Monsters: Monsters, Combat: Combat, Stats: Stats, Player: Player, UI: UI, Arena: Arena });
     J.Skills.bind({ Monsters: Monsters, Combat: Combat, Stats: Stats, Player: Player, UI: UI, Arena: Arena, Physics: Physics, Summons: Summons, FX: FX, AudioManager: AudioManager });
     Game.register(J.VFX)
         .register(Stats)
@@ -2649,6 +2655,7 @@
         .register(Combat)
         .register(Summons)
         .register(J.Skills)
+        .register({ update: function (dt) { J.Fusion.update(dt); } })
         .register(J.Armor)
         .register({ init: function () { J.Bosses.initBar(); }, update: function (dt) { J.Bosses.update(dt); } })
         .register(FX)

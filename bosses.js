@@ -1,5 +1,5 @@
 /* ==========================================================
-   JKM: ELEMENTAL WORLD - V0.9.0  |  bosses.js
+   JKM: ELEMENTAL WORLD - V1.0.0  |  bosses.js
    Enam boss: model detail bertekstur, animasi (idle/jalan/serang/
    terkena damage), beberapa skill + ultimate fase 2, AI kejar-serang,
    efek suara, dan HP bar boss di atas layar.
@@ -87,6 +87,7 @@
     const eye = new T.MeshBasicMaterial({ color: 0xffc23a }), core = new T.MeshBasicMaterial({ color: 0xffa020 });
     const b = giant({ main: wood, dark: dark, trim: moss, eye: eye, coreGlow: core });
     b.mats = [wood, dark, moss, leaf, eye, core];
+    b.arms.forEach(function (a) { a.scale.set(0.9, 1.4, 0.9); }); b.legs.forEach(function (l) { l.scale.y = 1.2; }); b.torso.scale.x = 0.82; b.head.scale.setScalar(0.88);
     // tanduk akar (rusa)
     for (const s of [-1, 1]) {
       add(b.head, G.cone6, dark, s * 0.6, 1.0, -0.1, 0.22, 1.9, 0.22, 0, 0, -s * 0.5);
@@ -110,6 +111,7 @@
     const eye = new T.MeshBasicMaterial({ color: 0x9ff0ff }), core = new T.MeshBasicMaterial({ color: 0x7fe0ff });
     const b = giant({ main: ice, dark: dark, trim: fur, eye: eye, coreGlow: core });
     b.mats = [ice, dark, fur, crystal, eye, core];
+    b.arms.forEach(function (a) { a.scale.set(1.3, 1.35, 1.3); }); b.legs.forEach(function (l) { l.scale.set(1.15, 0.78, 1.15); }); b.torso.scale.x = 1.3; b.torso.scale.z = 1.25; b.head.scale.setScalar(0.72);
     // kristal es di punggung, bahu, kepala
     for (let i = 0; i < 7; i++) add(b.torso, G.octa, crystal, (i - 3) * 0.7, 1.3 + (3 - Math.abs(i - 3)) * 0.35, -1.1, 0.34, 1.3 + (3 - Math.abs(i - 3)) * 0.35, 0.34, -0.5, 0, (i - 3) * 0.12);
     for (const s of [-1, 1]) {
@@ -130,6 +132,7 @@
     const flames = v.mat(0xff7a1f, 0.85, 'flame', true);
     const b = giant({ main: obs, dark: dark, trim: magma, eye: eye, coreGlow: core });
     b.mats = [obs, dark, magma, eye, core, flames];
+    b.head.scale.setScalar(1.25); b.arms.forEach(function (a) { a.scale.set(1.2, 1.1, 1.2); }); b.torso.scale.x = 1.15;
     const crown = [];
     for (let i = 0; i < 7; i++) { const a = i / 7 * TAU, f = add(b.head, G.cone6, flames, Math.cos(a) * 0.7, 1.4, Math.sin(a) * 0.6, 0.45, 1.6 + (i % 2) * 0.6, 0.45); f.userData.ph = i; crown.push(f); }
     for (const s of [-1, 1]) {
@@ -215,13 +218,14 @@
      DEFINISI BOSS
      ===================================================== */
   const DEFS = {
-    home:    { build: buildColossus, radius: 3.6, labelY: 10.6, range: 6.0, chase: 3.0, atkCd: 2.4, theme: 'nature', color: 0x6fd05a, scale: 1.05 },
-    forest:  { build: buildTitan,    radius: 3.8, labelY: 11.2, range: 6.4, chase: 3.0, atkCd: 2.3, theme: 'nature', color: 0x5fbf4a, scale: 1.12 },
-    reef:    { build: buildSerpent,  radius: 3.6, labelY: 8.8,  range: 7.5, chase: 3.8, atkCd: 2.2, theme: 'water',  color: 0x3ba7ff, scale: 1.0 },
-    snow:    { build: buildBehemoth, radius: 4.0, labelY: 11.6, range: 6.6, chase: 3.0, atkCd: 2.4, theme: 'ice',    color: 0x8fe0ff, scale: 1.18 },
-    volcano: { build: buildTyrant,   radius: 4.2, labelY: 12.0, range: 6.8, chase: 3.2, atkCd: 2.2, theme: 'fire',   color: 0xff6a2a, scale: 1.2 },
-    sky:     { build: buildArchon,   radius: 3.6, labelY: 14.0, range: 7.0, chase: 4.0, atkCd: 2.0, theme: 'storm',  color: 0xffe14a, scale: 1.1 }
+    home:    { build: buildColossus, radius: 4.2, labelY: 12.4, range: 6.6, chase: 3.0, atkCd: 2.4, theme: 'nature', color: 0x6fd05a, rage: 0xff8a2a, scale: 1.25, title: 'Penguasa Akar Purba' },
+    forest:  { build: buildTitan,    radius: 4.6, labelY: 14.0, range: 7.2, chase: 3.1, atkCd: 2.3, theme: 'nature', color: 0x5fbf4a, rage: 0xffc23a, scale: 1.38, title: 'Raja Hutan Kuno' },
+    reef:    { build: buildSerpent,  radius: 4.0, labelY: 9.6,  range: 8.0, chase: 3.8, atkCd: 2.2, theme: 'water',  color: 0x3ba7ff, rage: 0xff5a8a, scale: 1.12, title: 'Naga Samudra Jurang' },
+    snow:    { build: buildBehemoth, radius: 5.0, labelY: 15.6, range: 7.4, chase: 3.0, atkCd: 2.4, theme: 'ice',    color: 0x8fe0ff, rage: 0xb08aff, scale: 1.5,  title: 'Raksasa Es Abadi' },
+    volcano: { build: buildTyrant,   radius: 5.4, labelY: 17.0, range: 7.6, chase: 3.2, atkCd: 2.2, theme: 'fire',   color: 0xff6a2a, rage: 0xffee66, scale: 1.58, title: 'Tiran Gunung Api' },
+    sky:     { build: buildArchon,   radius: 4.2, labelY: 15.0, range: 7.6, chase: 4.0, atkCd: 2.0, theme: 'storm',  color: 0xffe14a, rage: 0xff4a6a, scale: 1.3,  title: 'Penguasa Badai Langit' }
   };
+
 
   /* =====================================================
      Utilitas skill
@@ -229,7 +233,8 @@
   function dirTo(m) { const P = C.Player.pos, dx = P.x - m.pos.x, dz = P.z - m.pos.z, d = Math.hypot(dx, dz) || 1; return { x: dx / d, z: dz / d, d: d }; }
   function hitPlayer(m, mul, extra) {
     if (C.Stats.dead) return false;
-    C.Stats.hurt(Math.max(1, Math.round(m.def.dmg * mul)));
+    if (m.blindT > 0 && Math.random() < 0.5) return false;
+    C.Stats.hurt(Math.max(1, Math.round(m.def.dmg * mul * [1, 1, 1.15, 1.35][(m.bs && m.bs.phase) || 1])));
     if (extra && extra.slow) C.Player.applySlow(extra.slow.t, extra.slow.f);
     return true;
   }
@@ -371,14 +376,15 @@
     tryCast: function (m, dp) {
       const bs = this.state(m), set = SK[m.def.kind]; if (m.cast && m.state !== 'cast') m.cast = null; if (!set || bs.gcd > 0 || m.cast) return false;
       if (dp > 36 || C.Stats.dead) return false;
-      const ph2 = m.hp < m.maxHp * 0.5; if (ph2 && !bs.ph2) { bs.ph2 = true; bs.ultCd = 0.5; C.UI.toast(m.def.name + ' mengamuk!', 'warn'); V().sfx('roar', 1); V().shake(0.3, 0.6); }
-      const ok = set.filter(function (s) { return (bs.cd[s.id] || 0) <= 0 && dp >= s.min && dp <= s.max && (!s.ult || (ph2 && bs.ultCd <= 0)); });
+      const ph = this.checkPhase(m); if (m.cast) return false;
+      let ok = set.filter(function (s) { return (bs.cd[s.id] || 0) <= 0 && dp >= s.min && dp <= s.max && (s.ph || 1) <= ph && (!s.ult || (ph >= 2 && bs.ultCd <= 0)) && (!s.fin || (ph >= 3 && (bs.finCd || 0) <= 0)); });
       if (!ok.length) return false;
-      const ult = ok.find(function (s) { return s.ult; });
-      const sk = ult || ok[Math.floor(Math.random() * ok.length)];
+      if (ok.length > 1 && bs.last) { const alt = ok.filter(function (s) { return s.id !== bs.last; }); if (alt.length) ok = alt; }
+      const fin = ok.find(function (s) { return s.fin; }), ult = ok.find(function (s) { return s.ult; });
+      const sk = fin || ult || ok[Math.floor(Math.random() * ok.length)]; bs.last = sk.id;
       m.cast = { sk: sk, t: 0, fired: false, c: {} };
       m.state = 'cast'; m.windT = sk.wind;
-      bs.cd[sk.id] = sk.cd; if (sk.ult) bs.ultCd = sk.cd; bs.pose = sk.pose; bs.poseT = sk.wind + 0.5;
+      bs.cd[sk.id] = sk.cd; if (sk.ult) bs.ultCd = sk.cd; if (sk.fin) bs.finCd = sk.cd; bs.pose = sk.pose; bs.poseT = sk.wind + 0.5;
       try { sk.start(m, m.cast.c); } catch (e) { console.error('[Boss]', e); }
       if (!sk.ult) V().sfx('roar', 0.45);
       return true;
@@ -389,7 +395,7 @@
       c.t += dt;
       const P = C.Player.pos; if (!c.fired && c.sk.id !== 'dash') { const dx = P.x - m.pos.x, dz = P.z - m.pos.z; m.heading = J.util.lerpAngle(m.heading, Math.atan2(dx, dz), J.util.smooth(dt, c.t < c.sk.wind * 0.5 ? 6 : 0)); }
       if (!c.fired && c.t >= c.sk.wind) { c.fired = true; bs.pose = 'strike'; bs.poseT = 0.5; try { c.sk.fire(m, c.c); } catch (e) { console.error('[Boss]', e); } }
-      if (c.fired && c.t >= c.sk.wind + c.sk.rec) { m.cast = null; m.state = 'chase'; m.atkCd = Math.max(m.atkCd, 0.9); bs.gcd = 1.4 + Math.random(); }
+      if (c.fired && c.t >= c.sk.wind + c.sk.rec) { m.cast = null; m.state = 'chase'; m.atkCd = Math.max(m.atkCd, 0.9); bs.gcd = (1.4 + Math.random()) * ((bs.phase || 1) === 1 ? 1 : (bs.phase === 2 ? 0.7 : 0.5)); }
       if (m.dashTo) { const d = m.dashTo; d.t -= dt; const dx = d.x - m.pos.x, dz = d.z - m.pos.z, l = Math.hypot(dx, dz); if (l > 0.5 && d.t > 0) { m.pos.x += dx / l * Math.min(l, 60 * dt); m.pos.z += dz / l * Math.min(l, 60 * dt); } else m.dashTo = null; }
     },
 
@@ -402,21 +408,16 @@
       else slam(m, 5.2, 1.0, th);
     },
 
-    onHurt: function (m) { this.state(m).hit = 0.28; if (Math.random() < 0.25) V().sfx('hit', 0.3); },
+    onHurt: function (m) { this.state(m).hit = 0.28; if (m.hp > 0) this.checkPhase(m); if (Math.random() < 0.25) V().sfx('hit', 0.3); },
 
-    onDeath: function (m) {
-      const v = V(), x = m.pos.x, z = m.pos.z, y = m.pos.y + 3; m.cast = null;
-      v.burst(x, y, z, { n: 30, speed: 12, life: 1.4, s0: 1.4, s1: 0.2, c0: 0xffffff, c1: DEFS[m.def.kind].color, tex: 'glow', g: 2 });
-      v.burst(x, y, z, { n: 14, speed: 6, life: 2, s0: 2, s1: 5, c0: 0x504840, tex: 'smoke', add: false, a0: 0.5, g: -1 });
-      v.ringWave(x, z, 1, 16, DEFS[m.def.kind].color, 1.0, { opacity: 0.9 }); v.flash('#ffffff', 0.2, 0.4); v.shake(0.6, 1.0); v.sfx('roar', 1); v.sfx('boom', 0.8);
-      this.updateBar(true);
-    },
+    onDeath: function (m) { m.cast = null; this.deathStart(m); this.updateBar(true); },
 
     /* =====  Animasi  ===== */
     animate: function (m, dt) {
       const bs = this.state(m), p = m.parts, def = DEFS[m.def.kind], sm = J.util.smooth;
-      m.phase += dt * (m.moving ? 5 : 1.6);
-      bs.t += dt; bs.hit = Math.max(0, bs.hit - dt); bs.poseT = Math.max(0, bs.poseT - dt); bs.gcd = Math.max(0, bs.gcd - dt); bs.ultCd = Math.max(0, bs.ultCd - dt);
+      m.phase += dt * (m.moving ? 5 : 1.6) * (1 + 0.18 * ((bs.phase || 1) - 1));
+      if (m.riseT > 0) this.riseAnim(m, dt); else if (bs.phase > 1) this.rageAnim(m, dt);
+      bs.t += dt; bs.hit = Math.max(0, bs.hit - dt); bs.poseT = Math.max(0, bs.poseT - dt); bs.gcd = Math.max(0, bs.gcd - dt); bs.ultCd = Math.max(0, bs.ultCd - dt); bs.finCd = Math.max(0, (bs.finCd || 0) - dt);
       for (const k in bs.cd) if (bs.cd[k] > 0) bs.cd[k] -= dt;
       const pose = bs.poseT > 0 ? bs.pose : null, k = sm(dt, 12);
       const hitK = bs.hit / 0.28;
@@ -441,7 +442,7 @@
         m.group.position.y += Math.abs(Math.sin(m.phase)) * 0.08 * walk;
       }
       this.ambient(m, def, dt);
-      if (m.hp < m.maxHp * 0.5 && m.group.userData.eyes) m.group.userData.eyes.forEach(function (e) { e.scale.y = 0.2 + 0.05 * Math.sin(bs.t * 12); });
+      if ((bs.phase || 1) > 1 && m.group.userData.eyes) m.group.userData.eyes.forEach(function (e) { e.scale.y = 0.2 + 0.05 * Math.sin(bs.t * 12); });
     },
     animSerpent: function (m, bs, dt, pose, hitK) {
       const p = m.parts, segs = p.segs, N = segs.length, ph = m.phase;
@@ -510,8 +511,9 @@
       this._trail = this._trail == null ? pct : this._trail; this._trail += (pct - this._trail) * 0.08; if (this._trail < pct) this._trail = pct; this.barTrail.style.width = this._trail.toFixed(2) + '%';
       this.bar.classList.toggle('rage', best.hp < best.maxHp * 0.5);
     },
-    update: function (dt) { this.updateBar(false); }
+    update: function (dt) { this.updateBar(false); if (this.tick2) this.tick2(dt); }
   };
 
+  Bosses.H = { dirTo: dirTo, hitPlayer: hitPlayer, inCircle: inCircle, inRect: inRect, themeBurst: themeBurst, rootSpike: rootSpike, circleAtPlayer: circleAtPlayer, after: after, DEFS: DEFS, L: L, add: add, pivot: pivot };
   J.Bosses = Bosses;
 })();

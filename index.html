@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0e1c26">
-<title>JKM: Elemental World V0.9.0</title>
+<title>JKM: Elemental World V1.0.0</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -52,7 +52,8 @@
   <button id="btnMode" type="button" class="small-ui">MODE</button>
   <button id="btnSettingsHud" type="button" class="small-ui" aria-label="Pengaturan">⚙</button>
   <button id="btnInteract" type="button" class="interact-btn">BICARA</button>
-  <div id="bossBar" aria-live="polite"><div class="bb-title">BOSS</div><div class="bb-name">-</div><div class="bb-track"><i class="bb-trail"></i><i class="bb-fill"></i></div><div class="bb-text">0 / 0</div></div>
+  <div id="bossRespawn" aria-live="polite"></div>
+  <div id="bossBar" aria-live="polite"><div class="bb-title">BOSS</div><div class="bb-phase">FASE 1 · NORMAL</div><div class="bb-name">-</div><div class="bb-track"><i class="bb-trail"></i><i class="bb-fill"></i><b class="bb-mk" style="left:50%"></b><b class="bb-mk" style="left:20%"></b></div><div class="bb-text">0 / 0</div></div>
   <div id="labels"></div><div id="toasts"></div><div id="banner"></div><div id="hurtFlash"></div>
   <div id="travelLoading" aria-live="polite" aria-hidden="true">
     <div class="travel-card">
@@ -98,7 +99,7 @@
     <button id="menuPlay" class="primary-menu" type="button">MULAI PETUALANGAN</button>
     <button id="menuModes" type="button" class="secondary-menu">PILIH MODE</button>
     <button id="menuSettings" type="button" class="secondary-menu">⚙ PENGATURAN</button>
-    <div class="menu-foot">V0.9.0 · ELEMENTAL ADVENTURE</div>
+    <div class="menu-foot">V1.0.0 · ULTIMATE FUSION</div>
   </div>
 </div>
 <div id="modeMenu" class="screen-menu hidden">
@@ -182,7 +183,11 @@
 <script src="vfx.js"></script>
 <script src="armor.js"></script>
 <script src="skills.js"></script>
+<script src="fusion.js"></script>
+<script src="fusionset.js"></script>
+<script src="fusionset2.js"></script>
 <script src="bosses.js"></script>
+<script src="bosses2.js"></script>
 <script src="rpg.js"></script>
 <script>
 (function () {

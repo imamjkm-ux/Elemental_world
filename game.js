@@ -658,7 +658,7 @@
     model: null,
     locked: false,           // true saat dialog / mati / dash / teleportasi: input gerak diabaikan
     attackT: 0,              // > 0 selama animasi menyerang (tangan kanan terangkat)
-    slowT: 0, slowF: 1,      // efek perlambatan (mis. dari boss)
+    slowT: 0, slowF: 1, boostT: 0, boostF: 1,      // efek perlambatan (mis. dari boss)
 
     // Perlambatan sementara. Nilai terkuat menang; durasi selalu terbatas.
     applySlow: function (t, f) {
@@ -724,6 +724,7 @@
       if (this.attackT > 0) this.attackT = Math.max(0, this.attackT - dt);
       let slowMul = 1;
       if (this.slowT > 0) { this.slowT -= dt; slowMul = this.slowF; if (this.slowT <= 0) this.slowF = 1; }
+      if (this.boostT > 0) { this.boostT -= dt; slowMul = Math.max(slowMul, 1) * this.boostF * (this.slowT > 0 ? this.slowF : 1); if (this.boostT <= 0) this.boostF = 1; }
 
       /* --- arah gerak relatif terhadap kamera --- */
       if (m > 0.05) {
@@ -760,7 +761,7 @@
 
       /* --- lompat dan gravitasi --- */
       const gy = game.heightAt(this.pos.x, this.pos.z);
-      if (Input.jump && this.grounded && !this.locked) { this.vy = P.jumpSpeed; this.grounded = false; }
+      if (Input.jump && this.grounded && !this.locked) { this.vy = P.jumpSpeed * (this.boostT > 0 ? 1.18 : 1); this.grounded = false; }
       Input.jump = false;
       if (this.grounded) {
         this.pos.y = gy;

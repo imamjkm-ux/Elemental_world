@@ -476,3 +476,14 @@ html, body {
   #elemBar { left:calc(env(safe-area-inset-left,0px) + 10px) !important; transform:none !important; width:calc(100vw - 136px) !important; max-width:none !important; bottom:calc(env(safe-area-inset-bottom,0px) + 10px) !important; }
   #btnBag, #btnMap, #btnMode { bottom:calc(env(safe-area-inset-bottom,0px) + 66px) !important; }
 }
+
+/* ===== V1.0 boss: fase, marker, timer respawn ===== */
+#bossBar .bb-phase { font-size:9px; font-weight:900; letter-spacing:.16em; color:#9fe0a8; margin-top:1px; }
+#bossBar.ph2 .bb-phase { color:#ffb347; } #bossBar.ph3 .bb-phase { color:#ff5a5a; animation:bbPulse .6s ease-in-out infinite; }
+#bossBar.ph2 { border-color:#ff9a3a; } #bossBar.ph3 { border-color:#ff3a3a; box-shadow:0 6px 22px #000a,0 0 26px #ff2a2a88,inset 0 1px #ffffff18; }
+#bossBar .bb-mk { position:absolute; top:0; width:2px; height:100%; background:#fff; opacity:.75; z-index:2; margin-left:-1px; }
+#bossBar.phaseHit { animation:bbHit .7s ease-out; }
+@keyframes bbHit { 0%{transform:scale(1.12);filter:brightness(2.2);} 100%{transform:none;filter:none;} }
+#bossRespawn { position:absolute; z-index:16; top:calc(env(safe-area-inset-top,0px) + 8px); left:50%; transform:translateX(-50%); padding:5px 12px; border-radius:11px; font-size:12px; font-weight:800; color:#ffe3a8; background:rgba(14,18,28,.82); border:1px solid rgba(232,189,99,.55); text-shadow:0 1px 2px #000; font-variant-numeric:tabular-nums; pointer-events:none; opacity:0; visibility:hidden; transition:opacity .3s; white-space:nowrap; max-width:92vw; overflow:hidden; text-overflow:ellipsis; }
+#bossRespawn.show { opacity:1; visibility:visible; }
+@media (max-width:420px) { #bossRespawn { font-size:11px; top:calc(env(safe-area-inset-top,0px) + 100px); } }
