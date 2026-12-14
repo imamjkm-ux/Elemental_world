@@ -1,5 +1,5 @@
 /* ==========================================================
-   JKM: ELEMENTAL WORLD - V1.0.0  |  fusionset.js
+   JKM: ELEMENTAL WORLD - V1.1.0  |  fusionset.js
    Skill Fusion 1-8: Plasma, Uap, Uap Beku, Magma, Bara,
    Kabut Beku, Badai, Lumpur.  (9-15 ada di fusionset2.js)
    ========================================================== */
@@ -530,4 +530,5 @@
       });
     }
   };
+  F.mistCloud = mistCloud; F.iceGrow = iceGrow; F.lavaPool = lavaPool;
 })();

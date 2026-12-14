@@ -1,23 +1,26 @@
-# TESTS — V1.0.0
+# TESTS — V1.1.0
 
-Semua tes dijalankan di **Chrome headless (WebGL software/SwiftShader)** dengan Playwright, simulasi digerakkan langkah-demi-langkah (0,05 dtk). FPS di lingkungan ini (≈20) **tidak mewakili HP Android**.
+Lingkungan: Chrome headless + SwiftShader (WebGL software, ~20 FPS), simulasi langkah manual, viewport 844×390. Skrip: harness Playwright.
 
-## Lulus (benar-benar dijalankan)
-| Tes | Hasil |
+## LULUS (dijalankan)
+| Area | Hasil |
 |---|---|
-| `node --check` semua file JS | OK |
-| 15 Fusion × (dasar, S1, S2, Ult) = 60 cast (`t_fusion.js`) | semua cast=true, cooldown terpasang, cast ulang saat cooldown ditolak, damage > 0, status terobservasi (shock/slow/blind/vuln/lift/sink/freeze/stun), dash bergerak 8–14 unit, ganti armor benar; akhir tes: efek/partikel/proyektil/zona/decal = 0; 0 error |
-| 6 boss (`t_boss2.js`, `?debug=1`) | Fase 1→2 di ≤50% (speed ×1.25) → 3 di ≤20% (×1.5), label bar & kelas fase berubah; tiap skill (3 lama/baru per tahap) dijalankan satu per satu: semua menimbulkan damage tanpa error; efek bersih kembali setelahnya |
-| Mati + respawn 6 boss | mati → animasi → hilang; payload save berisi timestamp; teks "bangkit dalam 05:00"; skip 120 dtk → belum hidup (sisa 180); pindah pulau; skip → hidup di 0; HP penuh, fase 1, kebal saat bangkit, `count=1` boss per pulau, timestamp dihapus, setelah animasi normal kembali |
-| Normal mode (`t_boss3.js`) | `debugSkip` ditolak (false), timer 300,0 dtk; setelah **reload halaman** boss tetap mati/tersembunyi dengan sisa ≈295 dtk; timestamp masa depan → 300; NaN → dibuang; timestamp > 300 dtk lalu → boss hidup HP penuh |
-| Regresi V0.9.0 (`t_skills.js`, `t_teleport.js`, `t_settings.js`) | lulus, 0 error (6 elemen × 4 skill, teleport 6 pulau, pengaturan/ekspor/impor save) |
-| Layout bar boss | screenshot portrait 390×844 dan landscape 844×390: bar, fase, banner, teks respawn terbaca |
-| Screenshot model 6 boss | terlihat besar dan berbeda bentuk/warna |
+| Sintaks semua JS (`node --check`) | OK |
+| Regresi V1.0: boss (fase, kematian, respawn 300 s, offline), teleport 6 pulau, skill 6 elemen, simpan/ekspor/impor | Hijau, 0 error |
+| Kamera: FP (model tersembunyi, kamera di mata), toggle 👁, jarak 5/8.5/14, pitch atas/bawah tidak menembus tanah | OK |
+| Crosshair tampil di tengah, ukuran dapat diubah, `useCamAim` aktif | OK |
+| Mana Fusion: ditolak bila mana rendah (elemen tidak berubah), diterima dengan mana → 1, mana tidak negatif | OK |
+| Slider volume master terhubung ke audio | OK (nilai), **kerasnya suara belum didengar** |
+| Serpent: kepala di depan badan | OK (posisi numerik + screenshot) |
+| Minion: 36 spawn, semua skill memberi damage, AI chase/return, mati→respawn | OK |
+| Fusion: 15 Fusion × skill (damage, cooldown, efek dibersihkan), varian ult Magma/Stormspark/Badai, recast Volt Dash/Cloudburst Leap, Rime Domain slow (min 0,42 lalu pulih), refleksi Aurora, jejak S1 menurunkan cooldown | OK, 0 error JS |
+| Arena: 4 tipe × (Normal, Sangat Sulit) – countdown, AI memakai basic/S1/S2/Ult, pindah elemen & Fusion (mana turun), menang, kalah, keluar memulihkan posisi/HP/MP/elemen, tanpa sisa musuh | OK |
+| NPC: 6 NPC, jalan-jalan, dialog typewriter, Lewati/Lanjut, info Boss/Fusion, Lyra membuka menu Arena lalu masuk Arena | OK |
+| Tampilan: screenshot arena, FP, crosshair, hasil kemenangan, NPC | OK secara visual (layout 844×390) |
 
-## Belum / tidak bisa diuji (jujur)
-- **Perangkat Android asli**: sentuhan, performa/FPS nyata, panas, memori — belum diuji.
-- **Suara**: hanya diverifikasi tidak error dan terpicu (throttle); kualitas/keseimbangan suara **tidak didengar**.
-- **Kenyamanan keseimbangan** (damage boss, tingkat kesulitan) belum diuji oleh pemain nyata.
-- Respawn 300 dtk nyata (5 menit jam dinding) tidak ditunggu penuh: dipercepat dengan debug (`debugSkip`) dan dicek logika timestamp; pembacaan nilai normal 300,0 dan sisa ≈295 dtk setelah reload dibuktikan.
-- Jam perangkat dimajukan manual tidak dapat dideteksi (hanya jam mundur/nilai rusak yang divalidasi).
-- Tidak semua animasi dilihat satu-per-satu pada screenshot (hanya sampel Fusion dan boss).
+## BELUM / TIDAK BISA DIUJI
+- **Perangkat Android nyata** (FPS, RAM, panas, sentuhan multi-jari): tidak diuji. FPS headless ≈20 tidak mewakili HP.
+- **Kualitas suara/volume dengan telinga**: tidak diuji.
+- Keseimbangan kesulitan Arena/boss oleh pemain manusia: hanya diukur dengan pemain pasif (DPS lawan), bukan pertandingan nyata.
+- Layar sangat kecil (<360 px) dan orientasi portrait: hanya dicek sebagian.
+- Tidak ada tes beban lama (>10 menit).

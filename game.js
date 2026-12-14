@@ -60,8 +60,8 @@
       fov: 62,
       dist: 8.5,
       height: 1.6,
-      minPitch: 0.12,
-      maxPitch: 1.25,
+      minPitch: -0.95,         // negatif = kamera di bawah, pemain melihat ke atas (langit)
+      maxPitch: 1.35,
       sens: 0.0055
     }
   };
@@ -832,26 +832,49 @@
       if (amp >= remain) { this.shakeAmp = amp; this.shakeDur = Math.max(0.05, dur); this.shakeT = this.shakeDur; }
     },
 
+    fp: false,
     update: function (dt, game) {
-      const C = Config.camera, s = game.camState;
+      const C = Config.camera, s = game.camState, QS = Quality.settings;
       game.camera.position.sub(this.off); this.off.set(0, 0, 0);
+      const inv = QS.camInvert ? -1 : 1;
       s.yaw -= Input.lookDX * C.sens;
-      s.pitch = clamp(s.pitch + Input.lookDY * C.sens, C.minPitch, C.maxPitch);
+      if (QS.camVert !== false) s.pitch = clamp(s.pitch + Input.lookDY * C.sens * inv, C.minPitch, C.maxPitch);
       Input.lookDX = 0; Input.lookDY = 0;
+      const first = QS.camMode === 'first';
+      if (first !== this.fp) { this.fp = first; this.first = true; if (Player.model) Player.model.visible = !first; }
+      if (Player.model && Player.model.visible === first) Player.model.visible = !first;
+      const cp = Math.cos(s.pitch), sp = Math.sin(s.pitch);
 
+      if (first) {
+        // POV: kamera di posisi mata, menghadap searah yaw/pitch, tubuh disembunyikan agar tidak menghalangi
+        const eye = Player.pos.y + 1.62;
+        this.target.set(Player.pos.x, eye, Player.pos.z);
+        game.camera.position.copy(this.target);
+        const fx = -Math.sin(s.yaw) * cp, fz = -Math.cos(s.yaw) * cp, fy = -sp;
+        game.camera.lookAt(this.target.x + fx, this.target.y + fy, this.target.z + fz);
+        Player.heading = Math.atan2(-Math.sin(s.yaw), -Math.cos(s.yaw)); Player.model.rotation.y = Player.heading;
+        if (this.shakeT > 0) { this.shakeT = Math.max(0, this.shakeT - dt); const a = this.shakeAmp * Math.pow(this.shakeT / this.shakeDur, 1.3) * 0.5; this.off.set((Math.random() - 0.5) * a, (Math.random() - 0.5) * a, (Math.random() - 0.5) * a); game.camera.position.add(this.off); }
+        return;
+      }
+      const dist = QS.camDist || C.dist;
       this.target.set(Player.pos.x, Player.pos.y + C.height, Player.pos.z);
-      const cp = Math.cos(s.pitch);
       this.desired.set(
-        this.target.x + Math.sin(s.yaw) * cp * C.dist,
-        this.target.y + Math.sin(s.pitch) * C.dist,
-        this.target.z + Math.cos(s.yaw) * cp * C.dist
+        this.target.x + Math.sin(s.yaw) * cp * dist,
+        this.target.y + sp * dist,
+        this.target.z + Math.cos(s.yaw) * cp * dist
       );
-      // Kamera tidak boleh masuk ke dalam tanah
-      const minY = game.heightAt(this.desired.x, this.desired.z) + 0.7;
+      // Tabrakan kamera: telusuri garis target -> kamera, dekatkan bila menembus tanah/air-dangkal
+      let f = 1;
+      for (let i = 1; i <= 8; i++) {
+        const t = i / 8, x = this.target.x + (this.desired.x - this.target.x) * t, z = this.target.z + (this.desired.z - this.target.z) * t, y = this.target.y + (this.desired.y - this.target.y) * t;
+        if (y < game.heightAt(x, z) + 0.45) { f = Math.max(0.12, (i - 1) / 8); break; }
+      }
+      if (f < 1) this.desired.set(this.target.x + (this.desired.x - this.target.x) * f, this.target.y + (this.desired.y - this.target.y) * f, this.target.z + (this.desired.z - this.target.z) * f);
+      const minY = game.heightAt(this.desired.x, this.desired.z) + 0.5;
       if (this.desired.y < minY) this.desired.y = minY;
 
       if (this.first) { game.camera.position.copy(this.desired); this.first = false; }
-      else game.camera.position.lerp(this.desired, smooth(dt, 16));
+      else game.camera.position.lerp(this.desired, smooth(dt, f < 1 ? 30 : 16));
       if (this.shakeT > 0) {
         this.shakeT = Math.max(0, this.shakeT - dt);
         const a = this.shakeAmp * Math.pow(this.shakeT / this.shakeDur, 1.3);
@@ -897,7 +920,7 @@
       high:   { label: 'Tinggi', ratio: 1.5,  shadow: true,  shadowSize: 2048, shadowRange: 48, particles: 1,    treeShadow: true  }
     },
     level: 'medium',
-    settings: { quality: 'medium', camera: 0.0055, music: 0.2, sfx: 0.65 },
+    settings: { quality: 'medium', camera: 0.0055, music: 0.35, sfx: 0.8, master: 0.9, camMode: 'third', camDist: 8.5, camVert: true, camInvert: false, crosshair: false, crossSize: 1, crossAlpha: 0.85 },
     game: null,
 
     cur: function () { return this.levels[this.level] || this.levels.medium; },
@@ -911,6 +934,12 @@
         this.settings.camera = num(d.camera, 0.001, 0.02, this.settings.camera);
         this.settings.music = num(d.music, 0, 1, this.settings.music);
         this.settings.sfx = num(d.sfx, 0, 1, this.settings.sfx);
+        this.settings.master = num(d.master, 0, 1, this.settings.master);
+        this.settings.camDist = num(d.camDist, 4, 14, this.settings.camDist);
+        this.settings.crossSize = num(d.crossSize, 0.6, 2, this.settings.crossSize);
+        this.settings.crossAlpha = num(d.crossAlpha, 0.2, 1, this.settings.crossAlpha);
+        if (d.camMode === 'first' || d.camMode === 'third') this.settings.camMode = d.camMode;
+        this.settings.camVert = d.camVert !== false; this.settings.camInvert = d.camInvert === true; this.settings.crosshair = d.crosshair === true;
       } catch (e) { console.warn('Pengaturan tidak terbaca:', e); }
     },
     saveSettings: function () {

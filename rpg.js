@@ -150,6 +150,7 @@
       ITEM_DEFS[id]={name:fusedName+' Core',desc:'Inti fusion '+comboName+'. Gunakan tombol elemen baru untuk memakai kekuatan gabungan.',color:ELEMENTS[id].css};
       if(!ITEM_ORDER.includes(id))ITEM_ORDER.push(id);
       if(!ORDER.includes(id))ORDER.push(id);
+      if(UI.ready&&UI.renderPicker)UI.renderPicker();
       return id;
     },
     fuse: function (a,b) {
@@ -163,7 +164,7 @@
       this.items[a]--;this.items[b]--;
       this.items[id]=(this.items[id]||0)+1;
       if(UI.ready){
-        if(!UI.ebtns[id]){const btn=document.createElement('button');btn.type='button';btn.className='ebtn';btn.textContent=fusedName;btn.style.setProperty('--c',ELEMENTS[id].css);btn.addEventListener('pointerdown',function(ev){ev.preventDefault();if(!UI.modal&&!Stats.dead)Combat.setElement(id,true);});UI.el.elemBar.appendChild(btn);UI.ebtns[id]=btn;}
+        UI.renderPicker();
         UI.renderInventory();
       }
       Stats.saveLocal();
@@ -389,6 +390,7 @@
     },
 
     die: function () {
+      if (Arena.active) { this.hp = 0; this.dead = true; Combat.dash = null; Input.attackHeld = false; if (J.Arena2) J.Arena2.onPlayerDown(); return; }
       this.dead = true;
       Combat.dash = null;
       Input.attackHeld = false;
@@ -410,7 +412,7 @@
     update: function (dt) {
       this.iframe = Math.max(0, this.iframe - dt);
       if (this.dead) return;
-      this.mp = Math.min(this.maxMp, this.mp + (3.5 + this.level * 0.25) * dt);
+      this.mp = Math.min(this.maxMp, this.mp + (3.5 + this.level * 0.25) * (Combat && ELEMENTS[Combat.element] && Combat.element.indexOf('fusion_') === 0 ? 1.8 : 1) * dt);
       if (Game.time - this.lastHurt > 6) {
         this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.008 * dt);
       }
@@ -805,7 +807,7 @@
     const lam = (c) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
     const bx = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); return b; };
     const skin = lam(o.skin || 0xf0c8a0), shirt = lam(o.shirt), pants = lam(o.pants || 0x4a4036), hair = lam(o.hair || 0x3a2a1a), dark = lam(0x111111);
-    const g = new THREE.Group();
+    const g = new THREE.Group(); let legL = null, legR = null;
     const body = new THREE.Group();
     g.add(body);
     body.add(bx(0.76, 0.9, 0.42, shirt, 0, 1.15, 0));
@@ -828,9 +830,17 @@
     }
     if (o.skirt) g.add(bx(0.95, 0.55, 0.6, shirt, 0, 0.62, 0));
     else {
-      g.add(bx(0.28, 0.75, 0.3, pants, -0.18, 0.38, 0));
-      g.add(bx(0.28, 0.75, 0.3, pants, 0.18, 0.38, 0));
+      legL = new THREE.Group(); legL.position.set(-0.18, 0.76, 0); legL.add(bx(0.28, 0.75, 0.3, pants, 0, -0.38, 0)); g.add(legL);
+      legR = new THREE.Group(); legR.position.set(0.18, 0.76, 0); legR.add(bx(0.28, 0.75, 0.3, pants, 0, -0.38, 0)); g.add(legR);
     }
+    if (o.scarf) body.add(bx(0.82, 0.16, 0.5, lam(o.scarf), 0, 1.66, 0));
+    if (o.apron) body.add(bx(0.6, 0.7, 0.05, lam(o.apron), 0, 1.0, 0.24));
+    if (o.belt) body.add(bx(0.8, 0.1, 0.46, lam(o.belt), 0, 0.78, 0));
+    if (o.pads) { body.add(bx(0.36, 0.2, 0.4, lam(o.pads), -0.52, 1.64, 0)); body.add(bx(0.36, 0.2, 0.4, lam(o.pads), 0.52, 1.64, 0)); }
+    if (o.goggles) { body.add(bx(0.5, 0.12, 0.06, lam(0x3a3a4a), 0, 2.0, 0.26)); body.add(bx(0.14, 0.12, 0.05, lam(0x7be7ff), -0.12, 2.0, 0.3)); body.add(bx(0.14, 0.12, 0.05, lam(0x7be7ff), 0.12, 2.0, 0.3)); }
+    if (o.longHair) body.add(bx(0.5, 0.9, 0.12, hair, 0, 1.6, -0.3));
+    if (o.crown) { for (let i = 0; i < 4; i++) body.add(bx(0.08, 0.2, 0.08, lam(0xffd84a), -0.18 + i * 0.12, 2.32, 0)); }
+    if (o.orbs) { const ob = new THREE.Mesh(new THREE.OctahedronGeometry(0.12), new THREE.MeshBasicMaterial({ color: o.orbs })); ob.position.set(0.7, 2.0, 0); g.add(ob); g.userData.orb = ob; }
     const armL = new THREE.Group(); armL.position.set(-0.5, 1.52, 0); armL.add(bx(0.22, 0.72, 0.24, skin, 0, -0.36, 0)); g.add(armL);
     const armR = new THREE.Group(); armR.position.set(0.5, 1.52, 0); armR.add(bx(0.22, 0.72, 0.24, skin, 0, -0.36, 0)); g.add(armR);
     if (o.staff) {
@@ -844,7 +854,9 @@
     }
     if (o.backpack) body.add(bx(0.55, 0.7, 0.35, lam(0x7a4a22), 0, 1.2, -0.38));
     if (o.cape) body.add(bx(0.7, 1.0, 0.08, lam(o.cape), 0, 1.1, -0.26));
-    return { group: g, armL: armL, armR: armR, body: body };
+    if (o.book) armL.add(bx(0.3, 0.05, 0.4, lam(0x8a3a2a), 0, -0.7, 0.2));
+    if (o.hammer) { const hm = bx(0.4, 0.3, 0.3, lam(0x8e949c), 0, 0.6, 0.1); armR.add(bx(0.07, 1.2, 0.07, lam(0x6b4a2f), 0, 0, 0.1), hm); }
+    return { group: g, armL: armL, armR: armR, body: body, legL: legL, legR: legR };
   }
 
   /* ========================================================
@@ -861,10 +873,28 @@
 
   function closeNode(text) { return { text: text, choices: [{ label: 'Tutup' }] }; }
 
+  const ISLAND_LBL = { home: 'Pulau Awal', forest: 'Pulau Hutan', reef: 'Pulau Karang', snow: 'Pulau Salju', volcano: 'Pulau Gunung Api', sky: 'Pulau Langit' };
+  const INFO = {
+    pulau: function () { return 'Ada 6 pulau: Awal (tempat kita), Hutan, Karang, Salju, Gunung Api, dan Langit. Tiap pulau punya monster, anak buah boss, dan satu boss penjaga. Peta ada di tombol PETA.'; },
+    monster: function () { return 'Setiap pulau dijaga 6 anak buah boss: 4 Normal, 1 Elite, 1 Guardian. Lihat tulisan "Lemah" di atas kepala mereka lalu pilih elemen yang tepat. Elite dan Guardian jauh lebih kuat dan punya skill khusus.'; },
+    boss: function () { const o = []; const D = J.Bosses && J.Bosses.DEFS; if (D) for (const k in D) o.push((ISLAND_LBL[k] || k) + ': ' + D[k].title); return 'Boss punya 3 fase dan makin ganas tiap fase. Mereka bangkit lagi setelah 5 menit. Daftar penguasa: ' + o.join('; ') + '.'; },
+    fusion: function () { return 'Fusion lahir dari menggabungkan 2 Inti elemen di menu TAS. Pindah dari elemen dasar ke Fusion menyedot mana hingga tersisa 1, jadi isi mana dulu (minimal sekitar 35%). Fusion yang belum dibuka terkunci di tab FUSION.'; },
+    tips: function () { return 'Tips: hindari lingkaran/garis merah di tanah, itu tanda serangan. Dash/berpindah arah memutus kejaran. Pakai ultimate saat musuh berkumpul. Aktifkan bidik (+) di Pengaturan untuk serangan lurus yang akurat.'; }
+  };
+  function infoMenu(text, back) {
+    return { text: text, choices: [
+      { label: 'Tentang pulau', run: function () { return infoMenu(INFO.pulau()); } },
+      { label: 'Monster', run: function () { return infoMenu(INFO.monster()); } },
+      { label: 'Boss', run: function () { return infoMenu(INFO.boss()); } },
+      { label: 'Fusion', run: function () { return infoMenu(INFO.fusion()); } },
+      { label: 'Tips bertarung', run: function () { return infoMenu(INFO.tips()); } },
+      { label: 'Tutup' }
+    ] };
+  }
   const NPC_DEFS = [
     {
       id: 'elder', name: 'Tetua Arga', role: 'Pemberi Quest', x: 9, z: 6,
-      look: { shirt: 0x6a4aa8, pants: 0x4a3a6a, hair: 0xeeeeee, beard: true, hat: 'wizard', staff: true },
+      look: { shirt: 0x6a4aa8, pants: 0x4a3a6a, hair: 0xeeeeee, beard: true, hat: 'wizard', staff: true, scarf: 0xd9b45a, belt: 0x3a2a1a, book: true },
       marker: function () {
         const q = Quests.current();
         if (!q) return '';
@@ -898,7 +928,7 @@
     },
     {
       id: 'mira', name: 'Mira', role: 'Penduduk', x: 5, z: -9,
-      look: { shirt: 0x4aa86a, hair: 0x7a3a1a, skirt: true },
+      look: { shirt: 0x4aa86a, hair: 0x7a3a1a, skirt: true, longHair: true, apron: 0xf4f0e0, scarf: 0xffd84a },
       marker: function () {
         const q = Quests.get('talk');
         return q && q.state === 'active' ? '!' : '';
@@ -916,7 +946,7 @@
     },
     {
       id: 'bram', name: 'Kapten Bram', role: 'Penjaga', x: -9, z: 7,
-      look: { shirt: 0x6b7480, pants: 0x3a3f48, hat: 'helmet', spear: true, cape: 0xc83a3a },
+      look: { shirt: 0x6b7480, pants: 0x3a3f48, hat: 'helmet', spear: true, cape: 0xc83a3a, pads: 0x8e949c, belt: 0x3a2a1a },
       marker: function () { return ''; },
       dialog: function () {
         const self = this;
@@ -940,9 +970,24 @@
     },
     {
       id: 'dago', name: 'Pak Dago', role: 'Pedagang', x: -8, z: -9,
-      look: { shirt: 0xd9822a, pants: 0x4a3a2a, hat: 'straw', backpack: true },
+      look: { shirt: 0xd9822a, pants: 0x4a3a2a, hat: 'straw', backpack: true, apron: 0x8a5a2a, hammer: true },
       marker: function () { return ''; },
       dialog: function () { return merchantMenu('Selamat datang! Aku membeli hasil buruan dan menjual ramuan. Apa yang kau butuhkan?'); }
+    },
+    {
+      id: 'orin', name: 'Orin si Pemandu', role: 'Pemandu Pulau', x: 12, z: -6,
+      look: { shirt: 0x2a8aa8, pants: 0x2a3a4a, hair: 0x222a33, longHair: true, goggles: true, scarf: 0xff7a3a, book: true, belt: 0x3a2a1a },
+      marker: function () { return ''; },
+      dialog: function () { return infoMenu('Halo, aku Orin. Aku mencatat semua tentang dunia ini. Mau tahu apa?'); }
+    },
+    {
+      id: 'lyra', name: 'Lyra Sang Juara', role: 'Penjaga Arena', x: 0, z: -14,
+      look: { shirt: 0xf4f0e0, pants: 0x5a3a8a, hair: 0xffd25a, crown: true, cape: 0xb02a3a, pads: 0xffd84a, belt: 0xffd84a, orbs: 0xffd25a },
+      marker: function () { return '⚔'; },
+      dialog: function () {
+        return { text: 'Selamat datang di gerbang Arena! Di sana kau bisa menantang petarung elemen: Beginner, Fighter, Expert, hingga Champion. Posisi dan progres duniamu aman, kau akan kembali ke sini setelah selesai.',
+          choices: [ { label: 'Masuk Arena', run: function () { setTimeout(function () { if (window.JKM_openArena) window.JKM_openArena(); }, 50); return null; } }, { label: 'Nanti saja' } ] };
+      }
     }
   ];
 
@@ -1012,11 +1057,34 @@
       for (const n of this.list) {
         const dx = pp.x - n.pos.x, dz = pp.z - n.pos.z, d = Math.hypot(dx, dz);
         n.phase += dt;
-        // idle: napas halus + menoleh ke pemain jika dekat
-        n.model.group.position.y = n.pos.y + Math.sin(n.phase * 2) * 0.02;
-        n.model.armL.rotation.x = Math.sin(n.phase * 1.5) * 0.06;
-        if (d < 7 || n === Dialog.npc) n.heading = lerpAngle(n.heading, Math.atan2(dx, dz), smooth(dt, 6));
-        n.model.group.rotation.y = n.heading;
+        const talking = n === Dialog.npc, M = n.model;
+        if (!n.home) { n.home = { x: n.pos.x, z: n.pos.z }; n.wt = 3 + Math.random() * 6; n.walk = null; }
+        // jalan-jalan pendek di sekitar rumah (hanya bila pemain jauh & tidak sedang bicara)
+        n.moving = false;
+        if (!talking && d > 6) {
+          n.wt -= dt;
+          if (!n.walk && n.wt <= 0) { const a = Math.random() * 6.28, r = 1.5 + Math.random() * 2; const tx = n.home.x + Math.cos(a) * r, tz = n.home.z + Math.sin(a) * r; if (Game.heightAt(tx, tz) > 0.8) n.walk = { x: tx, z: tz }; n.wt = 6 + Math.random() * 8; }
+          if (n.walk) {
+            const wx = n.walk.x - n.pos.x, wz = n.walk.z - n.pos.z, wd = Math.hypot(wx, wz);
+            if (wd < 0.25) n.walk = null;
+            else { const sp = 1.1 * dt; const nx = n.pos.x + wx / wd * sp, nz = n.pos.z + wz / wd * sp; let ok = Game.heightAt(nx, nz) > 0.8; if (ok) for (const c of Game.colliders) { if (Math.hypot(nx - c.x, nz - c.z) < c.r + 0.5 && !(Math.abs(c.x - n.home.x) < 0.01 && Math.abs(c.z - n.home.z) < 0.01)) { ok = false; break; } } if (ok) { n.pos.x = nx; n.pos.z = nz; n.pos.y = Game.heightAt(nx, nz); n.moving = true; n.heading = lerpAngle(n.heading, Math.atan2(wx, wz), smooth(dt, 6)); } else n.walk = null; }
+          }
+        }
+        if (!n.moving && (d < 7 || talking)) n.heading = lerpAngle(n.heading, Math.atan2(dx, dz), smooth(dt, 6));
+        // animasi: idle / jalan / bicara
+        const sw = n.moving ? Math.sin(n.phase * 6) * 0.55 : 0;
+        if (M.legL) { M.legL.rotation.x = sw; M.legR.rotation.x = -sw; }
+        M.group.position.set(n.pos.x, n.pos.y + (n.moving ? Math.abs(Math.sin(n.phase * 6)) * 0.05 : Math.sin(n.phase * 2) * 0.02), n.pos.z);
+        if (talking) {
+          M.armR.rotation.x = -0.9 + Math.sin(n.phase * 5) * 0.45; M.armL.rotation.x = -0.4 + Math.sin(n.phase * 4 + 1) * 0.3;
+          M.body.rotation.x = Math.sin(n.phase * 4) * 0.05;
+        } else {
+          M.armL.rotation.x = n.moving ? -sw : Math.sin(n.phase * 1.5) * 0.06;
+          if (!n.def.look.staff && !n.def.look.spear) M.armR.rotation.x = n.moving ? sw : Math.sin(n.phase * 1.5 + 1) * 0.06;
+          M.body.rotation.x = 0;
+        }
+        if (M.group.userData.orb) { M.group.userData.orb.position.y = 2.0 + Math.sin(n.phase * 2) * 0.12; M.group.userData.orb.rotation.y += dt * 2; }
+        M.group.rotation.y = n.heading;
         if (d < bd) { bd = d; best = n; }
       }
       this.near = best;
@@ -1037,27 +1105,44 @@
       UI.setModal('dialog');
     },
 
+    pages: function (t) {
+      const out = []; let cur = '';
+      t.split(/(?<=[.!?\n])\s+/).forEach(function (sn) { if ((cur + ' ' + sn).length > 150 && cur) { out.push(cur.trim()); cur = sn; } else cur += ' ' + sn; });
+      if (cur.trim()) out.push(cur.trim());
+      return out.length ? out : [''];
+    },
     show: function (node) {
-      const npc = this.npc;
+      const npc = this.npc, self = this;
       $('dlgName').textContent = npc.name;
       $('dlgRole').textContent = npc.role;
-      $('dlgText').textContent = node.text;
-      const box = $('dlgChoices');
-      box.innerHTML = '';
-      const self = this;
-      node.choices.forEach(function (c) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = c.label;
-        b.addEventListener('click', function () {
-          const next = c.run ? c.run() : null;
-          if (next && next.text) self.show(next); else self.close();
+      const box = $('dlgChoices'), txt = $('dlgText');
+      clearInterval(this.tw); box.innerHTML = '';
+      const pages = this.pages(node.text); let pi = 0;
+      const choices = function () {
+        box.innerHTML = '';
+        node.choices.forEach(function (c) {
+          const b = document.createElement('button');
+          b.type = 'button'; b.textContent = c.label;
+          b.addEventListener('click', function () {
+            const next = c.run ? c.run() : null;
+            if (next && next.text) self.show(next); else self.close();
+          });
+          box.appendChild(b);
         });
-        box.appendChild(b);
-      });
+      };
+      const typePage = function () {
+        const full = pages[pi]; let k = 0; txt.textContent = ''; box.innerHTML = '';
+        const done = function () { clearInterval(self.tw); txt.textContent = full; self.typing = false; box.innerHTML = ''; if (pi < pages.length - 1) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Lanjut ▶'; b.addEventListener('click', function () { pi++; typePage(); }); box.appendChild(b); } else choices(); };
+        self.typing = true; self.skip = done;
+        const sk = document.createElement('button'); sk.type = 'button'; sk.textContent = 'Lewati ▶'; sk.addEventListener('click', done); box.appendChild(sk);
+        self.tw = setInterval(function () { k += 2; txt.textContent = full.slice(0, k); if (k >= full.length) done(); }, 28);
+      };
+      txt.onclick = function () { if (self.typing && self.skip) self.skip(); };
+      typePage();
     },
 
     close: function () {
+      clearInterval(this.tw); this.typing = false;
       this.npc = null;
       UI.setModal(null);
     }
@@ -1179,17 +1264,17 @@
       // Satu boss unik di setiap pulau. Boss memakai AI monster yang sama,
       // tetapi model diperbesar, HP/damage tinggi, dan inti boss dijamin jatuh.
       const bosses = [
-        { island:Config.islands[0], base:'golem', name:'Verdant Colossus', title:'BOSS PULAU AWAL', dx:72, dz:48, hp:2600, dmg:34, tint:0x70a85b, core:'terracore', weak:'fire', radius:2.5, scale:2.05, exp:850 },
-        { island:Config.islands[1], base:'golem', name:'Ancient Root Titan', title:'BOSS PULAU HUTAN', dx:-22, dz:25, hp:3600, dmg:42, tint:0x397c45, core:'windcrest', weak:'fire', radius:2.8, scale:2.25, exp:1100 },
-        { island:Config.islands[2], base:'slime', name:'Abyssal Tide Serpent', title:'BOSS PULAU KARANG', dx:18, dz:-20, hp:4800, dmg:48, tint:0x258fbd, core:'tidalheart', weak:'lightning', radius:2.7, scale:2.7, exp:1400 },
-        { island:Config.islands[3], base:'golem', name:'Frostbound Behemoth', title:'BOSS PULAU SALJU', dx:-18, dz:22, hp:6200, dmg:55, tint:0x75c9e8, core:'frostheart', weak:'fire', radius:3.0, scale:2.45, exp:1800 },
-        { island:Config.islands[4], base:'golem', name:'Inferno Tyrant', title:'BOSS PULAU VULKANIK', dx:20, dz:22, hp:7800, dmg:64, tint:0xc64a28, core:'fireblaze', weak:'water', radius:3.2, scale:2.7, exp:2300 },
-        { island:Config.islands[5], base:'imp', name:'Tempest Archon', title:'BOSS PULAU LANGIT', dx:-18, dz:-18, hp:9500, dmg:72, tint:0xffd84a, core:'lightning', weak:'earth', radius:2.8, scale:2.8, exp:3000 }
+        { island:Config.islands[0], base:'golem', name:'Verdant Colossus', title:'BOSS PULAU AWAL', dx:72, dz:48, hp:5400, dmg:44, def:0.10, tint:0x70a85b, core:'terracore', weak:'fire', radius:2.5, scale:2.05, exp:850 },
+        { island:Config.islands[1], base:'golem', name:'Ancient Root Titan', title:'BOSS PULAU HUTAN', dx:-22, dz:25, hp:7800, dmg:54, def:0.12, tint:0x397c45, core:'windcrest', weak:'fire', radius:2.8, scale:2.25, exp:1100 },
+        { island:Config.islands[2], base:'slime', name:'Abyssal Tide Serpent', title:'BOSS PULAU KARANG', dx:18, dz:-20, hp:10800, dmg:62, def:0.14, tint:0x258fbd, core:'tidalheart', weak:'lightning', radius:2.7, scale:2.7, exp:1400 },
+        { island:Config.islands[3], base:'golem', name:'Frostbound Behemoth', title:'BOSS PULAU SALJU', dx:-18, dz:22, hp:14500, dmg:72, def:0.16, tint:0x75c9e8, core:'frostheart', weak:'fire', radius:3.0, scale:2.45, exp:1800 },
+        { island:Config.islands[4], base:'golem', name:'Inferno Tyrant', title:'BOSS PULAU VULKANIK', dx:20, dz:22, hp:18000, dmg:84, def:0.18, tint:0xc64a28, core:'fireblaze', weak:'water', radius:3.2, scale:2.7, exp:2300 },
+        { island:Config.islands[5], base:'imp', name:'Tempest Archon', title:'BOSS PULAU LANGIT', dx:-18, dz:-18, hp:22500, dmg:94, def:0.20, tint:0xffd84a, core:'lightning', weak:'earth', radius:2.8, scale:2.8, exp:3000 }
       ];
       for (const b of bosses) {
         const base=MONSTER_TYPES[b.base];
         const def=Object.assign({},base,{
-          id:'boss_'+b.island.id,kind:b.island.id,name:b.name,bossTitle:b.title,hp:b.hp,dmg:b.dmg,
+          id:'boss_'+b.island.id,kind:b.island.id,name:b.name,bossTitle:b.title,hp:b.hp,dmg:b.dmg,def:b.def,ccRes:0.5,
           radius:J.Bosses.DEFS[b.island.id].radius,detect:34,range:J.Bosses.DEFS[b.island.id].range,ranged:false,atkCd:J.Bosses.DEFS[b.island.id].atkCd,windup:0.9,
           build:J.Bosses.build(b.island.id),hover:0,labelY:J.Bosses.DEFS[b.island.id].labelY,
           chaseSpeed:J.Bosses.DEFS[b.island.id].chase,speed:2.0,
@@ -1201,7 +1286,7 @@
         const boss=this.spawn(def,spot.x,spot.z);
         boss.biome=b.island.biome;
       }
-      // Boss yang sudah dikalahkan (dari save) tidak muncul lagi.
+      if (J.Minions) J.Minions.spawnAll(this, findFreeSpot, Config.islands, bosses);
     },
 
     discard: function (m) {
@@ -1239,7 +1324,11 @@
       if (m.def.weak === elId) { amount = Math.round(amount * 1.35); tag = 'weak'; }
       else if (m.def.resist === elId) { amount = Math.max(1, Math.round(amount * 0.7)); tag = 'resist'; }
       if (m.vuln > 0) amount = Math.round(amount * m.vulnF);
+      if (m.shellT > 0) amount = Math.max(1, Math.round(amount * 0.4));
+      if (m.aiShield > 0) amount = Math.max(1, Math.round(amount * 0.45));
+      if (m.def.def) amount = Math.max(1, Math.round(amount * (1 - m.def.def - ((m.bs && m.bs.phase === 3) ? 0.05 : 0))));
       m.hp -= amount;
+      if (J.Fusion && J.Fusion.onHurt) J.Fusion.onHurt(m, amount, elId);
       m.flash = 0.12;
       m.aggroT = 8;
       if (m.def.boss && J.Bosses) J.Bosses.onHurt(m);
@@ -1265,7 +1354,7 @@
     applyCC: function (m, kind, t) {
       if (m.dead || !(t > 0)) return;
       const boss = !!m.def.boss;
-      if (boss) { if (m.ccLock > 0) return; t = Math.min(t, kind === 'freeze' ? 1.6 : 0.7); m.ccLock = t + 4; }
+      if (boss) { if (m.ccLock > 0) return; const ph = (m.bs && m.bs.phase) || 1; t = Math.min(t, (kind === 'freeze' ? 1.2 : 0.5) * (ph === 3 ? 0.5 : ph === 2 ? 0.75 : 1)); m.ccLock = t + 7; }
       else t = Math.min(t, kind === 'freeze' ? 5 : 4.5);
       m.stunT = Math.max(m.stunT, t);
       if (m.state === 'windup' || m.state === 'cast') { m.state = 'chase'; m.cast = null; }
@@ -1368,6 +1457,7 @@
         return;
       }
       if (D.boss && J.Bosses) { J.Bosses.basic(m); return; }
+      if (D.minion && J.Minions) { J.Minions.strike(m); return; }
       const pp = Player.pos;
       const dx = pp.x - m.pos.x, dz = pp.z - m.pos.z, d = Math.hypot(dx, dz) || 1;
       if (D.id === 'slime') {
@@ -1412,7 +1502,8 @@
         const D = m.def, st = m.status;
         m.moving = false;
         m.flash = Math.max(0, m.flash - dt);
-        m.atkCd = Math.max(0, m.atkCd - dt);
+        const aSl = Math.max(0.25, (st.slow ? st.slow.f : 1) * (m.fSlow || 1));
+        m.atkCd = Math.max(0, m.atkCd - dt * aSl);
         m.aggroT = Math.max(0, m.aggroT - dt);
         m.slamT = Math.max(0, m.slamT - dt);
 
@@ -1434,7 +1525,8 @@
         const dx = pp.x - m.pos.x, dz = pp.z - m.pos.z, dp = Math.hypot(dx, dz) || 0.0001;
         if (!Arena.active && dp > 105 && m.state === 'patrol') continue;
 
-        if (m.stunT <= 0) {
+        if (m.stunT <= 0 && m.def.arenaAI && J.Arena2) { J.Arena2.think(m, dt); }
+        else if (m.stunT <= 0) {
           if (Stats.dead && m.state !== 'return') { m.state = 'return'; m.cast = null; }
 
           if (m.state === 'patrol') {
@@ -1455,7 +1547,7 @@
           }
           if (m.state === 'windup') {
             this.face(m, dx, dz, dt);
-            m.windT -= dt;
+            m.windT -= dt * aSl;
             if (m.windT <= 0) { this.strike(m); m.atkCd = D.atkCd; m.state = 'chase'; }
           }
           if (m.state === 'cast') J.Bosses.castUpdate(m, dt);
@@ -1477,7 +1569,9 @@
 
     animate: function (m, dt) {
       if (m.def.boss && J.Bosses) { J.Bosses.animate(m, dt); return; }
-      m.phase += dt * (m.moving ? 10 : 2.5);
+      m.phase += dt * (m.moving ? 10 : 2.5) * Math.max(0.25, (m.status && m.status.slow ? m.status.slow.f : 1) * (m.fSlow || 1));
+      if (m.def.minion && J.Minions) { J.Minions.animate(m, dt); return; }
+      if (m.def.arenaAI && J.Arena2) { J.Arena2.animate(m, dt); return; }
       const p = m.parts, s = Math.sin(m.phase);
       if (m.def.id === 'slime') {
         const w = m.state === 'windup';
@@ -1509,7 +1603,7 @@
       if (m.respawnT <= 0 && Math.hypot(Player.pos.x - m.home.x, Player.pos.z - m.home.z) > 12) {
         m.dead = false; m.hp = m.maxHp; m.state = 'patrol'; m.status = {}; m.stunT = 0; m.kb.set(0, 0, 0);
         m.pos.set(m.home.x, Game.heightAt(m.home.x, m.home.z), m.home.z);
-        m.group.scale.setScalar(1); m.group.visible = true; m.wTarget = null; m.pause = 1; m.atkCd = 1;
+        m.group.scale.setScalar(m.def.bossScale || 1); m.group.visible = true; m.wTarget = null; m.pause = 1; m.atkCd = 1;
       }
     }
   };
@@ -1518,7 +1612,7 @@
      ARENA: pertandingan tim PvE offline dengan rekan bot aktif
      ======================================================== */
   const Arena = {
-    active: false, finished: false, teamSize: 1, difficulty: 'normal',
+    active: false, finished: false, countdown: 0, teamSize: 1, difficulty: 'normal',
     allies: [], enemies: [], elapsed: 0, statusEl: null,
     init: function () {
       this.statusEl = document.createElement('div');
@@ -1541,83 +1635,53 @@
       const pos=new THREE.Vector3(-3-index*2,Game.heightAt(-3-index*2,2),2+index*1.8); group.position.copy(pos);
       return {group, pos, hp:100+level*8,maxHp:100+level*8,atk:7+level*1.2,cd:0,index,level,dead:false};
     },
-    clear: function () {
+    clearFight: function () {
       if (J.Skills) J.Skills.clear();
       for (const a of this.allies) Game.scene.remove(a.group);
-      this.allies.length=0;
-      for (const m of this.enemies) { Game.scene.remove(m.group); if(m.label)m.label.remove(); }
+      this.allies.length = 0;
+      for (const m of Monsters.list) { if (m.arenaEnemy) { Game.scene.remove(m.group); if (m.label) m.label.remove(); } }
       Monsters.list = Monsters.list.filter(m => !m.arenaEnemy);
-      for(const p of Monsters.projs){Game.scene.remove(p.mesh);if(p.mesh.material&&p.mesh.material.dispose)p.mesh.material.dispose();}
-      Monsters.projs.length=0;
-      for(const p of Combat.projs){Game.scene.remove(p.mesh);}
-      Combat.projs.length=0; Combat.timers.length=0; Combat.cd={}; Combat.dash=null;
-      this.enemies.length=0;
-      if (this.statusEl) this.statusEl.style.display='none';
-      this.active=false; this.finished=false;
+      for (const p of Monsters.projs) { Game.scene.remove(p.mesh); if (p.mesh.material && p.mesh.material.dispose) p.mesh.material.dispose(); }
+      Monsters.projs.length = 0;
+      for (const p of Combat.projs) { Game.scene.remove(p.mesh); }
+      Combat.projs.length = 0; Combat.timers.length = 0; Combat.cd = {}; Combat.dash = null;
+      this.enemies.length = 0;
+      if (J.Arena2) J.Arena2.clearFight();
     },
-    start: function (teamSize, difficulty) {
-      this.clear();
-      const levels={easy:2,normal:6,hard:12,extreme:20};
-      const scale={easy:.72,normal:1,hard:1.55,extreme:2.25}[difficulty]||1;
-      const level=levels[difficulty]||6;
-      this.active=true; this.finished=false; this.teamSize=Math.max(1,Math.min(3,Number(teamSize)||1)); this.difficulty=difficulty||'normal'; this.elapsed=0;
-      if(Stats.dead)Stats.respawn(); Stats.hp=Stats.maxHp; Stats.mp=Stats.maxMp; Player.pos.set(-4,Game.heightAt(-4,0),0); Player.model.position.copy(Player.pos); Player.heading=Math.PI/2; if(J.World)J.World.setBiome('home');
-      for(let i=0;i<this.teamSize-1;i++) this.allies.push(this.makeAlly(i,level));
-      const defs=[MONSTER_TYPES.imp,MONSTER_TYPES.golem,MONSTER_TYPES.slime];
-      const colors=['Api','Batu','Air'];
-      const arenaElements=['fire','earth','water'];
-      for(let i=0;i<this.teamSize;i++){
-        const base=defs[i%defs.length];
-        const def=Object.assign({},base,{arenaId:'arena_'+i+'_'+Date.now(),name:'Lawan '+colors[i%colors.length]+' · Lv '+level,
-          hp:Math.round(base.hp*scale*(1+level*.09)),dmg:Math.round(base.dmg*scale),speed:base.speed*(1+level*.012),chaseSpeed:base.chaseSpeed*(1+level*.015),
-          detect:55,leash:80,respawn:999999,exp:0,gold:[0,0],loot:[],patrol:2,weak:['water','ice','fire'][i%3],resist:['fire','earth','water'][i%3],element:arenaElements[i%3],arenaLevel:level});
-        const x=7+i*2.8, z=(i-(this.teamSize-1)/2)*4;
-        const spot=findFreeSpot(x,z,base.radius+1);
-        const bot=Monsters.spawn(def,spot.x,spot.z); bot.arenaEnemy=true; bot.maxHp=bot.hp=def.hp; this.enemies.push(bot);
-      }
-      if(this.statusEl)this.statusEl.style.display='block';
-      UI.toast('ARENA DIMULAI · '+this.teamSize+' VS '+this.teamSize+' · '+({easy:'MUDAH',normal:'BIASA',hard:'SEDANG',extreme:'SANGAT SULIT'}[difficulty]||'BIASA'),'quest');
+    clear: function () {
+      const was = this.active;
+      this.clearFight();
+      if (this.statusEl) this.statusEl.style.display = 'none';
+      this.active = false; this.finished = false; this.countdown = 0;
+      if (was && J.Arena2) J.Arena2.exit();
     },
-    update: function(dt){
-      if(!this.active || this.finished)return;
-      this.elapsed+=dt;
-      let alive=this.enemies.filter(m=>!m.dead).length;
-      for(const a of this.allies){
-        if(a.dead)continue;
-        a.cd=Math.max(0,a.cd-dt);
-        let target=null,dist=Infinity;
-        for(const m of this.enemies){if(m.dead)continue;const d=Math.hypot(m.pos.x-a.pos.x,m.pos.z-a.pos.z);if(d<dist){dist=d;target=m;}}
-        if(target){
-          const dx=target.pos.x-a.pos.x,dz=target.pos.z-a.pos.z;
-          if(dist>1.8){const step=Math.min(dist-1.6,2.8*dt);a.pos.x+=dx/dist*step;a.pos.z+=dz/dist*step;}
-          a.group.position.set(a.pos.x,Game.heightAt(a.pos.x,a.pos.z),a.pos.z);
-          a.group.rotation.y=Math.atan2(dx,dz);
-          if(dist<2.2&&a.cd<=0){Monsters.hurt(target,{amount:Math.round(a.atk),crit:false},'water',null,a.pos);a.cd=1.15;FX.burst(target.pos,0x55c9ff,5,3,.35);}
-        }
-      }
-      alive=this.enemies.filter(m=>!m.dead).length;
-      const allyAlive=this.allies.filter(a=>!a.dead).length;
-      if(this.statusEl){this.statusEl.textContent='ARENA  '+this.teamSize+'v'+this.teamSize+'  ·  TIM '+(allyAlive+(Stats.dead?0:1))+'  |  LAWAN '+alive;}
-      if(alive===0&&!this.finished){this.finished=true;AudioManager.effect('win');if(this.statusEl)this.statusEl.textContent='KEMENANGAN! · '+Math.ceil(this.elapsed)+' detik';UI.toast('KEMENANGAN ARENA! Kembali ke menu untuk bertanding lagi.','good');}
-      if(Stats.dead&&!allyAlive&&!this.finished){this.finished=true;if(this.statusEl)this.statusEl.textContent='KALAH · COBA LAGI';UI.toast('Tim kamu kalah. Kembali ke menu untuk mengulang arena.','warn');}
-    }
+    /* opp: beginner|fighter|expert|champion ; difficulty: easy|normal|hard|extreme */
+    start: function (opp, difficulty) {
+      if (!J.Arena2) return false;
+      if (!/^(beginner|fighter|expert|champion)$/.test(String(opp))) opp = 'fighter';
+      return J.Arena2.start(opp, difficulty || 'normal');
+    },
+    update: function (dt) { if (J.Arena2) J.Arena2.update(dt); }
   };
 
   /* ========================================================
      AUDIO: musik ambient dan efek suara dengan volume terpisah
      ======================================================== */
   const AudioManager = {
-    ctx:null, master:null, musicGain:null, sfxGain:null, oscillators:[], musicOn:false, vol:{music:.2,sfx:.65},
+    ctx:null, master:null, musicGain:null, sfxGain:null, oscillators:[], musicOn:false, vol:{music:.35,sfx:.8,master:.9}, BOOST:1.7,
     init:function(){
       const AC=window.AudioContext||window.webkitAudioContext;
       if(!AC)return false;
       if(this.ctx)return true;
       this.ctx=new AC(); this.master=this.ctx.createGain(); this.musicGain=this.ctx.createGain(); this.sfxGain=this.ctx.createGain();
       this.musicGain.gain.value=this.vol.music; this.sfxGain.gain.value=this.vol.sfx;
-      this.musicGain.connect(this.master); this.sfxGain.connect(this.master); this.master.connect(this.ctx.destination);
+      this.comp=this.ctx.createDynamicsCompressor(); this.comp.threshold.value=-16; this.comp.knee.value=14; this.comp.ratio.value=5; this.comp.attack.value=.004; this.comp.release.value=.2;
+      this.master.gain.value=this.vol.master*this.BOOST;
+      this.musicGain.connect(this.master); this.sfxGain.connect(this.master); this.master.connect(this.comp); this.comp.connect(this.ctx.destination);
       return true;
     },
     unlock:function(){if(!this.init())return false;if(this.ctx.state==='suspended')this.ctx.resume();return true;},
+    setMasterVolume:function(v){this.vol.master=clamp(Number(v)||0,0,1);if(this.ctx)this.master.gain.setTargetAtTime(this.vol.master*this.BOOST,this.ctx.currentTime,.04);},
     setMusicVolume:function(v){this.vol.music=clamp(Number(v)||0,0,1);if(this.ctx)this.musicGain.gain.setTargetAtTime(this.vol.music,this.ctx.currentTime,.04);},
     setSfxVolume:function(v){this.vol.sfx=clamp(Number(v)||0,0,1);if(this.ctx)this.sfxGain.gain.setTargetAtTime(this.vol.sfx,this.ctx.currentTime,.04);},
     startMusic:function(){
@@ -1644,6 +1708,7 @@
         case 'whoosh':noise(.6,500,3000,1.5,'bandpass',.3);noise(.5,3000,400,1,'bandpass',.18,.2);break;
         case 'boom':noise(1.1,700,40,.8,'lowpass',.8);tone(90,28,.9,'sine',.6);tone(180,50,.3,'triangle',.3);break;
         case 'hit':noise(.14,2500,400,1,'bandpass',.3);tone(220,90,.12,'triangle',.2);break;
+        case 'manadrain':tone(900,120,.9,'sine',.35);tone(300,60,.9,'sawtooth',.18,.05);noise(.8,4000,300,1.5,'bandpass',.2);tone(60,40,.5,'sine',.4,.6);break;
         case 'charge':tone(120,520,.7,'sawtooth',.15);noise(.7,300,2500,2,'bandpass',.15);break;
       }
     },
@@ -1897,8 +1962,17 @@
       this.fusion = { root, armorMat, glowMat, auraA, auraB, sparks, time: 0 };
     },
 
+    fusionNeed: function () { return Math.max(20, Math.round(Stats.maxMp * 0.35)); },
     setElement: function (id, fromUser) {
       if (!ELEMENTS[id]) return;
+      const toFu = id.indexOf('fusion_') === 0, fromFu = this.element && this.element.indexOf('fusion_') === 0;
+      if (fromUser && id === this.element) return;
+      if (fromUser && toFu && !fromFu) {
+        // Fusion menyerap hampir seluruh mana: butuh mana minimal, lalu tersisa 1
+        const need = this.fusionNeed();
+        if (Stats.mp < need) { UI.toast('Mana tidak cukup untuk Fusion (butuh ' + need + ', punya ' + Math.floor(Stats.mp) + ')', 'warn'); UI.noMana && UI.noMana('ult'); return; }
+        Stats.mp = 1; this.manaDrainFx(ELEMENTS[id].color);
+      }
       this.element = id;
       this.orb.material.color.setHex(ELEMENTS[id].color);
       document.documentElement.style.setProperty('--ec', ELEMENTS[id].css);
@@ -1912,6 +1986,17 @@
         FX.burst({x:Player.pos.x,y:Player.pos.y+1,z:Player.pos.z}, color, 22, 3.8, 0.8);
         this.elementTransition = { t: 0, duration: 0.72 };
       }
+    },
+
+    manaDrainFx: function (color) {
+      const v = J.VFX, P = Player.pos; if (!v) return;
+      v.sfx('manadrain', 1); v.flash('#7fb8ff', 0.18, 0.3);
+      for (let i = 0; i < 28; i++) {
+        const a = i / 28 * Math.PI * 2, r = 4 + Math.random() * 2, x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r, y = P.y + 0.5 + Math.random() * 2.2;
+        v.emit({ x: x, y: y, z: z, vx: -Math.cos(a) * r / 0.7, vz: -Math.sin(a) * r / 0.7, vy: (P.y + 1.2 - y) / 0.7, life: 0.7, s0: 0.5, s1: 0.05, c0: 0x6fb8ff, c1: color, tex: 'glow', add: true, a0: 0.9 });
+      }
+      v.ringWave(P.x, P.z, 5, 0.5, 0x6fb8ff, 0.7, { opacity: 0.8 });
+      const mp = document.getElementById('mpFill'); if (mp) { mp.classList.remove('drain'); void mp.offsetWidth; mp.classList.add('drain'); }
     },
 
     // Wujud elemental: armor dan siluet berbeda, bukan hanya aura yang berubah warna.
@@ -1959,7 +2044,7 @@
       root.scale.setScalar(1); Player.model.add(root); this.elementForm=root;
     },
 
-    canAct: function () { return !Stats.dead && !UI.modal && !this.dash && !(Arena.active && Arena.finished); },
+    canAct: function () { return !Stats.dead && !UI.modal && !this.dash && !(Arena.active && (Arena.finished || Arena.countdown > 0)); },
 
     dmg: function (mul) {
       const crit = Math.random() < Stats.crit;
@@ -1970,14 +2055,18 @@
     later: function (delay, fn) { this.timers.push({ t: delay, fn: fn }); },
 
     /* arah bidik: monster terdekat yang diprioritaskan di depan, jika tidak ada pakai arah hadap */
+    useCamAim: function () { const q = J.Quality && J.Quality.settings; return !!q && (q.crosshair || q.camMode === 'first'); },
     aim: function () {
-      const pp = Player.pos, h = Player.heading;
+      const pp = Player.pos; let h = Player.heading;
+      const cam = this.useCamAim();
+      if (cam) { const yw = Game.camState.yaw; h = Math.atan2(-Math.sin(yw), -Math.cos(yw)); }
       const fx = Math.sin(h), fz = Math.cos(h);
       let best = null, bs = Infinity;
       for (const m of Monsters.list) {
         if (m.dead || (Arena.active && !m.arenaEnemy)) continue;
         const dx = m.pos.x - pp.x, dz = m.pos.z - pp.z, d = Math.hypot(dx, dz);
         if (d > 18 || d < 0.001) continue;
+        if (cam && (dx * fx + dz * fz) / d < 0.9) continue;      // mode bidik: hanya target di dekat tanda bidik (≈25°)
         const score = d - ((dx * fx + dz * fz) / d) * 4;
         if (score < bs) { bs = score; best = m; }
       }
@@ -1992,9 +2081,10 @@
     cast: function (slot) {
       if (!this.canAct()) return false;
       const el = ELEMENTS[this.element], sk = el[slot], key = el.id + ':' + slot;
-      if ((this.cd[key] || 0) > 0) return false;
+      if ((this.cd[key] || 0) > 0) return !!(J.Fusion && J.Fusion.recast && J.Fusion.recast(slot, el));
       if (Stats.mp < sk.mana) { UI.toast('Mana tidak cukup', 'warn'); UI.noMana(slot); return false; }
       const aim = this.aim();
+      if (this.useCamAim()) { Player.heading = Math.atan2(aim.dir.x, aim.dir.z); if (Player.model) Player.model.rotation.y = Player.heading; }
       if (sk.type === 'dash' && J.Skills) aim.dir = J.Skills.dashDir(aim);
       if (sk.type === 'chain' && !aim.target) { UI.toast('Tidak ada target di dekat', 'warn'); return false; }
 
@@ -2003,6 +2093,7 @@
       this.cd[key] = sk.cd;
       Player.heading = Math.atan2(aim.dir.x, aim.dir.z);
       Player.attackT = 0.28;
+      if (Arena.active && J.Arena2) J.Arena2.onPlayerCast(slot, el, sk, aim);
       const pp = Player.pos;
 
       if (slot === 'ult') {
@@ -2323,19 +2414,12 @@
         'bnAttack', 'bnSkill1', 'bnSkill2', 'bnUlt', 'dialog', 'inventory', 'invStats', 'invList',
         'toasts', 'banner', 'hurtFlash', 'deathBox', 'elemBar', 'btnMap', 'mapPanel', 'mapDestinations', 'travelLoading', 'travelTitle', 'travelSubtitle'].forEach(function (id) { e[id] = $(id); });
 
-      // pemilih elemen
-      this.ebtns = {};
+      // pemilih elemen: tab ELEMEN (6 dasar) dan tab FUSION (15, yang belum terbuka terkunci)
+      this.ebtns = {}; this.pickTab = 'el';
+      e.elemBar.innerHTML = '<div class="ptabs"><button type="button" class="ptab sel" data-t="el">ELEMEN</button><button type="button" class="ptab" data-t="fu">FUSION</button></div><div class="plist"></div>';
       const self = this;
-      ORDER.forEach(function (id) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'ebtn';
-        b.textContent = ELEMENTS[id].name;
-        b.style.setProperty('--c', ELEMENTS[id].css);
-        b.addEventListener('pointerdown', function (ev) { ev.preventDefault(); if (!self.modal && !Stats.dead) Combat.setElement(id, true); });
-        e.elemBar.appendChild(b);
-        self.ebtns[id] = b;
-      });
+      e.elemBar.querySelectorAll('.ptab').forEach(function (tb) { tb.addEventListener('pointerdown', function (ev) { ev.preventDefault(); self.pickTab = tb.dataset.t; self.renderPicker(); }); });
+      this.renderPicker();
 
       // tombol aksi
       const press = function (btn, fn, hold) {
@@ -2373,7 +2457,7 @@
           case 'KeyE': NPCs.interact(); break;
           case 'KeyI': self.toggleInventory(); break;
           case 'KeyM': self.toggleMap(); break;
-          case 'KeyQ': if (!self.modal && !Stats.dead) Combat.setElement(ORDER[(ORDER.indexOf(Combat.element) + 1) % ORDER.length], true); break;
+          case 'KeyQ': if (!self.modal && !Stats.dead) { const base = ORDER.filter(function (x) { return x.indexOf('fusion_') < 0; }), cur = Combat.element, i = base.indexOf(cur); Combat.setElement(base[(i + 1) % base.length], true); } break;
         }
       });
       window.addEventListener('keyup', function (ev) { if (ev.code === 'KeyJ') Input.attackHeld = false; });
@@ -2406,6 +2490,30 @@
       f.classList.add('on');
     },
 
+    renderPicker: function () {
+      const bar = this.el && this.el.elemBar; if (!bar) return;
+      const list = bar.querySelector('.plist'); if (!list) return;
+      const self = this; list.innerHTML = ''; this.ebtns = {};
+      bar.querySelectorAll('.ptab').forEach(function (t) { t.classList.toggle('sel', t.dataset.t === self.pickTab); });
+      bar.classList.toggle('tab-fu', this.pickTab === 'fu');
+      const mk = function (id, name, css, locked, hint) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'ebtn' + (locked ? ' locked' : '') + (id.indexOf('fusion_') === 0 ? ' fu' : '');
+        b.textContent = (locked ? '🔒 ' : '') + name; b.style.setProperty('--c', css);
+        b.addEventListener('pointerdown', function (ev) { ev.preventDefault(); if (self.modal || Stats.dead) return; if (locked) { self.toast(hint, 'warn'); return; } Combat.setElement(id, true); });
+        list.appendChild(b); if (!locked) self.ebtns[id] = b;
+      };
+      if (this.pickTab === 'fu' && J.Fusion) {
+        const NM = { fireblaze: 'Inti Api', tidalheart: 'Inti Air', terracore: 'Inti Tanah', windcrest: 'Inti Angin', lightning: 'Inti Petir', frostheart: 'Inti Es' };
+        J.Fusion.KEYS.forEach(function (key) {
+          const pairs = J.Fusion.pairOf(key), id = 'fusion_' + pairs.join('_'), d = J.Fusion.DATA[key];
+          mk(id, d.name, '#' + d.color.toString(16).padStart(6, '0'), !ELEMENTS[id], 'Fusion ' + d.name + ' terkunci: gabungkan ' + NM[pairs[0]] + ' + ' + NM[pairs[1]] + ' di menu Inventori.');
+        });
+      } else {
+        ORDER.filter(function (id) { return id.indexOf('fusion_') < 0; }).forEach(function (id) { mk(id, ELEMENTS[id].name, ELEMENTS[id].css, false); });
+      }
+      this.refreshSelected && this.refreshSelected();
+      for (const id in this.ebtns) this.ebtns[id].classList.toggle('sel', id === Combat.element);
+    },
     noMana: function (slot) {
       const map = { s1: 'btnSkill1', s2: 'btnSkill2', ult: 'btnUlt' };
       const b = this.el[map[slot]];
@@ -2643,6 +2751,7 @@
      DAFTAR SISTEM TAMBAHAN (urutan = urutan update)
      ======================================================== */
   try {
+    if (J.Arena2) J.Arena2.bind({ Monsters: Monsters, Stats: Stats, Player: Player, UI: UI, Arena: Arena, Combat: Combat });
     J.Bosses.bind({ Monsters: Monsters, Stats: Stats, Player: Player, UI: UI, Arena: Arena, Combat: Combat });
     J.Fusion.bind({ Monsters: Monsters, Combat: Combat, Stats: Stats, Player: Player, UI: UI, Arena: Arena });
     J.Skills.bind({ Monsters: Monsters, Combat: Combat, Stats: Stats, Player: Player, UI: UI, Arena: Arena, Physics: Physics, Summons: Summons, FX: FX, AudioManager: AudioManager });
@@ -2664,7 +2773,7 @@
         .register(Arena)
         .register({ update: function (dt) { Labels.refresh(dt); } });   // label diproyeksikan paling akhir, setelah kamera
     J.rpg = { Stats: Stats, Combat: Combat, Monsters: Monsters, NPCs: NPCs, Quests: Quests, Inventory: Inventory, UI: UI, ELEMENTS: ELEMENTS,
-      Arena: Arena, Audio: AudioManager, Physics: Physics, Summons: Summons, startArena: function (teamSize, difficulty) { Arena.start(teamSize, difficulty); },
+      MONSTER_TYPES: MONSTER_TYPES, Arena: Arena, Audio: AudioManager, findFreeSpot: findFreeSpot, FX: FX, Labels: Labels, Physics: Physics, Summons: Summons, startArena: function (opp, difficulty) { return Arena.start(opp, difficulty); },
       stopArena: function () { Arena.clear(); }
     };
     J.boot();

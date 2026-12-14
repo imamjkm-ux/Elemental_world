@@ -1,5 +1,5 @@
 /* ==========================================================
-   JKM: ELEMENTAL WORLD - V1.0.0  |  fusionset2.js
+   JKM: ELEMENTAL WORLD - V1.1.0  |  fusionset2.js
    Skill Fusion 9-15: Topan Laut, Kristal, Badai Salju, Magnet,
    Stormspark, Debu, Aurora.
    ========================================================== */

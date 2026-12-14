@@ -1,5 +1,5 @@
 /* ==========================================================
-   JKM: ELEMENTAL WORLD - V1.0.0  |  bosses.js
+   JKM: ELEMENTAL WORLD - V1.1.0  |  bosses.js
    Enam boss: model detail bertekstur, animasi (idle/jalan/serang/
    terkena damage), beberapa skill + ultimate fase 2, AI kejar-serang,
    efek suara, dan HP bar boss di atas layar.
@@ -176,6 +176,11 @@
       add(head, G.cone4, fin, s * 1.4, 0.1, -0.7, 0.14, 1.7, 1.2, 0, 0, -s * 1.35);
     }
     add(head, G.cone4, fin, 0, 1.0, -0.9, 0.18, 2.0, 1.5, -0.5, 0, 0);
+    // gigi taring atas/bawah, kumis sulur, dan kipas insang agar bentuk naga laut jelas dari sudut mana pun
+    const tooth = L(0xfff6e0, null);
+    for (let i = -3; i <= 3; i++) { add(head, G.cone6, tooth, i * 0.26, -0.55, 3.0 - Math.abs(i) * 0.12, 0.09, 0.55, 0.09, Math.PI, 0, 0); add(jaw, G.cone6, tooth, i * 0.26, 0.28, 1.5 + (3 - Math.abs(i)) * 0.18, 0.09, 0.5, 0.09); }
+    for (const s of [-1, 1]) { add(head, G.cyl, fin, s * 0.55, -0.35, 3.1, 0.04, 3.4, 0.04, 1.1, s * 0.3, s * 0.8); add(head, G.cone4, fin, s * 1.3, 0.55, -0.4, 0.1, 2.6, 1.6, 0, 0, -s * 1.1); add(head, G.cone4, fin, s * 1.0, 1.2, -0.2, 0.08, 1.9, 1.0, 0, 0, -s * 0.5); }
+    head.scale.setScalar(1.3);
     g.userData.segs = segs; g.userData.head = head; g.userData.jaw = jaw;
     return { group: g, mats: [scale, belly, fin, horn, eye], parts: { segs: segs, head: head, jaw: jaw, serpent: true } };
   }
@@ -218,12 +223,12 @@
      DEFINISI BOSS
      ===================================================== */
   const DEFS = {
-    home:    { build: buildColossus, radius: 4.2, labelY: 12.4, range: 6.6, chase: 3.0, atkCd: 2.4, theme: 'nature', color: 0x6fd05a, rage: 0xff8a2a, scale: 1.25, title: 'Penguasa Akar Purba' },
-    forest:  { build: buildTitan,    radius: 4.6, labelY: 14.0, range: 7.2, chase: 3.1, atkCd: 2.3, theme: 'nature', color: 0x5fbf4a, rage: 0xffc23a, scale: 1.38, title: 'Raja Hutan Kuno' },
-    reef:    { build: buildSerpent,  radius: 4.0, labelY: 9.6,  range: 8.0, chase: 3.8, atkCd: 2.2, theme: 'water',  color: 0x3ba7ff, rage: 0xff5a8a, scale: 1.12, title: 'Naga Samudra Jurang' },
-    snow:    { build: buildBehemoth, radius: 5.0, labelY: 15.6, range: 7.4, chase: 3.0, atkCd: 2.4, theme: 'ice',    color: 0x8fe0ff, rage: 0xb08aff, scale: 1.5,  title: 'Raksasa Es Abadi' },
-    volcano: { build: buildTyrant,   radius: 5.4, labelY: 17.0, range: 7.6, chase: 3.2, atkCd: 2.2, theme: 'fire',   color: 0xff6a2a, rage: 0xffee66, scale: 1.58, title: 'Tiran Gunung Api' },
-    sky:     { build: buildArchon,   radius: 4.2, labelY: 15.0, range: 7.6, chase: 4.0, atkCd: 2.0, theme: 'storm',  color: 0xffe14a, rage: 0xff4a6a, scale: 1.3,  title: 'Penguasa Badai Langit' }
+    home:    { build: buildColossus, radius: 4.2, labelY: 12.4, range: 7.4, chase: 3.4, atkCd: 2.4, theme: 'nature', color: 0x6fd05a, rage: 0xff8a2a, scale: 1.25, title: 'Penguasa Akar Purba' },
+    forest:  { build: buildTitan,    radius: 4.6, labelY: 14.0, range: 8.1, chase: 3.5, atkCd: 2.3, theme: 'nature', color: 0x5fbf4a, rage: 0xffc23a, scale: 1.38, title: 'Raja Hutan Kuno' },
+    reef:    { build: buildSerpent,  radius: 4.0, labelY: 9.6,  range: 9.0, chase: 4.3, atkCd: 2.2, theme: 'water',  color: 0x3ba7ff, rage: 0xff5a8a, scale: 1.12, title: 'Naga Samudra Jurang' },
+    snow:    { build: buildBehemoth, radius: 5.0, labelY: 15.6, range: 8.3, chase: 3.4, atkCd: 2.4, theme: 'ice',    color: 0x8fe0ff, rage: 0xb08aff, scale: 1.5,  title: 'Raksasa Es Abadi' },
+    volcano: { build: buildTyrant,   radius: 5.4, labelY: 17.0, range: 8.5, chase: 3.6, atkCd: 2.2, theme: 'fire',   color: 0xff6a2a, rage: 0xffee66, scale: 1.58, title: 'Tiran Gunung Api' },
+    sky:     { build: buildArchon,   radius: 4.2, labelY: 15.0, range: 8.5, chase: 4.5, atkCd: 2.0, theme: 'storm',  color: 0xffe14a, rage: 0xff4a6a, scale: 1.3,  title: 'Penguasa Badai Langit' }
   };
 
 
@@ -381,7 +386,10 @@
       if (!ok.length) return false;
       if (ok.length > 1 && bs.last) { const alt = ok.filter(function (s) { return s.id !== bs.last; }); if (alt.length) ok = alt; }
       const fin = ok.find(function (s) { return s.fin; }), ult = ok.find(function (s) { return s.ult; });
-      const sk = fin || ult || ok[Math.floor(Math.random() * ok.length)]; bs.last = sk.id;
+      let pick;
+      if (ph === 1) { const order = set.map(function (s) { return s.id; }), li = order.indexOf(bs.last); pick = ok.slice().sort(function (a, b) { return ((order.indexOf(a.id) - li + 99) % 99) - ((order.indexOf(b.id) - li + 99) % 99); })[0]; }   // fase 1: pola berurutan, bisa dipelajari
+      else pick = ok[Math.floor(Math.random() * ok.length)];
+      const sk = fin || ult || pick; bs.last = sk.id;
       m.cast = { sk: sk, t: 0, fired: false, c: {} };
       m.state = 'cast'; m.windT = sk.wind;
       bs.cd[sk.id] = sk.cd; if (sk.ult) bs.ultCd = sk.cd; if (sk.fin) bs.finCd = sk.cd; bs.pose = sk.pose; bs.poseT = sk.wind + 0.5;
@@ -450,7 +458,7 @@
       const lift = pose === 'rear' || pose === 'roar' ? 1.25 : (pose === 'strike' || pose === 'slam' ? 0.55 : 1.0);
       bs.liftS = (bs.liftS == null ? 1 : bs.liftS) + (lift - (bs.liftS == null ? 1 : bs.liftS)) * J.util.smooth(dt, 8);
       for (let i = 0; i < N; i++) {
-        const t = i / (N - 1), idx = N - 1 - i; // 0 = dekat kepala
+        const t = i / (N - 1), idx = i; // segs[0] = leher paling tebal tepat di belakang kepala; ekor di belakang (dulu urutannya terbalik sehingga kepala jatuh di ujung ekor)
         const u = idx / (N - 1);
         const z = -u * 20 + 1.5, neck = Math.max(0, 1 - u * 4.2);
         const y = 1.4 + neck * neck * 4.6 * bs.liftS + Math.sin(ph * 2 + u * 7) * 0.12;

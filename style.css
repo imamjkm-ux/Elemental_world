@@ -487,3 +487,56 @@ html, body {
 #bossRespawn { position:absolute; z-index:16; top:calc(env(safe-area-inset-top,0px) + 8px); left:50%; transform:translateX(-50%); padding:5px 12px; border-radius:11px; font-size:12px; font-weight:800; color:#ffe3a8; background:rgba(14,18,28,.82); border:1px solid rgba(232,189,99,.55); text-shadow:0 1px 2px #000; font-variant-numeric:tabular-nums; pointer-events:none; opacity:0; visibility:hidden; transition:opacity .3s; white-space:nowrap; max-width:92vw; overflow:hidden; text-overflow:ellipsis; }
 #bossRespawn.show { opacity:1; visibility:visible; }
 @media (max-width:420px) { #bossRespawn { font-size:11px; top:calc(env(safe-area-inset-top,0px) + 100px); } }
+
+/* ===== V1.1 pemilih Element / Fusion ===== */
+#elemBar { flex-direction:column; align-items:flex-start; gap:4px; overflow:visible; }
+#elemBar .ptabs { display:flex; gap:4px; }
+#elemBar .ptab { min-height:30px; padding:4px 12px; border-radius:9px 9px 3px 3px; font-size:10px; letter-spacing:.14em; font-weight:900; color:#9fe0ff; background:rgba(10,22,38,.72); border:1px solid #4fb7ff88; }
+#elemBar .ptab[data-t="fu"] { color:#f0b0ff; border-color:#c07aff88; }
+#elemBar .ptab.sel { color:#06121f; background:linear-gradient(180deg,#9fe6ff,#4fb7ff); box-shadow:0 0 14px #4fb7ffaa; }
+#elemBar .ptab[data-t="fu"].sel { background:linear-gradient(180deg,#f2c2ff,#b06aff); box-shadow:0 0 14px #c07affaa; }
+#elemBar .plist { display:flex; gap:5px; max-width:calc(100vw - 130px); overflow-x:auto; padding:2px 2px 4px; scrollbar-width:none; }
+#elemBar .plist::-webkit-scrollbar { display:none; }
+#elemBar .ebtn.fu { clip-path:polygon(8% 0,100% 0,92% 100%,0 100%); border-radius:4px; padding:7px 13px; background:linear-gradient(135deg,rgba(40,14,60,.82),rgba(13,28,42,.8)); }
+#elemBar .ebtn.locked { opacity:.45; filter:grayscale(.8); border-style:dashed!important; }
+#mpFill.drain { animation:mpDrain .8s ease-out; } @keyframes mpDrain { 0%{filter:brightness(3) saturate(2);box-shadow:0 0 18px #8fd0ff;} 100%{filter:none;} }
+
+#crosshair { position:absolute; left:50%; top:50%; width:0; height:0; z-index:12; pointer-events:none; display:none; --cs:1; }
+#crosshair i { position:absolute; background:#bff6ff; box-shadow:0 0 6px #3fd0ff,0 0 2px #000; border-radius:1px; }
+#crosshair .ch-h { width:calc(18px*var(--cs)); height:2px; left:calc(-9px*var(--cs)); top:-1px; }
+#crosshair .ch-v { width:2px; height:calc(18px*var(--cs)); top:calc(-9px*var(--cs)); left:-1px; }
+#crosshair b { position:absolute; width:calc(5px*var(--cs)); height:calc(5px*var(--cs)); left:calc(-2.5px*var(--cs)); top:calc(-2.5px*var(--cs)); border-radius:50%; background:#08141f; border:1px solid #bff6ff; }
+#btnCam { position:absolute; z-index:14; left:calc(env(safe-area-inset-left,0px) + 66px); top:calc(env(safe-area-inset-top,0px) + 12px); width:46px; height:46px; display:grid; place-items:center; font-size:20px; border-radius:14px; pointer-events:auto; background:linear-gradient(145deg,#29465d,#10283c); border:1px solid #e8bd6380; padding:0; }
+
+/* ===== V1.1 UI: Futuristic Fantasy ===== */
+:root { --neon:#52d6ff; --neon2:#c58aff; --gold:#e8bd63; --panel:rgba(8,18,32,.58); }
+#bossBar { left:calc(env(safe-area-inset-left,0px) + 120px); right:calc(env(safe-area-inset-right,0px) + 150px); max-width:440px; background:linear-gradient(145deg,rgba(8,18,32,.42),rgba(20,10,22,.38)); backdrop-filter:blur(3px); border:1px solid color-mix(in srgb,var(--bc,#ff6a2a) 60%,transparent); box-shadow:0 0 14px color-mix(in srgb,var(--bc) 30%,transparent); padding:4px 10px 5px; border-radius:10px; }
+#bossBar .bb-name { font-size:13px; letter-spacing:.1em; }
+#bossBar .bb-track { height:10px; margin:3px 0 2px; background:rgba(2,8,16,.55); border-color:#ffffff22; }
+#bossBar .bb-fill { transition:width .25s cubic-bezier(.2,.8,.2,1); }
+#bossBar .bb-trail { background:linear-gradient(90deg,#ffffff88,#ffffffcc); transition:none; }
+#bossBar .bb-text { font-size:10px; opacity:.9; }
+@media (max-width:520px) { #bossBar { left:calc(env(safe-area-inset-left,0px) + 12px); right:calc(env(safe-area-inset-right,0px) + 12px); top:calc(env(safe-area-inset-top,0px) + 66px); } }
+.panel, .menu-card, .set-card, #rpgTop, #questPanel { background:linear-gradient(160deg,rgba(10,22,40,.72),rgba(14,12,34,.66))!important; border:1px solid rgba(82,214,255,.35)!important; box-shadow:0 0 0 1px #0008,0 8px 26px #0008,inset 0 0 22px rgba(82,214,255,.06)!important; backdrop-filter:blur(6px); }
+.menu-card { position:relative; }
+.menu-card::before { content:''; position:absolute; left:12px; right:12px; top:0; height:2px; background:linear-gradient(90deg,transparent,var(--neon),var(--neon2),transparent); animation:holoScan 3.2s linear infinite; background-size:200% 100%; }
+@keyframes holoScan { from { background-position:0 0; } to { background-position:200% 0; } }
+.screen-menu:not(.hidden) .menu-card { animation:menuIn .35s cubic-bezier(.2,.9,.3,1); }
+@keyframes menuIn { from { opacity:0; transform:translateY(14px) scale(.97); } to { opacity:1; transform:none; } }
+.mode-choice, .menu-btn, .action-btn { transition:transform .12s, box-shadow .2s, filter .2s; }
+.action-btn { border:1px solid color-mix(in srgb,var(--ec,#52d6ff) 80%,#fff 10%)!important; box-shadow:0 0 12px color-mix(in srgb,var(--ec,#52d6ff) 45%,transparent),inset 0 0 12px rgba(255,255,255,.08)!important; background:linear-gradient(160deg,rgba(14,28,46,.82),rgba(10,14,28,.78))!important; }
+.action-btn::after { content:''; position:absolute; inset:3px; border-radius:inherit; border:1px solid #ffffff1a; pointer-events:none; }
+#hpFill { background:linear-gradient(90deg,#ff4d6d,#ff8a8a)!important; box-shadow:0 0 8px #ff4d6d88; }
+#mpFill { background:linear-gradient(90deg,#2d8cff,#52d6ff)!important; box-shadow:0 0 8px #52d6ff88; }
+#elemBar { bottom:calc(env(safe-area-inset-bottom,0px) + 116px)!important; }
+@media(max-height:430px) and (orientation:landscape){ #elemBar { left:12px; bottom:70px!important; } #elemBar .ebtn { min-height:30px; padding:5px 8px; font-size:10px; } }
+.toast { background:linear-gradient(160deg,rgba(10,22,40,.85),rgba(14,12,34,.8))!important; border:1px solid rgba(82,214,255,.4)!important; }
+.dialog-box, #dialog, #npcDialog { background:linear-gradient(160deg,rgba(10,22,40,.82),rgba(20,12,36,.78))!important; border:1px solid rgba(197,138,255,.5)!important; backdrop-filter:blur(6px); }
+
+/* V1.1 — chip mode ultimate */
+#ultMode{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 250px);z-index:25;padding:7px 11px;font:700 11px/1 system-ui,sans-serif;color:#fff;background:linear-gradient(135deg,rgba(20,30,60,.85),rgba(60,20,90,.85));border:1px solid rgba(160,220,255,.7);border-radius:14px;box-shadow:0 0 10px rgba(120,200,255,.5);pointer-events:auto;touch-action:manipulation}
+
+/* V1.1 dialog NPC: transisi panel + typewriter */
+@keyframes dlgIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+#dialog{animation:dlgIn .22s ease-out}#dlgText{min-height:4.5em;cursor:pointer}
+#dlgChoices button{touch-action:manipulation;min-height:40px}

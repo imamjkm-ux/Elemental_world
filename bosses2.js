@@ -1,5 +1,5 @@
 /* ==========================================================
-   JKM: ELEMENTAL WORLD - V1.0.0  |  bosses2.js
+   JKM: ELEMENTAL WORLD - V1.1.0  |  bosses2.js
    Tambahan boss V1.0: 3 fase (Normal / Enraged / Final Rage),
    skill jarak jauh + spesial + ultimate akhir per boss, menghindar,
    animasi kematian dramatis, respawn 300 detik (timestamp tersimpan),
@@ -30,6 +30,8 @@
   /* ---------------- helper projektil & zona ---------------- */
   function shot(m, tx, tz, o) {
     const v = V(), G = v.G, col = o.color, y0 = m.pos.y + (o.y0 || 5), base = new T.Vector3(m.pos.x, y0, m.pos.z);
+    const ph0 = (m.bs && m.bs.phase) || 1, lead = o.noLead ? 0 : (ph0 === 3 ? 0.9 : ph0 === 2 ? 0.55 : 0);
+    tx += (B.pvx || 0) * (Math.hypot(tx - m.pos.x, tz - m.pos.z) / o.speed) * lead; tz += (B.pvz || 0) * (Math.hypot(tx - m.pos.x, tz - m.pos.z) / o.speed) * lead;
     const dx = tx - base.x, dz = tz - base.z, d = Math.hypot(dx, dz) || 1, vx = dx / d * o.speed, vz = dz / d * o.speed;
     const g = new T.Group(), core = new T.Mesh(G.sphere, new T.MeshBasicMaterial({ color: col })); core.scale.setScalar(o.size || 0.6); g.add(core);
     const sp = new T.Sprite(new T.SpriteMaterial({ map: v.tex('glow'), color: col, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.85 })); sp.scale.setScalar((o.size || 0.6) * 5); g.add(sp);
@@ -47,12 +49,14 @@
     function boom(x, z, direct) {
       if (done) return; done = true;
       themeBurst(o.theme, x, gh(x, z), z, false);
-      if (o.splash) { if (inCircle(x, z, o.splash) && !m.dead) hitPlayer(m, o.mul, o.extra); }
-      else if (direct && !m.dead) hitPlayer(m, o.mul, o.extra);
+      const hp = o.hurt || hitPlayer;
+      if (o.splash) { if (inCircle(x, z, o.splash) && !m.dead) hp(m, o.mul, o.extra); }
+      else if (direct && !m.dead) hp(m, o.mul, o.extra);
       v.shake(0.12, 0.2);
       g.visible = false;
     }
   }
+  H.shot = shot;
   /* zona yang bertahan beberapa detik dan melukai berkala; opsional mengejar pemain */
   function zone(m, x, z, R, dur, every, mul, theme, extra, follow, vis) {
     const v = V(), g = new T.Group(); g.position.set(x, gh(x, z), z);
@@ -260,7 +264,7 @@
     m.lift = 0; m.fSlow = 1; m.vulnF = 1; m.vuln = 0; m.blindT = 0; m.ccLock = 0; m.aggroT = 0; m.wTarget = null; m.pause = 1; m.atkCd = 2;
     m.pos.set(m.home.x, J.Game.heightAt(m.home.x, m.home.z), m.home.z);
     bs.cd = {}; bs.gcd = 2; bs.ultCd = 6; bs.finCd = 0; bs.phase = 1; bs.last = null; bs.pose = null; bs.poseT = 0; bs.deadT = 0;
-    m.speedMul = 1; this.recolorEyes(m, false);
+    m.speedMul = 1; m.def.leash = 95; this.recolorEyes(m, false);
     m.group.visible = true; m.group.rotation.set(0, m.heading, 0); m.group.scale.setScalar((m.def.bossScale || 1) * 0.6);
     for (const mt of m.mats) if (mt.emissive) mt.emissive.setHex(mt.userData.be || 0);
     const a = this.aura(m); a.userData.base = (m.def.labelY / (m.def.bossScale || 1)) * 0.8; a.userData.op = 0.18; a.material.color.setHex(def.color);
@@ -286,6 +290,7 @@
   let uiT = 0;
   B.tick2 = function (dt) {
     if (!C || !C.Monsters) return;
+    { const P = C.Player.pos; if (this._px != null && dt > 0) { this.pvx = (P.x - this._px) / dt * 0.5 + (this.pvx || 0) * 0.5; this.pvz = (P.z - this._pz) / dt * 0.5 + (this.pvz || 0) * 0.5; } this._px = P.x; this._pz = P.z; }
     for (const m of C.Monsters.list) {
       if (!m.def.boss) continue;
       const kind = m.def.kind, rem = this.remaining(kind), bs = this.state(m);
@@ -302,11 +307,27 @@
       } else if (m.riseY) m.riseY = 0;
       if (!m.dead) {
         this.checkPhase(m);
-        if (m.state === 'chase' && !m.cast && !(m.riseT > 0)) this.dodge(m, dt);
+        if (m.state === 'chase' && !m.cast && !(m.riseT > 0)) { this.dodge(m, dt); this.behave(m, dt); }
       }
     }
     uiT -= dt; if (uiT <= 0) { uiT = 0.2; this.uiTick(); }
     this.phaseUi();
+  };
+  /* perilaku per fase: F2 = mengitari (strafe) + skill lebih cepat; F3 = menerjang bila pemain menjauh, tidak pernah mundur */
+  B.behave = function (m, dt) {
+    const bs = this.state(m), P = C.Player.pos, dx = P.x - m.pos.x, dz = P.z - m.pos.z, d = Math.hypot(dx, dz) || 1, ph = bs.phase || 1;
+    if (ph >= 2 && m.state === 'chase' && !m.cast) {
+      bs.strT = (bs.strT || 0) - dt; if (bs.strT <= 0) { bs.strT = rand(2.5, 4.5); bs.strDir = Math.random() < 0.5 ? -1 : 1; }
+      if (d < 16 && d > 5) { m.kb.x += (-dz / d) * bs.strDir * 5 * dt * 10 * 0.15; m.kb.z += (dx / d) * bs.strDir * 5 * dt * 10 * 0.15; }
+    }
+    if (ph === 3 && m.state === 'chase' && !m.cast) {
+      bs.lungeCd = (bs.lungeCd == null ? 3 : bs.lungeCd) - dt;
+      if (bs.lungeCd <= 0 && d > 15 && d < 45) {
+        bs.lungeCd = 7; m.kb.x += dx / d * 34; m.kb.z += dz / d * 34; bs.pose = 'strike'; bs.poseT = 0.5;
+        V().ringWave(m.pos.x, m.pos.z, 0.5, 8, DEFS[m.def.kind].rage, 0.5, { opacity: 0.8 }); V().sfx('whoosh', 1); V().shake(0.3, 0.4);
+      }
+      m.def.leash = 140;
+    }
   };
   /* menghindar: geser samping bila proyektil pemain mengarah ke boss */
   B.dodge = function (m, dt) {

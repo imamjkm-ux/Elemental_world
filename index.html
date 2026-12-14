@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0e1c26">
-<title>JKM: Elemental World V1.0.0</title>
+<title>JKM: Elemental World V1.1.0</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -50,6 +50,8 @@
   <button id="btnBag" type="button" class="small-ui">TAS</button>
   <button id="btnMap" type="button" class="small-ui">PETA</button>
   <button id="btnMode" type="button" class="small-ui">MODE</button>
+  <div id="crosshair" aria-hidden="true"><i class="ch-h"></i><i class="ch-v"></i><b></b></div>
+  <button id="btnCam" type="button" class="small-ui" aria-label="Ganti kamera">👁</button>
   <button id="btnSettingsHud" type="button" class="small-ui" aria-label="Pengaturan">⚙</button>
   <button id="btnInteract" type="button" class="interact-btn">BICARA</button>
   <div id="bossRespawn" aria-live="polite"></div>
@@ -99,7 +101,7 @@
     <button id="menuPlay" class="primary-menu" type="button">MULAI PETUALANGAN</button>
     <button id="menuModes" type="button" class="secondary-menu">PILIH MODE</button>
     <button id="menuSettings" type="button" class="secondary-menu">⚙ PENGATURAN</button>
-    <div class="menu-foot">V1.0.0 · ULTIMATE FUSION</div>
+    <div class="menu-foot">V1.1.0 · ULTIMATE FUSION</div>
   </div>
 </div>
 <div id="modeMenu" class="screen-menu hidden">
@@ -110,9 +112,9 @@
 </div>
 <div id="arenaMenu" class="screen-menu hidden">
   <div class="menu-card"><button class="back-menu" id="arenaBack" type="button">← KEMBALI</button><div class="eyebrow">PERTARUNGAN BOT · OFFLINE</div><h2>ARENA BATTLE</h2>
-    <label class="menu-label" for="arenaTeam">FORMAT PERTANDINGAN</label><select id="arenaTeam" class="menu-select"><option value="1">1 vs 1</option><option value="2">2 vs 2</option><option value="3">3 vs 3</option></select>
-    <label class="menu-label" for="arenaDifficulty">TINGKAT KESULITAN</label><select id="arenaDifficulty" class="menu-select"><option value="easy">Mudah</option><option value="normal" selected>Biasa</option><option value="hard">Sedang</option><option value="extreme">Sangat Sulit</option></select>
-    <p class="arena-note">Lawan memiliki elemen dan level. Pertandingan memakai karakter monster AI yang sudah ada sebagai prototipe petarung arena.</p>
+    <label class="menu-label" for="arenaOpp">PILIH LAWAN</label><select id="arenaOpp" class="menu-select"><option value="beginner">Elemental Beginner — pemula, 3 elemen dasar</option><option value="fighter" selected>Elemental Fighter — jarak dekat, dash, 4 elemen</option><option value="expert">Elemental Expert — 6 elemen + 4 Fusion, combo, menghindar</option><option value="champion">Elemental Champion — 6 elemen + 15 Fusion, ahli</option></select>
+    <label class="menu-label" for="arenaDifficulty">TINGKAT KESULITAN</label><select id="arenaDifficulty" class="menu-select"><option value="easy">Mudah</option><option value="normal" selected>Normal</option><option value="hard">Sulit</option><option value="extreme">Sangat Sulit</option></select>
+    <p class="arena-note">Arena adalah pulau terpisah. Lawan punya mana, cooldown, dan waktu reaksi sendiri; semua serangan ada tanda peringatannya. Posisi, HP, dan progres dunia kamu aman dan dipulihkan saat keluar.</p>
     <button id="arenaStart" class="primary-menu" type="button">MULAI ARENA</button>
   </div>
 </div>
@@ -163,8 +165,16 @@
       <button id="rotateBtn" class="mode-choice" type="button"><b>↻ ROTASI LAYAR</b><small>Kunci ke lanskap jika browser mendukung.</small></button>
       <label class="menu-label" for="qualitySelect">KUALITAS GRAFIS</label><select id="qualitySelect" class="menu-select"><option value="low">Rendah (hemat baterai, tanpa bayangan)</option><option value="medium" selected>Sedang (bayangan pemain & monster)</option><option value="high">Tinggi (bayangan + pohon)</option></select>
       <label class="menu-label" for="cameraSelect">SENSITIVITAS KAMERA</label><select id="cameraSelect" class="menu-select"><option value="0.0035">Rendah</option><option value="0.0055" selected>Normal</option><option value="0.008">Tinggi</option></select>
-      <label class="menu-label" for="musicVolume">VOLUME MUSIK</label><div class="volume-row"><input id="musicVolume" type="range" min="0" max="1" step="0.05" value="0.2"><small id="musicVolumeText">20%</small></div>
-      <label class="menu-label" for="sfxVolume">VOLUME EFEK SUARA</label><div class="volume-row"><input id="sfxVolume" type="range" min="0" max="1" step="0.05" value="0.65"><small id="sfxVolumeText">65%</small></div>
+      <label class="menu-label" for="camModeSel">MODE KAMERA</label><select id="camModeSel" class="menu-select"><option value="third">Third Person</option><option value="first">First Person (POV)</option></select>
+      <label class="menu-label" for="camDist">JARAK KAMERA (Third Person)</label><div class="volume-row"><input id="camDist" type="range" min="4" max="14" step="0.5" value="8.5"><small id="camDistText">8.5</small></div>
+      <label class="menu-label"><input id="camVert" type="checkbox" checked> Gerak kamera vertikal (lihat atas/bawah)</label>
+      <label class="menu-label"><input id="camInvert" type="checkbox"> Balik arah vertikal</label>
+      <label class="menu-label"><input id="crossOn" type="checkbox"> Crosshair / Aim Indicator (+)</label>
+      <label class="menu-label" for="crossSize">UKURAN CROSSHAIR</label><div class="volume-row"><input id="crossSize" type="range" min="0.6" max="2" step="0.1" value="1"><small id="crossSizeText">1.0×</small></div>
+      <label class="menu-label" for="crossAlpha">TRANSPARANSI CROSSHAIR</label><div class="volume-row"><input id="crossAlpha" type="range" min="0.2" max="1" step="0.05" value="0.85"><small id="crossAlphaText">85%</small></div>
+      <label class="menu-label" for="masterVolume">VOLUME UTAMA (MASTER)</label><div class="volume-row"><input id="masterVolume" type="range" min="0" max="1" step="0.05" value="0.9"><small id="masterVolumeText">90%</small></div>
+      <label class="menu-label" for="musicVolume">VOLUME MUSIK</label><div class="volume-row"><input id="musicVolume" type="range" min="0" max="1" step="0.05" value="0.35"><small id="musicVolumeText">35%</small></div>
+      <label class="menu-label" for="sfxVolume">VOLUME EFEK SUARA</label><div class="volume-row"><input id="sfxVolume" type="range" min="0" max="1" step="0.05" value="0.8"><small id="sfxVolumeText">80%</small></div>
     </section>
     <p id="settingsStatus" class="arena-note">Beberapa fitur fullscreen dan rotasi bergantung pada dukungan browser serta mode instalasi.</p>
   </div>
@@ -186,8 +196,11 @@
 <script src="fusion.js"></script>
 <script src="fusionset.js"></script>
 <script src="fusionset2.js"></script>
+<script src="fusion3.js"></script>
 <script src="bosses.js"></script>
 <script src="bosses2.js"></script>
+<script src="arena2.js"></script>
+<script src="minions.js"></script>
 <script src="rpg.js"></script>
 <script>
 (function () {
@@ -198,6 +211,8 @@
   function hideMenus(){[main,modes,pause,arena,settings].forEach(x=>x.classList.add('hidden'));}
   function stopCurrentMode(nextMode){if(currentMode==='arena'&&nextMode!=='arena'&&window.JKM&&JKM.rpg&&JKM.rpg.stopArena) JKM.rpg.stopArena();}
   function showGame(mode){const next=mode||'open';stopCurrentMode(next);currentMode=next;hideMenus();hud.classList.add('active');playing=true;if(window.JKM&&JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.startMusic();}
+  window.JKM_showGame=function(m){showGame(m);};
+  window.JKM_openArena=function(){hud.classList.remove('active');hideMenus();arena.classList.remove('hidden');};
   function showMain(){stopCurrentMode('title');if(window.JKM&&JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.stopMusic();hideMenus();main.classList.remove('hidden');hud.classList.remove('active');playing=false;}
   const profileInput=$('profileNameInput');
   const toastEl=$('settingsToast'); let toastT=0;
@@ -225,9 +240,9 @@
   $('modeArena').addEventListener('click',()=>{hideMenus();arena.classList.remove('hidden')});
   $('arenaBack').addEventListener('click',()=>{hideMenus();if(playing){modes.classList.remove('hidden');}else modes.classList.remove('hidden');});
   $('arenaStart').addEventListener('click',()=>{
-    const count=Number($('arenaTeam').value), diff=$('arenaDifficulty').value;
-    if(window.JKM && JKM.rpg && JKM.rpg.startArena) JKM.rpg.startArena(count,diff);
+    const opp=$('arenaOpp').value, diff=$('arenaDifficulty').value;
     showGame('arena');
+    if(window.JKM && JKM.rpg && JKM.rpg.startArena) JKM.rpg.startArena(opp,diff);
   });
   $('menuSettings').addEventListener('click',()=>{hideMenus();settings.classList.remove('hidden')});
   $('btnSettingsHud').addEventListener('click',()=>{if(!playing)return;hud.classList.remove('active');hideMenus();settings.classList.remove('hidden');});
@@ -259,6 +274,25 @@
   $('musicVolume').addEventListener('change',()=>{if(Q())JKM.Quality.saveSettings();});
   $('sfxVolume').addEventListener('input',e=>{const v=Number(e.target.value);if(window.JKM&&JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.setSfxVolume(v);if(Q())JKM.Quality.settings.sfx=v;$('sfxVolumeText').textContent=Math.round(v*100)+'%';});
   $('sfxVolume').addEventListener('change',()=>{if(Q())JKM.Quality.saveSettings();});
+  /* V1.1: kamera, crosshair, master volume */
+  const QS=()=>Q()&&JKM.Quality.settings, sv2=()=>{if(Q())JKM.Quality.saveSettings();};
+  function applyCross(){const s=QS(); if(!s)return; const c=$('crosshair'); c.style.display=s.crosshair?'block':'none'; c.style.setProperty('--cs',s.crossSize); c.style.opacity=s.crossAlpha;}
+  function syncCam(){const s=QS(); if(!s)return; $('camModeSel').value=s.camMode; $('camDist').value=s.camDist; $('camDistText').textContent=Number(s.camDist).toFixed(1); $('camVert').checked=s.camVert!==false; $('camInvert').checked=!!s.camInvert; $('crossOn').checked=!!s.crosshair; $('crossSize').value=s.crossSize; $('crossSizeText').textContent=Number(s.crossSize).toFixed(1)+'×'; $('crossAlpha').value=s.crossAlpha; $('crossAlphaText').textContent=Math.round(s.crossAlpha*100)+'%'; $('masterVolume').value=s.master; $('masterVolumeText').textContent=Math.round(s.master*100)+'%'; $('musicVolume').value=s.music; $('sfxVolume').value=s.sfx; applyCross(); if(JKM.rpg&&JKM.rpg.Audio){JKM.rpg.Audio.setMasterVolume(s.master);} }
+  if(Q()) syncCam();
+  window.JKM_syncSettings=syncCam;
+  $('camModeSel').addEventListener('change',e=>{const s=QS();if(s){s.camMode=e.target.value;sv2();}});
+  $('btnCam').addEventListener('click',()=>{const s=QS();if(!s||!playing)return;s.camMode=s.camMode==='first'?'third':'first';$('camModeSel').value=s.camMode;sv2();});
+  $('camDist').addEventListener('input',e=>{const s=QS();if(s){s.camDist=Number(e.target.value);$('camDistText').textContent=s.camDist.toFixed(1);}});
+  $('camDist').addEventListener('change',sv2);
+  $('camVert').addEventListener('change',e=>{const s=QS();if(s){s.camVert=e.target.checked;sv2();}});
+  $('camInvert').addEventListener('change',e=>{const s=QS();if(s){s.camInvert=e.target.checked;sv2();}});
+  $('crossOn').addEventListener('change',e=>{const s=QS();if(s){s.crosshair=e.target.checked;applyCross();sv2();}});
+  $('crossSize').addEventListener('input',e=>{const s=QS();if(s){s.crossSize=Number(e.target.value);$('crossSizeText').textContent=s.crossSize.toFixed(1)+'×';applyCross();}});
+  $('crossSize').addEventListener('change',sv2);
+  $('crossAlpha').addEventListener('input',e=>{const s=QS();if(s){s.crossAlpha=Number(e.target.value);$('crossAlphaText').textContent=Math.round(s.crossAlpha*100)+'%';applyCross();}});
+  $('crossAlpha').addEventListener('change',sv2);
+  $('masterVolume').addEventListener('input',e=>{const s=QS();if(s){s.master=Number(e.target.value);$('masterVolumeText').textContent=Math.round(s.master*100)+'%';if(JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.setMasterVolume(s.master);}});
+  $('masterVolume').addEventListener('change',sv2);
 
   /* ---- Salin Data / Pulihkan Data ---- */
   const status=(t,ok)=>notify(t,ok);

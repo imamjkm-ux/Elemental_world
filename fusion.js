@@ -1,5 +1,5 @@
 /* ==========================================================
-   JKM: ELEMENTAL WORLD - V1.0.0  |  fusion.js
+   JKM: ELEMENTAL WORLD - V1.1.0  |  fusion.js
    Inti sistem 15 Fusion Elemental: data skill, mesin proyektil,
    status (shock, slow bertingkat, vuln, blind, wet, lift, sink),
    fisika ringan (tarik/dorong/angkat), suara Web Audio per Fusion,
@@ -45,7 +45,8 @@
   };
 
   const F = {
-    KEYS: KEYS, DATA: DATA, K: {}, IMP: {}, BV: {}, projs: [], decals: 0, tracked: new Set(), lockT: 0, locked: false,
+    KEYS: KEYS, DATA: DATA,
+    pairOf: function (key) { const r = []; Object.keys(PAIR).forEach(function (p) { if (PAIR[p] === key) { const e = p.split('+'), inv = {}; for (const c in CORE_EL) inv[CORE_EL[c]] = c; r.push(inv[e[0]], inv[e[1]]); } }); return r.sort(); }, K: {}, IMP: {}, BV: {}, projs: [], decals: 0, tracked: new Set(), lockT: 0, locked: false,
     bind: function (ctx) { C = ctx; },
     ctx: function () { return C; },
     keyOf: function (id) { const m = /^fusion_([a-z]+)_([a-z]+)$/.exec(String(id)); if (!m || !CORE_EL[m[1]] || !CORE_EL[m[2]]) return null; return PAIR[[CORE_EL[m[1]], CORE_EL[m[2]]].sort().join('+')] || null; },
@@ -62,15 +63,15 @@
         magma:      [{ type: 'fx', burn: { t: 3, dps: 0.2 } }, { type: 'fx', burn: { t: 3, dps: 0.2 } }, { type: 'aoe', radius: 12, delay: 0.8, at: 'self' }],
         bara:       [{ type: 'fx', burn: { t: 3, dps: 0.2 } }, { type: 'fx' }, { type: 'aoe', radius: 9, delay: 0.8, at: 'target' }],
         kabutbeku:  [{ type: 'fx' }, { type: 'dash', dist: 11 }, { type: 'aoe', radius: 13, delay: 0.5, at: 'self' }],
-        badai:      [{ type: 'fx' }, { type: 'dash', dist: 11 }, { type: 'aoe', radius: 14, delay: 0.6, at: 'target' }],
+        badai:      [{ type: 'fx', pierce: true }, { type: 'fx', at: 'target' }, { type: 'aoe', radius: 14, delay: 0.6, at: 'target' }],
         lumpur:     [{ type: 'fx' }, { type: 'fx', at: 'target' }, { type: 'aoe', radius: 11, delay: 0.8, at: 'self' }],
         topan:      [{ type: 'fx', pierce: true }, { type: 'fx', at: 'target' }, { type: 'aoe', radius: 11, delay: 0.8, at: 'target' }],
         kristal:    [{ type: 'fx' }, { type: 'fx', at: 'self' }, { type: 'aoe', radius: 7.5, delay: 1.0, at: 'target' }],
         saljubadai: [{ type: 'fx' }, { type: 'dash', dist: 9 }, { type: 'aoe', radius: 13, delay: 0.6, at: 'self' }],
         magnet:     [{ type: 'fx' }, { type: 'fx', at: 'self' }, { type: 'aoe', radius: 13, delay: 0.8, at: 'target' }],
-        stormspark: [{ type: 'fx' }, { type: 'fx', at: 'self' }, { type: 'aoe', radius: 14, delay: 0.6, at: 'target' }],
+        stormspark: [{ type: 'dash', dist: 12 }, { type: 'fx', at: 'self' }, { type: 'aoe', radius: 14, delay: 0.6, at: 'target' }],
         debu:       [{ type: 'fx' }, { type: 'fx', at: 'self' }, { type: 'aoe', radius: 16, delay: 0.5, at: 'self' }],
-        aurora:     [{ type: 'fx' }, { type: 'dash', dist: 11 }, { type: 'aoe', radius: 13, delay: 0.7, at: 'target' }]
+        aurora:     [{ type: 'fx', pierce: true }, { type: 'dash', dist: 11 }, { type: 'aoe', radius: 13, delay: 0.7, at: 'target' }]
       }[key];
       return {
         id: id, name: d.name, color: col, css: css, key: key,
@@ -111,7 +112,7 @@
     /* ---------- status musuh ---------- */
     track: function (m) { this.tracked.add(m); },
     slow: function (m, t, f) {
-      if (this.isBoss(m)) { f = Math.max(f, 0.62); t = Math.min(t, 3); }
+      if (this.isBoss(m)) { const ph = (m.bs && m.bs.phase) || 1; f = Math.max(f, ph === 3 ? 0.82 : 0.7); t = Math.min(t, ph === 3 ? 1.6 : 2.5); }
       m.fSlowT = Math.max(m.fSlowT || 0, t); m.fSlow = Math.min(m.fSlow || 1, f); this.track(m);
     },
     shock: function (m, t, k) { m.fshock = { t: Math.max(t, (m.fshock && m.fshock.t) || 0), tick: 0.1, k: k || 0.2 }; this.track(m); },

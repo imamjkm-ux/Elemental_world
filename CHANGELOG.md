@@ -1,35 +1,50 @@
-# JKM: Elemental World — V1.0.0 (Ultimate Fusion Expansion & Final Boss Overhaul)
+# JKM: Elemental World — V1.1.0 (Camera, UI, World, Arena & Fusion Combat)
 
-Dibangun di atas V0.9.0 tanpa membangun ulang dan tanpa menghapus fitur lama (pulau, NPC, monster, arena, inventori, save, pengaturan, teleport).
+Dibangun di atas V1.0.0 tanpa membangun ulang dan tanpa menghapus fitur yang berfungsi.
 
-## Fusion (15 kekuatan) — `fusion.js`, `fusionset.js`, `fusionset2.js`
-- 15 Fusion: Plasma, Uap, Uap Beku, Magma, Bara, Kabut Beku, Badai, Lumpur, Topan Laut, Kristal, Badai Salju, Magnet, Stormspark, Debu, Aurora.
-- Tiap Fusion punya 4 skill bernama sendiri (serangan dasar, Skill 1, Skill 2, Ultimate) = 60 skill, dengan visual, suara Web Audio, efek status dan fisika ringan sendiri (knockback, tarikan, angkat, tenggelam, pantulan proyektil, dinding, dsb).
-- Status baru: slow, shock, vuln (rentan), blind (buta), lift (terangkat), sink (tenggelam), freeze/cangkang es, stun (dibatasi pada boss).
-- Armor khusus per Fusion (`armor.js`): armor lama hilang, energi muncul, armor baru terbentuk + aura + suara; dibersihkan saat ganti elemen.
-- Batas efek: throttle suara (maks 5/150 ms), batas decal, semua efek/proyektil/zona dibersihkan (`Fusion.clear`).
+## Kamera
+- Third person halus: putar vertikal bebas (pitch −0.95…1.35), kamera tidak menembus **tanah** (ray terrain, jarak memendek otomatis).
+- **First Person**: tombol 👁 (atau Pengaturan), kamera di mata (tinggi 1,62), model pemain disembunyikan sehingga armor tidak menghalangi; efek skill tetap terlihat.
+- Pengaturan: Mode kamera, Jarak, Sensitivitas, gerak vertikal, invert.
 
-## Boss — `bosses.js`, `bosses2.js`
-- Model lebih besar dan berbeda proporsi (Titan tinggi-ramping, Behemoth bungkuk-lengan besar, Tyrant kepala besar), mata menyala, aura.
-- **3 fase**: Fase 1 Normal; **Fase 2 Enraged (HP ≤ 50%)**: lebih cepat (×1.25), damage +15%, jeda skill lebih pendek, skill baru, aura/mata berubah warna, boss sedikit membesar; **Fase 3 Final Rage (HP ≤ 20%)**: kecepatan ×1.5, damage +35%, skill pamungkas fase akhir, aura lebih besar. Transisi memunculkan raungan, gelombang, kilatan layar, banner dan toast.
-- Skill baru per boss (jarak jauh Fase 1, spesial Fase 2, pamungkas Fase 3):
-  - Verdant Colossus: Lempar Batu Akar / Akar Pengejar / Raungan Kiamat Rimba
-  - Ancient Root Titan: Hujan Duri / Tanaman Penjaga / Hutan Murka
-  - Abyssal Tide Serpent: Peluru Air / Gelombang Besar / Tsunami Abyss
-  - Frostbound Behemoth: Hujan Es / Badai Salju / Zero Kelvin
-  - Inferno Tyrant: Bola Lava / Retakan Lava / Letusan Gunung
-  - Tempest Archon: Bola Petir / Tornado Archon / Badai Petir Besar
-- Boss menghindar ke samping bila proyektil pemain mendekat (cooldown 4 dtk, 2,5 dtk di Fase 2+), tidak mengulang skill yang sama berturut-turut bila ada pilihan lain, serangan boss bisa meleset bila boss terkena status blind.
-- **Animasi mati dramatis** (≈3,4 dtk): guncangan, kilatan, percikan, jatuh/tenggelam, ledakan akhir sesuai tema.
-- **Respawn 300 detik**: boss hilang → hitung mundur → bangkit dengan HP penuh, fase 1, animasi bangkit unik per tema (akar/daun, kolom air, es, lava, petir), kebal selama animasi. Satu objek boss per pulau (tidak mungkin dobel), satu timer berbasis timestamp.
-- Timestamp kekalahan disimpan di save (`bossDefeats`, ikut ekspor/impor) sehingga timer tetap akurat setelah pindah pulau, tutup game, atau muat ulang. Validasi: timestamp di masa depan (jam mundur) → timer mulai ulang dari sekarang; nilai rusak/NaN dibuang; data impor disanitasi.
-- Mode debug (`index.html?debug=1`) menyediakan `JKM.Bosses.debugSkip(detik)` untuk mempercepat timer. Tanpa `?debug=1` nilai tetap 300 dtk dan fungsi itu ditolak.
+## Crosshair / bidik
+- Titik tengah layar (toggle, ukuran, opasitas). Saat aktif (atau First Person) serangan dasar dan skill terarah memakai arah kamera + target dalam kerucut bidik.
 
-## UI
-- Bar HP boss: nama, gelar, HP sekarang/maks, penanda 50% dan 20%, label **FASE n · NAMA FASE**, warna/efek berbeda tiap fase, animasi saat ganti fase.
-- Teks "X akan bangkit kembali dalam MM:SS" untuk boss pulau yang sedang dikunjungi (juga "sedang bangkit…").
+## Audio
+- Volume Master / Musik / SFX, kompresor (anti-clipping), gain keseluruhan lebih keras, batas suara ganda.
 
-## Perubahan inti kecil
-- `rpg.js`: hook mati/bangkit boss, offset naik (`riseY`), kebal saat bangkit, multiplier damage/vuln, blind, kecepatan Fusion; payload save v3 + `bossDefeats`.
-- `game.js`: boost kecepatan/lompat untuk Slipstream.
-- `skills.js`: hook ke `J.Fusion`; `armor.js`: armor Fusion.
+## UI "Futuristic Fantasy"
+- Skin baru menu, panel, tombol aksi, toast, dialog; warna bertema elemen.
+- Boss bar semi-transparan, animasi HP, nama + fase.
+- Pemilih **Tab ELEMEN (6 dasar) / Tab FUSION (15)**; Fusion terkunci tetap terkunci dengan pesan syarat Inti.
+
+## Boss (rebalance) & Minion
+- HP 5400–22500, damage, defense, resist CC (stun dibatasi tiap fase), AI membaca gerak pemain (lead bidikan, strafe, lunge fase 3), skill fase 1 berurutan (bisa dipelajari).
+- **Perbaikan kepala Abyssal Tide Serpent** (indeks segmen terbalik): kepala kini di depan, model lebih besar dengan gigi, kumis, sirip.
+- **Minion**: 18 jenis (3 per pulau) × 3 tingkat (Normal/Elite/Guardian), model/tekstur/skill sendiri, AI kejar & kembali, maksimal 36 aktif, disembunyikan bila jauh.
+
+## Mana Fusion
+- Elemen dasar → Fusion butuh mana ≥ 35% (min 20); mana jatuh ke 1 dengan animasi mana tersedot, aura, suara. Mana tidak cukup → ditolak + pesan. Mana tak pernah negatif.
+
+## Arena (pulau baru)
+- Pulau arena terpisah (tribun, pilar, kristal elemen, lantai simbol sihir, langit bintang + aurora). Masuk lewat menu Mode atau NPC **Lyra Sang Juara**.
+- Pilih lawan: Elemental **Beginner / Fighter / Expert / Champion**; kesulitan **Mudah / Normal / Sulit / Sangat Sulit**.
+- Countdown, bar HP/MP kedua pihak, layar menang/kalah, tombol Ulangi/Keluar. Posisi, HP, MP, elemen, langit dipulihkan; progres/inventori/EXP tidak berubah.
+- AI: mana & cooldown sendiri, waktu reaksi, telegraph semua serangan, pindah elemen (counter) dan Fusion (menyedot mana), dash menghindar proyektil, menjauhi zona ultimate pemain, mundur saat HP rendah, menghukum setelah ultimate pemain, combo (Expert/Champion), perisai.
+
+## NPC
+- 6 NPC (tambah **Orin si Pemandu** dan **Lyra**), model/aksesori berbeda, animasi idle/jalan/bicara, menghadap pemain, dialog **typewriter** + tombol Lanjut/Lewati, info pulau/monster/boss/Fusion/tips.
+
+## Fusion
+- **Plasma** Supernova Rail diperkaya (cincin, petir mini, ledakan, shockwave).
+- **Kabut Beku** Rime Domain: slow nyata (animasi ikut melambat), kristal es, memudar, boss tahan.
+- **Aurora**: Solar Flare Lance (jejak cahaya mengurangi cooldown + kecepatan, dibatasi), Aurora Borealis (refleksi cahaya, batas target).
+- **Stormspark**: Volt Dash (+recast blink), ultimate dua varian (Area Control / Burst & Chaos).
+- **Badai**: Squall Lance (stun bila Basah/Tersetrum), Cloudburst Leap (+recast backstep), ultimate dua varian.
+- **Magma**: Pyroclastic Cataclysm dua varian (Lava Flood / Core Eruption).
+- Tombol chip **MODE ULT** memilih varian. Slow kini juga memperlambat serangan/animasi monster.
+
+## Catatan batasan (jujur)
+- Slot skill hanya basic/S1/S2/Ult, sehingga Badai S2 dan S3 digabung (Downpour + Cloudburst Leap).
+- Kamera tidak bertabrakan dengan pohon/batu (hanya tanah). Tidak ada model tangan First Person.
+- Kit AI Arena untuk Fusion memakai template per-elemen berwarna Fusion, bukan salinan skill pemain.
