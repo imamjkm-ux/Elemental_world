@@ -1,5 +1,5 @@
 /* ==========================================================
-   JKM: ELEMENTAL WORLD - V1.1.0  |  arena2.js
+   JKM: ELEMENTAL WORLD - V1.2.0  |  arena2.js
    Pulau Arena (terpisah dari dunia utama) + lawan AI ahli.
    - Arena fantasi: lantai simbol sihir, tribun, pilar, kristal, langit khusus
    - 4 tipe lawan: Elemental Beginner / Fighter / Expert / Champion

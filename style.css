@@ -540,3 +540,28 @@ html, body {
 @keyframes dlgIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 #dialog{animation:dlgIn .22s ease-out}#dlgText{min-height:4.5em;cursor:pointer}
 #dlgChoices button{touch-action:manipulation;min-height:40px}
+
+
+/* ===== V1.2 — bilah Elemen/Fusion: satu aturan final (tidak terpotong, bisa ditekan) ===== */
+#elemBar{max-height:none!important;min-height:0!important;position:fixed!important;z-index:14!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;
+  bottom:calc(env(safe-area-inset-bottom,0px) + 10px)!important;top:auto!important;height:auto!important;
+  width:max-content!important;max-width:calc(100vw - 430px)!important;min-width:210px;
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:3px!important;overflow:visible!important;padding:5px 6px 6px!important;pointer-events:auto}
+#elemBar .ptabs{display:flex;gap:4px;flex:0 0 auto}
+#elemBar .ptab{min-height:30px;touch-action:manipulation}
+#elemBar .plist{display:flex!important;flex:0 0 auto;gap:5px;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:2px 2px 4px;min-height:42px;-webkit-overflow-scrolling:touch;touch-action:pan-x}
+#elemBar .ebtn{flex:0 0 auto;min-height:38px;min-width:44px;touch-action:manipulation;pointer-events:auto}
+@media (orientation:portrait),(max-width:700px){
+  #elemBar{left:calc(env(safe-area-inset-left,0px) + 8px)!important;transform:none!important;width:calc(100vw - 104px)!important;max-width:calc(100vw - 104px)!important;
+    bottom:calc(env(safe-area-inset-bottom,0px) + 128px)!important}
+}
+@media (max-height:430px) and (orientation:landscape){
+  #elemBar{left:calc(env(safe-area-inset-left,0px) + 232px)!important;transform:none!important;width:max-content!important;min-width:200px!important;max-width:calc(100vw - 556px)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 6px)!important}
+  #ultMode{left:calc(env(safe-area-inset-left,0px) + 232px)!important;transform:none!important;bottom:calc(env(safe-area-inset-bottom,0px) + 100px)!important}
+  #elemBar .ebtn{min-height:34px;min-width:36px;padding:5px 5px;font-size:10px}#elemBar .plist{gap:3px!important}
+}
+
+/* V1.2: tombol Fusion terpilih tetap terbaca + chip MODE ULT di atas bilah elemen */
+#elemBar .ebtn.sel{color:#fff!important;background:linear-gradient(135deg,var(--c),rgba(20,24,40,.9))!important;text-shadow:0 1px 3px #000!important;box-shadow:0 0 0 2px #fff9,0 0 14px var(--c)!important}
+#ultMode{right:auto!important;left:50%!important;transform:translateX(-50%)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 106px)!important;z-index:15!important}
+@media (orientation:portrait),(max-width:700px){#ultMode{left:calc(env(safe-area-inset-left,0px) + 8px)!important;transform:none!important;bottom:calc(env(safe-area-inset-bottom,0px) + 226px)!important}}

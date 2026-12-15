@@ -1,5 +1,5 @@
 /* ==========================================================
-   JKM: ELEMENTAL WORLD - V1.1.0  |  bosses.js
+   JKM: ELEMENTAL WORLD - V1.2.0  |  bosses.js
    Enam boss: model detail bertekstur, animasi (idle/jalan/serang/
    terkena damage), beberapa skill + ultimate fase 2, AI kejar-serang,
    efek suara, dan HP bar boss di atas layar.

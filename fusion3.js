@@ -1,5 +1,5 @@
 /* ==========================================================
-   JKM: ELEMENTAL WORLD - V1.1.0  |  fusion3.js
+   JKM: ELEMENTAL WORLD - V1.2.0  |  fusion3.js
    Rework Fusion V1.1: Plasma (Supernova Rail), Kabut Beku (Rime Domain),
    Aurora (Solar Flare Lance + Aurora Borealis), Stormspark (Volt Dash +
    Skybreaker Maelstrom), Badai (Squall Lance, Cloudburst Leap, Cataclysmic

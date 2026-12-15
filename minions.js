@@ -1,5 +1,5 @@
 /* ==========================================================
-   JKM: ELEMENTAL WORLD - V1.1.0  |  minions.js
+   JKM: ELEMENTAL WORLD - V1.2.0  |  minions.js
    Anak buah boss: 18 jenis (3 per pulau), 3 tingkat (Normal / Elite /
    Guardian), model & tekstur sendiri, animasi idle/jalan/serang,
    skill khusus, AI kejar + kembali ke area jaga (memakai AI Monsters).

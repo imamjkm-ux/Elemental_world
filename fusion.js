@@ -1,5 +1,5 @@
 /* ==========================================================
-   JKM: ELEMENTAL WORLD - V1.1.0  |  fusion.js
+   JKM: ELEMENTAL WORLD - V1.2.0  |  fusion.js
    Inti sistem 15 Fusion Elemental: data skill, mesin proyektil,
    status (shock, slow bertingkat, vuln, blind, wet, lift, sink),
    fisika ringan (tarik/dorong/angkat), suara Web Audio per Fusion,

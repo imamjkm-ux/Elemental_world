@@ -1033,58 +1033,41 @@
     byId: function (id) { return this.list.find(function (n) { return n.id === id; }); },
 
     init: function () {
-      for (const d of NPC_DEFS) {
-        const spot = findFreeSpot(d.x, d.z, 1.8);
-        const h = humanoid(d.look);
-        const npc = {
-          id: d.id, name: d.name, role: d.role, def: d, model: h,
-          pos: new THREE.Vector3(spot.x, Game.heightAt(spot.x, spot.z), spot.z),
-          heading: Math.PI, phase: Math.random() * 6, marker: d.marker, dialog: d.dialog
-        };
-        h.group.position.copy(npc.pos);
-        Game.scene.add(h.group);
-        Game.colliders.push({ x: spot.x, z: spot.z, r: 0.6 });
-        npc.label = Labels.make('nlabel', '<div class="nname"><span class="qm"></span>' + d.name + '</div><div class="nrole">' + d.role + '</div>');
-        npc.qm = npc.label.querySelector('.qm');
-        this.list.push(npc);
-      }
+      const LV = J.Living;
+      if (LV) LV.bind({ NPCs: this, Player: Player, Stats: Stats, Inventory: Inventory, UI: UI, Combat: Combat, Monsters: Monsters, Quests: Quests, Dialog: Dialog, FX: FX, Arena: Arena, pickSpawn: function (isl) { return UI.pickSpawn(isl); }, findFreeSpot: findFreeSpot });
+      if (LV) LV.existingIds = NPC_DEFS.map(function (d) { return d.id; });
+      const extra = LV ? LV.init() : [];
+      for (const d of NPC_DEFS) this.add(d);
+      for (const d of extra) { if (!d.x) { const w = d.work || d.home; d.x = w.x; d.z = w.z; } d.marker = d.marker || function () { return ''; }; d.dialog = d.dialog || (function (def) { return function () { const n = NPCs.byId(def.id); return LV.dialog(n); }; })(d); this.add(d); }
+    },
+
+    add: function (d) {
+      const LV = J.Living;
+      const spot = findFreeSpot(d.x, d.z, 1.8);
+      const h = LV ? LV.build(d.look, d.id) : humanoid(d.look);
+      const npc = {
+        id: d.id, name: d.name, role: d.role, def: d, model: h,
+        pos: new THREE.Vector3(spot.x, Game.heightAt(spot.x, spot.z), spot.z),
+        heading: Math.PI, phase: Math.random() * 6, marker: d.marker, dialog: d.dialog
+      };
+      h.group.position.copy(npc.pos);
+      Game.scene.add(h.group);
+      const col = { x: spot.x, z: spot.z, r: 0.55, npc: true };
+      Game.colliders.push(col); npc.col = col;
+      npc.label = Labels.make('nlabel', '<div class="nname"><span class="qm"></span>' + d.name + '</div><div class="nrole">' + d.role + '</div>');
+      npc.qm = npc.label.querySelector('.qm');
+      this.list.push(npc);
+      if (LV) LV.attach(npc);
+      return npc;
     },
 
     update: function (dt) {
+      if (J.Living) J.Living.update(dt);
       if (Arena.active) { this.near = null; return; }
       const pp = Player.pos;
       let best = null, bd = 3.4;
       for (const n of this.list) {
-        const dx = pp.x - n.pos.x, dz = pp.z - n.pos.z, d = Math.hypot(dx, dz);
-        n.phase += dt;
-        const talking = n === Dialog.npc, M = n.model;
-        if (!n.home) { n.home = { x: n.pos.x, z: n.pos.z }; n.wt = 3 + Math.random() * 6; n.walk = null; }
-        // jalan-jalan pendek di sekitar rumah (hanya bila pemain jauh & tidak sedang bicara)
-        n.moving = false;
-        if (!talking && d > 6) {
-          n.wt -= dt;
-          if (!n.walk && n.wt <= 0) { const a = Math.random() * 6.28, r = 1.5 + Math.random() * 2; const tx = n.home.x + Math.cos(a) * r, tz = n.home.z + Math.sin(a) * r; if (Game.heightAt(tx, tz) > 0.8) n.walk = { x: tx, z: tz }; n.wt = 6 + Math.random() * 8; }
-          if (n.walk) {
-            const wx = n.walk.x - n.pos.x, wz = n.walk.z - n.pos.z, wd = Math.hypot(wx, wz);
-            if (wd < 0.25) n.walk = null;
-            else { const sp = 1.1 * dt; const nx = n.pos.x + wx / wd * sp, nz = n.pos.z + wz / wd * sp; let ok = Game.heightAt(nx, nz) > 0.8; if (ok) for (const c of Game.colliders) { if (Math.hypot(nx - c.x, nz - c.z) < c.r + 0.5 && !(Math.abs(c.x - n.home.x) < 0.01 && Math.abs(c.z - n.home.z) < 0.01)) { ok = false; break; } } if (ok) { n.pos.x = nx; n.pos.z = nz; n.pos.y = Game.heightAt(nx, nz); n.moving = true; n.heading = lerpAngle(n.heading, Math.atan2(wx, wz), smooth(dt, 6)); } else n.walk = null; }
-          }
-        }
-        if (!n.moving && (d < 7 || talking)) n.heading = lerpAngle(n.heading, Math.atan2(dx, dz), smooth(dt, 6));
-        // animasi: idle / jalan / bicara
-        const sw = n.moving ? Math.sin(n.phase * 6) * 0.55 : 0;
-        if (M.legL) { M.legL.rotation.x = sw; M.legR.rotation.x = -sw; }
-        M.group.position.set(n.pos.x, n.pos.y + (n.moving ? Math.abs(Math.sin(n.phase * 6)) * 0.05 : Math.sin(n.phase * 2) * 0.02), n.pos.z);
-        if (talking) {
-          M.armR.rotation.x = -0.9 + Math.sin(n.phase * 5) * 0.45; M.armL.rotation.x = -0.4 + Math.sin(n.phase * 4 + 1) * 0.3;
-          M.body.rotation.x = Math.sin(n.phase * 4) * 0.05;
-        } else {
-          M.armL.rotation.x = n.moving ? -sw : Math.sin(n.phase * 1.5) * 0.06;
-          if (!n.def.look.staff && !n.def.look.spear) M.armR.rotation.x = n.moving ? sw : Math.sin(n.phase * 1.5 + 1) * 0.06;
-          M.body.rotation.x = 0;
-        }
-        if (M.group.userData.orb) { M.group.userData.orb.position.y = 2.0 + Math.sin(n.phase * 2) * 0.12; M.group.userData.orb.rotation.y += dt * 2; }
-        M.group.rotation.y = n.heading;
+        const d = Math.hypot(pp.x - n.pos.x, pp.z - n.pos.z);
         if (d < bd) { bd = d; best = n; }
       }
       this.near = best;
@@ -1101,7 +1084,9 @@
 
     open: function (npc) {
       this.npc = npc;
-      this.show(npc.dialog());
+      let node = npc.dialog();
+      if (J.Living && J.Living.decorate) node = J.Living.decorate(npc, node);
+      this.show(node);
       UI.setModal('dialog');
     },
 
@@ -2048,7 +2033,7 @@
 
     dmg: function (mul) {
       const crit = Math.random() < Stats.crit;
-      const amount = Math.max(1, Math.round(Stats.atk * mul * rand(0.9, 1.1) * (crit ? 1.6 : 1)));
+      const amount = Math.max(1, Math.round(Stats.atk * (Stats.forgeUntil > Game.time ? 1.2 : 1) * mul * rand(0.9, 1.1) * (crit ? 1.6 : 1)));
       return { amount: amount, crit: crit };
     },
 
@@ -2502,11 +2487,14 @@
         b.addEventListener('pointerdown', function (ev) { ev.preventDefault(); if (self.modal || Stats.dead) return; if (locked) { self.toast(hint, 'warn'); return; } Combat.setElement(id, true); });
         list.appendChild(b); if (!locked) self.ebtns[id] = b;
       };
+      // hanya Fusion yang SUDAH digabung yang ditampilkan; yang belum didapat disembunyikan
+      const owned = J.Fusion ? J.Fusion.KEYS.filter(function (key) { return !!ELEMENTS['fusion_' + J.Fusion.pairOf(key).join('_')]; }) : [];
+      const ftab = bar.querySelector('.ptab[data-t="fu"]'); if (ftab) ftab.style.display = owned.length ? '' : 'none';
+      if (!owned.length && this.pickTab === 'fu') { this.pickTab = 'el'; bar.querySelectorAll('.ptab').forEach(function (t) { t.classList.toggle('sel', t.dataset.t === 'el'); }); bar.classList.remove('tab-fu'); }
       if (this.pickTab === 'fu' && J.Fusion) {
-        const NM = { fireblaze: 'Inti Api', tidalheart: 'Inti Air', terracore: 'Inti Tanah', windcrest: 'Inti Angin', lightning: 'Inti Petir', frostheart: 'Inti Es' };
-        J.Fusion.KEYS.forEach(function (key) {
+        owned.forEach(function (key) {
           const pairs = J.Fusion.pairOf(key), id = 'fusion_' + pairs.join('_'), d = J.Fusion.DATA[key];
-          mk(id, d.name, '#' + d.color.toString(16).padStart(6, '0'), !ELEMENTS[id], 'Fusion ' + d.name + ' terkunci: gabungkan ' + NM[pairs[0]] + ' + ' + NM[pairs[1]] + ' di menu Inventori.');
+          mk(id, d.name, '#' + d.color.toString(16).padStart(6, '0'), false);
         });
       } else {
         ORDER.filter(function (id) { return id.indexOf('fusion_') < 0; }).forEach(function (id) { mk(id, ELEMENTS[id].name, ELEMENTS[id].css, false); });

@@ -1,5 +1,5 @@
 /* ==========================================================
-   JKM: ELEMENTAL WORLD - V1.1.0  |  bosses2.js
+   JKM: ELEMENTAL WORLD - V1.2.0  |  bosses2.js
    Tambahan boss V1.0: 3 fase (Normal / Enraged / Final Rage),
    skill jarak jauh + spesial + ultimate akhir per boss, menghindar,
    animasi kematian dramatis, respawn 300 detik (timestamp tersimpan),
