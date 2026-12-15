@@ -836,6 +836,7 @@
     update: function (dt, game) {
       const C = Config.camera, s = game.camState, QS = Quality.settings;
       game.camera.position.sub(this.off); this.off.set(0, 0, 0);
+      if (game.camOverride) { let ov = false; try { ov = game.camOverride(dt); } catch (e) { console.warn('camOverride', e); game.camOverride = null; } if (ov) return; }
       const inv = QS.camInvert ? -1 : 1;
       s.yaw -= Input.lookDX * C.sens;
       if (QS.camVert !== false) s.pitch = clamp(s.pitch + Input.lookDY * C.sens * inv, C.minPitch, C.maxPitch);

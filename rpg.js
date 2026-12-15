@@ -28,7 +28,7 @@
   const MAX_LEVEL = 30;
   const SAVE_KEY = 'jkm_elemental_profile_v1';
   const CORE_IDS = ['fireblaze', 'tidalheart', 'terracore', 'windcrest', 'lightning', 'frostheart'];
-  const BASE_ITEM_IDS = ['gold', 'core', 'fire', 'stone', 'forestBloom', 'iceShard', 'magmaCore', 'coralPearl', 'skyCrystal', 'fireblaze', 'tidalheart', 'terracore', 'windcrest', 'lightning', 'frostheart', 'potion'];
+  const BASE_ITEM_IDS = ['gold', 'core', 'fire', 'stone', 'forestBloom', 'iceShard', 'magmaCore', 'coralPearl', 'skyCrystal', 'fireblaze', 'tidalheart', 'terracore', 'windcrest', 'lightning', 'frostheart', 'potion', 'shard', 'nexusFragment'];
   function parseFusionId(id) {
     const m = /^fusion_([a-z]+)_([a-z]+)$/.exec(String(id));
     if (!m || m[1] >= m[2] || CORE_IDS.indexOf(m[1]) < 0 || CORE_IDS.indexOf(m[2]) < 0) return null;
@@ -99,6 +99,7 @@
   /* ========================================================
      DATA: ITEM
      ======================================================== */
+  try { if (J.Story) J.Story.defineElements(ELEMENTS, ORDER); } catch (e) { console.warn('Story elemen', e); }
   const ITEM_DEFS = {
     gold: { name: 'Gold', desc: 'Mata uang pulau.', color: '#f2b53c' },
     core: { name: 'Monster Core', desc: 'Inti energi monster. Laku dijual (5 Gold).', color: '#9be37a', sell: 5 },
@@ -115,16 +116,18 @@
     windcrest: { name: 'Windcrest', desc: 'Inti Boss Angin. Dapat digabung dengan inti boss elemen lain.', color: '#8fe3b8', bossCore: true },
     lightning: { name: 'Lightning', desc: 'Inti Boss Petir. Dapat digabung dengan inti boss elemen lain.', color: '#ffe14a', bossCore: true },
     frostheart: { name: 'Frostheart', desc: 'Inti Boss Es. Dapat digabung dengan inti boss elemen lain.', color: '#8fe0ff', bossCore: true },
-    potion: { name: 'Ramuan HP', desc: 'Memulihkan 60 HP.', color: '#ff6b8a', usable: true }
+    potion: { name: 'Ramuan HP', desc: 'Memulihkan 60 HP.', color: '#ff6b8a', usable: true },
+    shard: { name: 'Elemental Shard', desc: 'Pecahan energi elemen dari kisah Eternal Nexus.', color: '#9ad7ff' },
+    nexusFragment: { name: 'Pecahan Eternal Nexus', desc: 'Pecahan kristal Nexus yang bergetar hangat.', color: '#e0b8ff' }
   };
-  const ITEM_ORDER = ['gold', 'core', 'fire', 'stone', 'forestBloom', 'iceShard', 'magmaCore', 'coralPearl', 'skyCrystal', 'fireblaze', 'tidalheart', 'terracore', 'windcrest', 'lightning', 'frostheart', 'potion'];
+  const ITEM_ORDER = ['gold', 'core', 'fire', 'stone', 'forestBloom', 'iceShard', 'magmaCore', 'coralPearl', 'skyCrystal', 'fireblaze', 'tidalheart', 'terracore', 'windcrest', 'lightning', 'frostheart', 'potion', 'shard', 'nexusFragment'];
   const POTION_PRICE = 25;
 
   /* ========================================================
      INVENTORY
      ======================================================== */
   const Inventory = {
-    items: { gold: 0, core: 0, fire: 0, stone: 0, forestBloom: 0, iceShard: 0, magmaCore: 0, coralPearl: 0, skyCrystal: 0, fireblaze: 0, tidalheart: 0, terracore: 0, windcrest: 0, lightning: 0, frostheart: 0, potion: 0 },
+    items: { gold: 0, core: 0, fire: 0, stone: 0, forestBloom: 0, iceShard: 0, magmaCore: 0, coralPearl: 0, skyCrystal: 0, fireblaze: 0, tidalheart: 0, terracore: 0, windcrest: 0, lightning: 0, frostheart: 0, potion: 0 , shard: 0, nexusFragment: 0 },
 
     add: function (id, n) {
       this.items[id] = (this.items[id] || 0) + n;
@@ -217,6 +220,7 @@
     },
     currentSavePos: function () {
       if (this.dead || Arena.active || !Player || !Player.pos) return null;
+      if (J.Story && J.Story.ready && J.Story.realmOf(Player.pos)) return null;
       const x = Player.pos.x, z = Player.pos.z;
       return (Number.isFinite(x) && Number.isFinite(z)) ? { x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10 } : null;
     },
@@ -224,7 +228,7 @@
       const pos = this.currentSavePos(); if (pos) this.lastPos = pos;
       const defeated = this.defeatedBosses || {};
       const p = {
-        version: 3, profileName: this.profileName || 'Petualang JKM',
+        version: 3, story: (J.Story && J.Story.exportSave) ? J.Story.exportSave() : null, profileName: this.profileName || 'Petualang JKM',
         level: this.level, exp: this.exp, hp: Math.round(this.hp), mp: Math.round(this.mp),
         items: Object.assign({}, Inventory.items),
         element: Combat && ELEMENTS[Combat.element] ? Combat.element : 'fire',
@@ -263,12 +267,13 @@
       if (Array.isArray(d.fusions)) d.fusions.forEach(addF);
       if (d.fusionElements && typeof d.fusionElements === 'object') Object.keys(d.fusionElements).forEach(addF);
       out.fusions = fus;
+      out.story = (J.Story && J.Story.sanitize) ? J.Story.sanitize(d.story) : null;
       out.items = {};
       if (d.items && typeof d.items === 'object') Object.keys(d.items).forEach(function (k) {
         if (BASE_ITEM_IDS.indexOf(k) < 0 && fus.indexOf(k) < 0) return;
         const v = Number(d.items[k]); if (Number.isFinite(v)) out.items[k] = Math.floor(Math.max(0, Math.min(1e9, v)));
       });
-      out.element = (typeof d.element === 'string' && (['fire', 'water', 'earth', 'wind', 'lightning', 'ice'].indexOf(d.element) >= 0 || fus.indexOf(d.element) >= 0)) ? d.element : 'fire';
+      out.element = (typeof d.element === 'string' && (['fire', 'water', 'earth', 'wind', 'lightning', 'ice'].indexOf(d.element) >= 0 || fus.indexOf(d.element) >= 0 || (['shadow','light','duality'].indexOf(d.element) >= 0 && out.story && out.story.el && out.story.el[d.element]))) ? d.element : 'fire';
       out.bossDefeats = {};
       if (d.bossDefeats && typeof d.bossDefeats === 'object') Object.keys(d.bossDefeats).forEach(function (k) { const t = Number(d.bossDefeats[k]); if (/^[a-z]{1,16}$/.test(k) && Number.isFinite(t) && t > 0) out.bossDefeats[k] = t; });
       out.bosses = [];
@@ -285,6 +290,7 @@
     },
     applyClean: function (c) {
       this.profileName = c.profileName;
+      if (J.Story && J.Story.load) { J.Story.load(c.story); J.Story.unlockEls(); }
       this.level = c.level; this.recalc();
       this.exp = Math.min(this.expNext - 1, c.exp);
       this.hp = c.hp > 0 ? Math.min(this.maxHp, Math.max(1, c.hp)) : this.maxHp;
@@ -1074,6 +1080,7 @@
     },
 
     interact: function () {
+      if (J.Story && J.Story.ready && J.Story.interact()) return;
       if (!this.near || UI.modal || Stats.dead) return;
       Dialog.open(this.near);
     }
@@ -1085,7 +1092,7 @@
     open: function (npc) {
       this.npc = npc;
       let node = npc.dialog();
-      if (J.Living && J.Living.decorate) node = J.Living.decorate(npc, node);
+      if (J.Living && J.Living.decorate && npc.L) node = J.Living.decorate(npc, node);
       this.show(node);
       UI.setModal('dialog');
     },
@@ -1098,8 +1105,8 @@
     },
     show: function (node) {
       const npc = this.npc, self = this;
-      $('dlgName').textContent = npc.name;
-      $('dlgRole').textContent = npc.role;
+      $('dlgName').textContent = node.who || npc.name;
+      $('dlgRole').textContent = node.who ? (node.mood ? '· ' + node.mood : '') : npc.role;
       const box = $('dlgChoices'), txt = $('dlgText');
       clearInterval(this.tw); box.innerHTML = '';
       const pages = this.pages(node.text); let pi = 0;
@@ -1442,6 +1449,7 @@
         return;
       }
       if (D.boss && J.Bosses) { J.Bosses.basic(m); return; }
+      if (D.story && J.Story) { J.Story.strike(m); return; }
       if (D.minion && J.Minions) { J.Minions.strike(m); return; }
       const pp = Player.pos;
       const dx = pp.x - m.pos.x, dz = pp.z - m.pos.z, d = Math.hypot(dx, dz) || 1;
@@ -1510,6 +1518,7 @@
         const dx = pp.x - m.pos.x, dz = pp.z - m.pos.z, dp = Math.hypot(dx, dz) || 0.0001;
         if (!Arena.active && dp > 105 && m.state === 'patrol') continue;
 
+        if (m.def.story && J.Story && !m.dead) { try { J.Story.think(m, dp, dt); } catch (e) { console.warn(e); } }
         if (m.stunT <= 0 && m.def.arenaAI && J.Arena2) { J.Arena2.think(m, dt); }
         else if (m.stunT <= 0) {
           if (Stats.dead && m.state !== 'return') { m.state = 'return'; m.cast = null; }
@@ -1555,6 +1564,7 @@
     animate: function (m, dt) {
       if (m.def.boss && J.Bosses) { J.Bosses.animate(m, dt); return; }
       m.phase += dt * (m.moving ? 10 : 2.5) * Math.max(0.25, (m.status && m.status.slow ? m.status.slow.f : 1) * (m.fSlow || 1));
+      if (m.def.story && J.Story) { J.Story.animate(m, dt); return; }
       if (m.def.minion && J.Minions) { J.Minions.animate(m, dt); return; }
       if (m.def.arenaAI && J.Arena2) { J.Arena2.animate(m, dt); return; }
       const p = m.parts, s = Math.sin(m.phase);
@@ -1950,6 +1960,7 @@
     fusionNeed: function () { return Math.max(20, Math.round(Stats.maxMp * 0.35)); },
     setElement: function (id, fromUser) {
       if (!ELEMENTS[id]) return;
+      if ((id === 'shadow' || id === 'light' || id === 'duality') && !(J.Story && J.Story.st && J.Story.st.el && J.Story.st.el[id])) return;   // hanya lewat cerita
       const toFu = id.indexOf('fusion_') === 0, fromFu = this.element && this.element.indexOf('fusion_') === 0;
       if (fromUser && id === this.element) return;
       if (fromUser && toFu && !fromFu) {
@@ -2612,7 +2623,7 @@
     renderMap: function () {
       const box=this.el.mapDestinations; box.innerHTML='';
       for(const island of Config.islands){
-        const unlocked=Stats.level>=island.minLevel;
+        const unlocked=Stats.level>=island.minLevel||!!(J.Story&&J.Story.islandPass&&J.Story.islandPass(island.id));
         const b=document.createElement('button'); b.type='button'; b.className='map-destination'+(unlocked?'':' locked'); b.disabled=!unlocked;
         const label=island.biome==='grass'?'Padang awal':island.biome==='forest'?'Hutan lebat':island.biome==='reef'?'Karang pesisir':island.biome==='snow'?'Pegunungan es':island.biome==='sky'?'Kepulauan awan':'Kawah vulkanik';
         b.innerHTML='<b>'+island.name+'</b><small>'+label+' · '+(unlocked?'Terbuka':'Terbuka pada Lv '+island.minLevel)+'</small>';
@@ -2700,7 +2711,7 @@
 
     update: function () {
       const e = this.el, s = Stats;
-      Player.locked = !!this.modal || s.dead || !!Combat.dash || this.teleporting;
+      Player.locked = !!this.modal || s.dead || !!Combat.dash || this.teleporting || !!(J.Story && J.Story.busy && J.Story.busy());
 
       e.hpFill.style.width = (s.hp / s.maxHp * 100).toFixed(1) + '%';
       e.mpFill.style.width = (s.mp / s.maxMp * 100).toFixed(1) + '%';
@@ -2712,13 +2723,16 @@
       setText(e.buffText, Combat.buff ? 'Perisai ' + Math.ceil(Combat.buff.t) + 'd' : '');
 
       // quest tracker
-      const q = Quests.tracker();
+      const sq = (J.Story && J.Story.tracker) ? J.Story.tracker() : null;
+      const q = sq || Quests.tracker();
       setText(e.qName, q.name); setText(e.qDesc, q.desc); setText(e.qProg, q.prog);
 
       // tombol interaksi
-      const show = NPCs.near && !this.modal && !s.dead && !Arena.active;
+      const sInter = (J.Story && J.Story.ready) ? J.Story.nearInter : null;
+      const npcClose = NPCs.near && (!sInter || (J.Story.nearD > (NPCs.near.dist || 0)));
+      const show = (NPCs.near || sInter) && !this.modal && !s.dead && !Arena.active && !(J.Story && J.Story.busy());
       e.btnInteract.style.display = show ? 'block' : 'none';
-      if (show) setText(e.btnInteract, 'BICARA: ' + NPCs.near.name);
+      if (show) setText(e.btnInteract, sInter && !(NPCs.near) ? sInter.label : 'BICARA: ' + NPCs.near.name);
 
       // cooldown tombol skill
       const el = ELEMENTS[Combat.element];
@@ -2743,12 +2757,14 @@
     J.Bosses.bind({ Monsters: Monsters, Stats: Stats, Player: Player, UI: UI, Arena: Arena, Combat: Combat });
     J.Fusion.bind({ Monsters: Monsters, Combat: Combat, Stats: Stats, Player: Player, UI: UI, Arena: Arena });
     J.Skills.bind({ Monsters: Monsters, Combat: Combat, Stats: Stats, Player: Player, UI: UI, Arena: Arena, Physics: Physics, Summons: Summons, FX: FX, AudioManager: AudioManager });
+    J.Story.bind({ Game: Game, Player: Player, Input: Input, ITEM_DEFS: ITEM_DEFS, Dialog: Dialog, ORDER: ORDER, Monsters: Monsters, Stats: Stats, Combat: Combat, Inventory: Inventory, NPCs: NPCs, MONSTER_TYPES: MONSTER_TYPES, Arena: Arena, UI: UI, Audio: AudioManager, ELEMENTS: ELEMENTS, Quests: Quests, Physics: Physics, FX: FX });
     Game.register(J.VFX)
         .register(Stats)
         .register(Labels)      // init saja; update ada di bawah (setelah kamera)
         .register(Quests)
         .register(NPCs)
         .register(Monsters)
+        .register({ init: function () { J.Story.init(); }, update: function (dt) { J.Story.update(dt); } })
         .register(Combat)
         .register(Summons)
         .register(J.Skills)
