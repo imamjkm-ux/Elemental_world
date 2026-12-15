@@ -1,3 +1,5 @@
+# V1.2.2 — Tampilan menu awal futuristik (neon cyan/violet/magenta di latar gelap, grid bergerak, tombol sudut miring); berlaku juga untuk menu Mode, Arena, Pengaturan. Landscape pendek dipadatkan jadi 2 kolom.
+
 # JKM: Elemental World — V1.2.1 (THE LOST DUALITY — Story Expansion)
 
 ## Baru
