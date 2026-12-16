@@ -279,7 +279,7 @@
         const here = S.realmOf(pp) === (it.p.realm || null);
         it.mesh.visible = here; if (!here) continue;
         it.mesh.rotation.y += dt * 2; it.mesh.position.y = it.p.y + 1.1 + Math.sin(performance.now() / 400 + it.p.x) * 0.2;
-        if (hyp(pp.x - it.p.x, pp.z - it.p.z) < (o.pr || 2.4)) {
+        if (hyp(pp.x - it.p.x, pp.z - it.p.z) < Math.max(o.pr || 0, 3.8)) {
           it.gone = true; S.removePickup(it); (q.tk || (q.tk = [])).push(it.id);
           S.pickupFx(it.p, o.color || 0x8fe0ff);
           if (o.note && o.note[it.id]) S.readNote(o.note[it.id], it.id);
