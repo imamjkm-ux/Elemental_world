@@ -197,7 +197,7 @@
         loot: [{ id: lootId, chance: tier === 'normal' ? 0.35 : tier === 'elite' ? 0.8 : 1, min: 1, max: tier === 'guardian' ? 2 : 1 }, { id: 'potion', chance: tier === 'normal' ? 0.1 : 0.3, min: 1, max: 1 }]
       });
     },
-    spawnAll: function (Mon, findFreeSpot, islands, bosses) {
+    spawnAll: function (Mon, findFreeSpot, islands, bosses, reg) {
       const MT = J.rpg.MONSTER_TYPES; this.MT = MT;
       const plan = ['normal', 'normal', 'normal', 'normal', 'elite', 'guardian'];
       for (const b of bosses) {
@@ -205,8 +205,9 @@
         for (let i = 0; i < plan.length; i++) {
           const tier = plan[i], tid = ids[i % 3], def = this.makeDef(tid, tier, MT);
           const a = i / plan.length * TAU + 0.5, r = 14 + (i % 3) * 5, spot = findFreeSpot(isl.x + b.dx + Math.cos(a) * r, isl.z + b.dz + Math.sin(a) * r, def.radius + 1);
-          const m = Mon.spawn(def, spot.x, spot.z); m.biome = isl.biome; m.minion = true; m.tierScale = TIERS[tier].scale; m.mcd = {}; this.list.push(m);
-          if (m.def.bossScale) m.group.scale.setScalar(m.def.bossScale);
+          const setup = function (m) { m.biome = isl.biome; m.minion = true; m.tierScale = TIERS[tier].scale; m.mcd = {}; if (m.def.bossScale) m.group.scale.setScalar(m.def.bossScale); };
+          if (reg) { reg({ kind: 'minion', def: def, x: spot.x, z: spot.z, setup: setup, poolKey: 'm:' + def.id + ':' + isl.id }); continue; }
+          const m = Mon.spawn(def, spot.x, spot.z); setup(m); this.list.push(m);
         }
       }
     },

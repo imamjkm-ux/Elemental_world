@@ -1234,10 +1234,11 @@
     pgeo: null,
 
     init: function () {
+      if (J.Chunks) J.Chunks.bind({ Monsters: this, Player: Player, Arena: Arena });
       for (const s of SPAWNS) {
         const def = MONSTER_TYPES[s[0]];
         const want = findFreeSpot(Math.cos(s[1]) * (s[2] + 18), Math.sin(s[1]) * (s[2] + 18), def.radius + 1);
-        this.spawn(def, want.x, want.z);
+        this.reg({ kind: 'plain', def: def, x: want.x, z: want.z, poolKey: 'p:' + def.id });
       }
       const remote = [
         { base:'slime', island:Config.islands[1], dx:28, dz:14, name:'Slime Penjaga Rimba', hp:95, dmg:9, weak:'fire', resist:'water', tint:0x3eaa57, loot:[{id:'forestBloom',chance:.85,min:1,max:2}] },
@@ -1249,9 +1250,8 @@
       for (const r of remote) {
         const base=MONSTER_TYPES[r.base], def=Object.assign({},base,{name:r.name,hp:r.hp,dmg:r.dmg,weak:r.weak,resist:r.resist,loot:r.loot,detect:18,leash:48,patrol:8,exp:base.exp+20,respawn:45});
         const spot=findFreeSpot(r.island.x+r.dx,r.island.z+r.dz,base.radius+1);
-        const mob=this.spawn(def,spot.x,spot.z);
-        if(mob.mats[0]&&mob.mats[0].color)mob.mats[0].color.setHex(r.tint);
-        mob.biome=r.island.biome;
+        this.reg({ kind: 'plain', def: def, x: spot.x, z: spot.z, poolKey: 'r:' + r.name,
+          setup: function (mob) { if (mob.mats[0] && mob.mats[0].color) mob.mats[0].color.setHex(r.tint); mob.biome = r.island.biome; } });
       }
       // Satu boss unik di setiap pulau. Boss memakai AI monster yang sama,
       // tetapi model diperbesar, HP/damage tinggi, dan inti boss dijamin jatuh.
@@ -1275,10 +1275,17 @@
           boss:true,bossScale:J.Bosses.DEFS[b.island.id].scale
         });
         const spot=findFreeSpot(b.island.x+b.dx,b.island.z+b.dz,def.radius+2);
-        const boss=this.spawn(def,spot.x,spot.z);
-        boss.biome=b.island.biome;
+        this.reg({ kind: 'boss', def: def, x: spot.x, z: spot.z, poolKey: 'b:' + def.id,
+          setup: function (boss) { boss.biome = b.island.biome; } });
       }
-      if (J.Minions) J.Minions.spawnAll(this, findFreeSpot, Config.islands, bosses);
+      if (J.Minions) J.Minions.spawnAll(this, findFreeSpot, Config.islands, bosses, (o) => this.reg(o));
+      if (J.Chunks) { J.Chunks.initDebugHooks(); J.Chunks.forceUpdate(); }
+    },
+
+    /* semua monster Overworld didaftarkan sebagai record chunk (dibuat saat chunk aktif). Tanpa J.Chunks: perilaku lama. */
+    reg: function (o) {
+      if (J.Chunks && J.Chunks.C) return J.Chunks.add(o);
+      const m = this.spawn(o.def, o.x, o.z); if (o.setup) o.setup(m); return m;
     },
 
     discard: function (m) {
@@ -1287,8 +1294,8 @@
       const i = this.list.indexOf(m); if (i >= 0) this.list.splice(i, 1);
     },
 
-    spawn: function (def, x, z) {
-      const b = def.build();
+    spawn: function (def, x, z, built) {
+      const b = built || def.build();
       const m = {
         def: def, group: b.group, mats: b.mats, parts: b.parts,
         home: { x: x, z: z }, pos: new THREE.Vector3(x, Game.heightAt(x, z), z),
@@ -1297,21 +1304,27 @@
         atkCd: 1, windT: 0, aggroT: 0, stunT: 0, status: {}, kb: new THREE.Vector3(),
         flash: 0, dead: false, deathT: 0, respawnT: 0, moving: false, slamT: 0
       };
+      m._built = b; b.label = b.label || null;
       m.group.position.copy(m.pos);
       if (def.boss && def.bossScale) m.group.scale.setScalar(def.bossScale);
       Game.scene.add(m.group);
       if (J.Quality) J.Quality.tag(m.group);
+      if (built && built.label) {      // label dipakai ulang dari pool
+        m.label = built.label; m.label.style.display = ''; m.bar = m.label.querySelector('i'); if (m.bar) m.bar.style.width = '100%';
+        this.list.push(m); return m;
+      }
       const weak = ELEMENTS[def.weak] ? ELEMENTS[def.weak].name : '';
       m.label = Labels.make('mlabel', (def.boss ? '<div class="mweak boss-tag">★ ' + def.bossTitle + ' ★</div>' : '') + '<div class="mname">' + def.name + '</div><div class="mweak">Lemah: ' + weak + '</div><div class="mbar"><i></i></div>');
       m.bar = m.label.querySelector('i');
       if(def.boss) m.label.classList.add('boss-label');
+      b.label = m.label;
       this.list.push(m);
       return m;
     },
 
     /* ----- menerima damage ----- */
     hurt: function (m, d, elId, sk, src) {
-      if (m.dead || m.riseT > 0) return;
+      if (m.dead || m.released || m.riseT > 0) return;
       let amount = d.amount, tag = d.crit ? 'crit' : 'hit';
       if (m.def.weak === elId) { amount = Math.round(amount * 1.35); tag = 'weak'; }
       else if (m.def.resist === elId) { amount = Math.max(1, Math.round(amount * 0.7)); tag = 'resist'; }
@@ -1354,6 +1367,7 @@
     },
 
     dot: function (m, amount) {
+      if (m.dead || m.released) return;
       amount = Math.max(1, Math.round(amount));
       m.hp -= amount;
       Labels.floater(m.pos, m.def.labelY - 0.4, String(amount), 'burn');
@@ -1361,8 +1375,9 @@
     },
 
     kill: function (m) {
-      if (m.dead) return;
+      if (m.dead || m.released) return;
       m.dead = true;
+      if (m.rec && J.Chunks) J.Chunks.onKill(m);
       m.freezeT = 0; if (J.Skills) J.Skills.unshell(m, true);
       if (J.Bosses && m.def.boss) J.Bosses.onDeath(m);
       m.state = 'dead';
@@ -1477,6 +1492,7 @@
     /* ----- update tiap frame ----- */
     update: function (dt) {
       const pp = Player.pos;
+      if (J.Chunks) J.Chunks.update(dt);
 
       // peluru monster
       for (let i = this.projs.length - 1; i >= 0; i--) {
@@ -1591,9 +1607,10 @@
         m.deathT -= dt;
         const k = Math.max(0, m.deathT / 0.6);
         m.group.scale.setScalar(Math.max(0.001, k));
-        if (m.deathT <= 0) m.group.visible = false;
+        if (m.deathT <= 0) { m.group.visible = false; if (m.rec && J.Chunks) J.Chunks.onDeadDone(m); }
         return;
       }
+      if (m.rec) return;     // monster chunk dikelola J.Chunks (respawn berbasis waktu game)
       m.respawnT -= dt;
       if (m.respawnT <= 0 && Math.hypot(Player.pos.x - m.home.x, Player.pos.z - m.home.z) > 12) {
         m.dead = false; m.hp = m.maxHp; m.state = 'patrol'; m.status = {}; m.stunT = 0; m.kb.set(0, 0, 0);
@@ -2604,12 +2621,13 @@
           Player.vy = 0; Player.grounded = true; Player.heading = 0; Player.locked = false;
           if (J.World) J.World.setBiome(island.id);
           if (J.CameraRig) { J.CameraRig.first = true; }
+          if (J.Chunks) J.Chunks.forceUpdate();      // lepas wilayah lama, muat wilayah tujuan (di balik layar loading)
           // Tunggu sampai pulau benar-benar siap: pemain menapak tanah, dan beberapa frame sudah dirender.
           let frames = 0, waited = 0;
           const check = () => {
             waited += 1; frames += 1;
             const ground = Game.heightAt(Player.pos.x, Player.pos.z);
-            const ready = Number.isFinite(Player.pos.x + Player.pos.y + Player.pos.z) && Player.grounded && Math.abs(Player.pos.y - ground) < 1.5 && frames >= 4;
+            const ready = Number.isFinite(Player.pos.x + Player.pos.y + Player.pos.z) && Player.grounded && Math.abs(Player.pos.y - ground) < 1.5 && frames >= 4 && (!J.Chunks || J.Chunks.ready());
             if (ready || waited > 90) {
               window.clearTimeout(guard); done();
               this.toast('Tiba di '+island.name,'good');
