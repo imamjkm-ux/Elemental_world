@@ -2172,6 +2172,7 @@
     /* slot: 'basic' | 's1' | 's2' | 'ult' */
     cast: function (slot) {
       if (!this.canAct()) return false;
+      if (J.Story && J.Story.SK && J.Story.SK.cast(slot)) return true;
       const el = ELEMENTS[this.element], sk = el[slot], key = el.id + ':' + slot;
       if ((this.cd[key] || 0) > 0) return !!(J.Fusion && J.Fusion.recast && J.Fusion.recast(slot, el));
       const cost = this.slotCost(slot, sk);
@@ -2907,7 +2908,8 @@
       // cooldown tombol skill
       const el = ELEMENTS[Combat.element];
       const slots = [['s1', e.btnSkill1], ['s2', e.btnSkill2], ['ult', e.btnUlt]];
-      for (const pair of slots) {
+      const storyUI = J.Story && J.Story.SK && J.Story.SK.ui(e, s);
+      if (!storyUI) for (const pair of slots) {
         const sk = el[pair[0]], c = Combat.cd[el.id + ':' + pair[0]] || 0;
         const btn = pair[1], cdEl = btn.querySelector('.cd'), ct = btn.querySelector('.ct');
         cdEl.style.height = (c > 0 ? c / sk.cd * 100 : 0).toFixed(0) + '%';

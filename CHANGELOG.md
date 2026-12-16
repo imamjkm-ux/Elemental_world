@@ -1,3 +1,37 @@
+# V1.3.0 (digabung dengan V1.2.3 fix-misi: pulau diperluas, titik tiba aman, perbaikan Quest Log, Tas Fusion) — Boss Overhaul, Skill Elemen & Portal Dimensi
+
+## File baru
+- `story_boss2.js` — infrastruktur boss: efek terkelola, objek 3D sementara auto-dispose, langit/kabut sementara, gravitasi, overlay layar, **sintesis suara per boss**, musik boss per fase, tekstur prosedural, model Shadow/Light/Void, animasi (idle/jalan/cast/ult/transformasi/terkena), transformasi fase.
+- `story_boss3.js` — pustaka skill boss, penjadwal serangan baru, statistik boss diperkuat.
+- `story_skills.js` — skill pemain Shadow / Light / Duality (mode Entity, Supernova, Divine Light, Eclipse Quality), tombol tambahan "3" dan "U2", pedang ganda, reaksi Light/Shadow.
+- `story_portal.js` — portal dimensi baru (3 identitas) + urutan aktivasi.
+
+## File diubah
+- `story_world.js` (ekspor helper, hook bossInit/portalBuild, bossInit dipanggil setelah `m.sb` ada), `rpg.js` (2 hook kecil: `Combat.cast` -> `Story.SK.cast`, HUD cooldown -> `Story.SK.ui`), `index.html` (4 script baru, versi V1.3.0, cache-bust `?v=130`).
+
+## Boss
+- Semua boss story: HP/damage/armor naik, serangan lebih cepat, 3 fase (ambang HP), skill baru, transformasi fase (banner, ledakan cahaya, musik berganti).
+- **Boss Shadow** (Penguasa Kegelapan): Shadow Claw, Abyssal Prison, Shadow Clone Army (klon bisa dipukul, asap saat mati; fase 2+ boss berselubung sampai klon habis), Black Hole, Shadow Meteor, Shadow Step, **Abyssal Dimension** (langit hitam, tangan bayangan dari tanah, gelombang kejut).
+- **Boss Light** (Penguasa Cahaya): Divine Laser, Solar Rain, Flash Strike, Radiant Explosion, Celestial Spears, **Supernova** (langit emas-putih, pilar cahaya yang jadi perlindungan). Fase 2 melayang, fase 3 Divine Form.
+- **Boss Void** (Penjaga Gerbang): Dimensional Rift, Gravity Collapse, Void Portal (boss berpindah lewat portal), Spatial Distortion (lingkaran palsu), Cosmic Devourer (bola pengejar), **Absolute Nothingness** (arena kosmik, sinar berputar yang dilompati, gravitasi rendah, retakan).
+- Warden/Lostguard/Ancient/Veyrath/Bayangan Veyrath: skill unik tambahan (Dash, Gelombang Api, Akar Kuno, dsb.) dan kit 3 fase.
+
+## Skill pemain
+- **Shadow**: Shadow Hand, Shadow Devourer (monster biasa 1 hit, boss damage khusus), Shadow Form, **Shadow Entity** (Tiga Bayangan Imam/Pikla/Yogi 10 dtk, Segel Gelap 5 dtk, ultimate naga bayangan + 3 bola 700 dmg + laser 6 dtk 1000 dmg/dtk ke boss, monster biasa tumbang).
+- **Light**: Light Spear (buta), Prism Dash (3x, jejak meledak), Radiant Shield, **Supernova Light**, **Divine Light** (sayap + halo, terbang cepat, Cincin Cahaya 10 dtk, Vortex Suci, Divine Judgment: panen jiwa, boss dibutakan + dibekukan 30 dtk lalu musnah; CD 120 dtk).
+- **Duality**: pedang cahaya emas-putih + pedang bayangan ungu, Duality Wave (3 tebasan berbeda), Reflection Shift, Phase Balance (Shadow Step / Light Surge), **Eclipse Quality** (40 dtk, klon cahaya otomatis, skill pemain jadi bayangan), reaksi Purifikasi/Gerhana (reset cooldown sebagian).
+
+## Portal
+Outer Ring berukir rune, 3 Energy Ring + orbit energi, Portal Core shader bergelombang, Dimensional Rift (retakan + partikel), partikel terhisap/gelombang keluar, asap hitam + api hitam (Shadow), cincin suci (Light), bintang + distorsi (Void); suara dekat/buka/masuk; urutan aktivasi; **satu kali teleport** (guard `S.entering`).
+
+
+# V1.2.3-fix — Buku Misi tidak bisa ditekan
+- **BUG FIX**: saat menekan panel Misi, Buku Misi (`#storyLog`) bergeser keluar layar (tombol ✕, tab, dan daftar misi berada di luar layar) sementara game sudah terkunci (modal aktif) → tidak ada yang bisa ditekan. Penyebab: panel memakai class `.modal-card` yang menambah `transform: translate(-50%,-50%)`, `width: 390px` dan `max-height: 78vh`, bertabrakan dengan posisi `inset` milik Buku Misi. Kini transform/width/max-height dinetralkan dan lebar disesuaikan layar.
+- Tombol **Esc** kini menutup Buku Misi (selain tombol ✕ dan L).
+- Klik sisa dari ketukan pembuka (350 ms pertama) diabaikan agar tidak salah memilih tab/misi.
+- Diuji (headless, ketukan nyata): 390x780, 844x390, 640x320, 360x640, 1280x720 → panel penuh di dalam layar, ✕/tab/misi bisa diklik, modal terlepas setelah ditutup, 0 error.
+
+---
 # V1.2.3 — Spawn pulau aman, Fusion 3 slot + Tas Fusion, Ultimate 80% MAX MANA
 
 ## Pulau & spawn

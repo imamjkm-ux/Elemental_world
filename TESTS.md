@@ -1,20 +1,18 @@
-# Tes V1.2.3 (Playwright + Chrome SwiftShader headless, 48 pemeriksaan otomatis, semua lulus)
+# TESTS V1.3.0 (headless Chromium + Playwright; FPS headless tidak mewakili Android)
 
-| Tes | Hasil |
-|---|---|
-| Radius pulau tujuan membesar | LULUS |
-| 5 pulau: tiba di titik aman, jarak boss ≥ 159 m, tidak ada monster/minion di zona aman, ≥ 5 monster biasa, tanah layak injak | LULUS |
-| Monster di dalam zona aman tidak agro; di luar zona aman tetap agro; boss tetap di arena dan agro saat didekati | LULUS |
-| 5 fusion → 3 aktif + 2 di tas; tab FUSION hanya 3; fusion di tas tidak bisa dipakai | LULUS |
-| Menu Tas Fusion via klik DOM: pilih slot, pilih pengganti, GANTI; info nama/rarity/deskripsi | LULUS |
-| 40 tukar acak: tak ada fusion hilang/duplikat | LULUS |
-| Simpan → muat ulang: slot aktif & tas identik; save lama (tanpa fusionActive) terbaca | LULUS |
-| Ultimate = tepat 80% MAX MANA di 14 elemen; ditolak di 799/1000; sisa mana bukan dasar; tampil di tombol | LULUS |
-| Teleport ke 6 pulau, pulau awal tidak berubah, Arena start/stop + Ult 80% di Arena, save v3, Monsters.update 0,29 ms | LULUS |
+## LULUS (dijalankan)
+- Boot bersih tanpa error JS; ketiga boss + 5 boss lain spawn; model/tekstur terpasang.
+- Setiap skill di kit semua boss (Shadow, Light, Void, Bayangan Veyrath, Warden, Lostguard, Ancient, Veyrath) dipanggil paksa -> terpakai; transisi fase 2 & 3 benar; tanpa error. Objek sementara boss = 0 setelah boss dihapus.
+- Skill pemain: semua slot Shadow/Light/Duality + mode Entity, Supernova, Divine, Eclipse dijalankan; tanpa error; cooldown benar; efek akhir bersih (objek/fx/proyektil = 0 setelah mode selesai).
+- Angka: Entity ult ke boss = 3x700 + 6 dtk x 1000 = 7100 (terukur 7100); monster biasa tumbang. Divine Judgment: monster biasa dipanen, boss beku+buta lalu mati ~30 dtk. Devourer: monster biasa 1 hit. Light Spear: buta; Prism Dash: cd 7 dtk setelah 3x; Shield menyerap damage; Eclipse 40 dtk + cd 85 dtk.
+- Portal: 3 identitas tampil (screenshot), teleport tepat 1x walau tombol ditekan 3x.
+- Regresi: t_pick, t_arena, t_teleport, t_skills, t_settings, t_min, t_var, t_live OK. Playthrough cerita penuh: 39/39 misi utama, 68/70 misi, ending, simpan/lanjut OK.
 
-**Tidak diuji:** perangkat Android/FPS nyata, audio, permainan manual penuh, playthrough Story 39 misi (bot lama tidak ada di ZIP), keseimbangan jangka panjang (Ult 80% membuat Ult ~1x per pengisian mana).
+## TIDAK / BELUM DIUJI
+- Perangkat Android asli (FPS, panas), suara dengan telinga (suara sintetis hanya diuji tidak error), keseimbangan (TTK boss) -> perlu uji main manual.
+- `t_boss3.js` & `t_npc.js` lama tidak cocok dengan build Chunk/story (gagal juga di V1.2.2b).
+- Tampilan tiap fase boss hanya dicek via screenshot sebagian.
 
----
 # Tes V1.2.1 (Story) — headless Chrome (SwiftShader), disimulasikan manual
 
 | Tes | Hasil |
@@ -30,10 +28,3 @@
 **Tidak diuji:** perangkat Android/FPS nyata, audio cutscene (didengar), keseimbangan sebenarnya (bot memakai teleport & damage langsung), pengalaman main manual penuh, tampilan potret semua UI baru.
 
 ---
-# TESTS V1.2.0 (Playwright + Chrome SwiftShader, headless, simulasi dilangkahi manual)
-
-Lulus (0 error halaman): t_live (sim sehari, 20 NPC, tidak keluar pulau/tidak di dalam collider/tidak menumpuk, jadwal, reaksi, dialog, heal, forge, arena), t_pick & t_pk3 (geometri bar elemen di 844x390, 390x780, 640x320; fusion muncul setelah digabung), t_boss3, t_skills, t_teleport, t_settings, t_min, t_var, t_arena.
-Performa headless: Living.update ≈ 0.1 ms/frame.
-
-**TIDAK teruji**: perangkat Android nyata (FPS/sentuhan), audio via telinga, keseimbangan gameplay, tampilan close-up semua pose NPC (hanya Gorm dicek visual).
-Batasan: buff pandai besi sementara & tidak disimpan; NPC hanya di 4 pulau; hari-malam hanya jam + tint biru (bukan perubahan langit).
