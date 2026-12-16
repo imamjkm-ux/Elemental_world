@@ -1,3 +1,28 @@
+# V1.2.3 — Spawn pulau aman, Fusion 3 slot + Tas Fusion, Ultimate 80% MAX MANA
+
+## Pulau & spawn
+- Pulau tujuan diperluas: Hutan/Karang/Salju/Vulkanik 105 → 165 m, Langit 90 → 140 m (Pulau Awal tidak diubah: sudah 250 m dan boss-nya ±80 m dari spawn).
+- **Bug**: titik tiba lama = 12 m dari pusat pulau, sedangkan boss hanya ±26–33 m dari situ (radius deteksi boss 34 m) → pemain langsung diserang. Kini tiap pulau punya `spawn` (offset dari pusat) di sisi BERLAWANAN dari boss: jarak spawn–boss ≈ 160–190 m.
+- Boss + minion-nya digeser ke area pertarungan di tepi pulau (±0,55 × radius dari pusat).
+- **Zona aman** (`Config.safeRadius` = 48 m dari titik tiba): monster/boss tidak memulai agro selama pemain di dalamnya (kecuali monster itu sedang diserang pemain). Tidak ada monster/minion yang dibuat di zona aman.
+- +4 monster biasa per pulau tujuan (memakai sistem record/chunk yang sama) tersebar di luar zona aman dan jauh dari boss.
+- `pickSpawn` memakai titik `spawn` bila ada (tetap mencari titik bebas tabrakan terdekat); pulau tanpa `spawn` memakai logika lama.
+
+## Fusion
+- Maksimal **3 Fusion aktif**. Tab FUSION di bar elemen hanya menampilkan 3 aktif + tombol 🎒 TAS.
+- **Tas Fusion** (modal baru): bagian Fusion Aktif (3 slot), bagian Tas (semua yang dimiliki), info nama/rarity/deskripsi, tombol GANTI. Aktif ditandai border berwarna + “● AKTIF · SLOT n”; yang tersimpan ditandai garis putus-putus + “🎒 TAS”.
+- Tas = (dimiliki − aktif), dihitung, bukan daftar terpisah → mustahil duplikat/hilang. `Inventory.fusionAudit()` memeriksa integritas.
+- Hanya Fusion aktif yang bisa dipakai (`Combat.setElement`). Jika Fusion yang sedang dipakai dikeluarkan, pemain pindah ke penggantinya.
+- Save: field baru `fusionActive` (save lama tanpa field ini tetap terbaca: fusion yang dipakai + urutan terbuka mengisi 3 slot, sisanya ke tas). `fusions` (daftar dimiliki) tidak berubah.
+- Fusion baru otomatis masuk slot aktif bila masih ada slot kosong, jika tidak masuk Tas.
+- Rarity diturunkan dari tingkat boss penghasil kedua inti (Rare/Epic/Legendary/Mythic) karena data lama tidak punya rarity.
+
+## Mana Ultimate
+- Biaya Ultimate = 80% **MAX MANA** (`Combat.ultCost()`), untuk semua Ultimate pemain (6 dasar, 5+ fusion, Shadow/Light/Duality). Satu titik potong mana di `Combat.cast` → tidak bisa terpotong ganda. Ditolak bila mana < biaya (toast menyebut biaya & mana saat ini).
+- Tombol ULT menampilkan biaya (mis. “Meteor Apocalypse · 800 MP”), ikut naik saat level up.
+- Tidak diubah: skill 1/2, biaya pindah ke Fusion (35% → tersisa 1), mana lawan di Arena.
+
+---
 # V1.2.2b — Perbaikan misi story + menu futuristik
 - **BUG FIX**: misi "Energi Shadow" (sumur Shadow) tidak bisa diselesaikan — pemain tertahan penghalang sumur di jarak ±2,7 m sedangkan radius ambil hanya 2,4 m. Radius ambil pickup kini minimal 3,8 m (juga melindungi cermin Light).
 - Audit otomatis: semua titik tujuan/pickup/aktivasi quest dicek terjangkau dengan tabrakan nyata; semua NPC & interaktif terdeteksi saat didekati.

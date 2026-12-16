@@ -156,6 +156,55 @@
       if(UI.ready&&UI.renderPicker)UI.renderPicker();
       return id;
     },
+    /* ===== V1.2.3: Fusion Aktif (maks 3) + Tas Fusion =====
+       Sumber kebenaran:
+       - dimiliki  = fusion_* di ORDER (sistem lama, tidak diubah; tetap disimpan di save `fusions`)
+       - aktif     = Inventory.fusionActive (maks 3, urutan = slot; disimpan di save `fusionActive`)
+       - tas       = dimiliki yang tidak aktif (dihitung, tidak disimpan terpisah -> tak mungkin duplikat/hilang) */
+    FUSION_SLOTS: 3,
+    fusionActive: [],
+    fusionOwned: function () { return ORDER.filter(function (id) { return id.indexOf('fusion_') === 0; }); },
+    // Rapikan: buang id tak dimiliki/duplikat, potong ke 3, lalu isi slot kosong dari fusion dimiliki (hanya jika memang ada).
+    normalizeFusions: function () {
+      const own = this.fusionOwned(), seen = {}, out = [];
+      (this.fusionActive || []).forEach(function (id) { if (own.indexOf(id) >= 0 && !seen[id] && out.length < Inventory.FUSION_SLOTS) { seen[id] = 1; out.push(id); } });
+      for (let i = 0; i < own.length && out.length < this.FUSION_SLOTS; i++) { if (!seen[own[i]]) { seen[own[i]] = 1; out.push(own[i]); } }
+      this.fusionActive = out;
+      return out;
+    },
+    isActiveFusion: function (id) { return this.normalizeFusions().indexOf(id) >= 0; },
+    fusionBag: function () { const a = this.normalizeFusions(); return this.fusionOwned().filter(function (id) { return a.indexOf(id) < 0; }); },
+    // Pemeriksaan integritas (dipakai tes): tidak ada duplikat, tidak ada yang hilang, aktif <= 3.
+    fusionAudit: function () {
+      const own = this.fusionOwned(), a = this.normalizeFusions(), bag = this.fusionBag(), all = a.concat(bag);
+      const uniq = all.filter(function (x, i) { return all.indexOf(x) === i; });
+      return { owned: own.length, active: a.length, bag: bag.length, ok: a.length <= this.FUSION_SLOTS && uniq.length === all.length && all.length === own.length && own.every(function (x) { return all.indexOf(x) >= 0; }) };
+    },
+    // Info tampilan: nama, rarity (dari tingkat boss penghasil kedua inti), deskripsi.
+    fusionInfo: function (id) {
+      const el = ELEMENTS[id], pr = parseFusionId(id); if (!el || !pr) return null;
+      const TIER = { terracore: 0, windcrest: 1, tidalheart: 2, frostheart: 3, fireblaze: 4, lightning: 5 };
+      const NAME = { fireblaze: 'Api', tidalheart: 'Air', terracore: 'Tanah', windcrest: 'Angin', lightning: 'Petir', frostheart: 'Es' };
+      const sum = TIER[pr[0]] + TIER[pr[1]];
+      const r = sum <= 3 ? ['Rare', '#6fb7ff'] : sum <= 6 ? ['Epic', '#c58bff'] : sum <= 8 ? ['Legendary', '#ffb347'] : ['Mythic', '#ff6f9c'];
+      return { id: id, name: el.name, color: el.css, rarity: r[0], rarityColor: r[1], pair: NAME[pr[0]] + ' + ' + NAME[pr[1]],
+        desc: 'Gabungan ' + NAME[pr[0]] + ' + ' + NAME[pr[1]] + '. Skill: ' + el.s1.name + ' · ' + el.s2.name + ' · Ultimate ' + el.ult.name + '.' };
+    },
+    // Tukar: slot aktif `slot` (0-2) <-> Fusion `bagId` dari tas. Atomik: semua validasi dulu, baru ubah state.
+    swapFusion: function (slot, bagId) {
+      if (Stats.dead || Arena.active) { UI.toast('Tidak bisa mengganti Fusion saat ini', 'warn'); return false; }
+      const act = this.normalizeFusions(), own = this.fusionOwned();
+      if (own.indexOf(bagId) < 0) { UI.toast('Fusion tidak dimiliki', 'warn'); return false; }
+      if (act.indexOf(bagId) >= 0) { UI.toast('Fusion itu sudah aktif', 'warn'); return false; }
+      if (!(slot >= 0 && slot < this.FUSION_SLOTS) || slot >= act.length) { UI.toast('Pilih slot Fusion aktif yang akan diganti', 'warn'); return false; }
+      const old = act[slot], next = act.slice(); next[slot] = bagId;
+      this.fusionActive = next;                       // old otomatis kembali ke tas (dihitung dari dimiliki - aktif)
+      if (Combat && Combat.element === old) Combat.setElement(bagId, true);   // sedang memakai yang dikeluarkan -> pindah ke penggantinya (fusion->fusion: tanpa biaya, aturan lama)
+      Stats.saveLocal();
+      if (UI.ready) { UI.renderPicker(); UI.renderFusionBag && UI.renderFusionBag(); }
+      UI.toast(ELEMENTS[bagId].name + ' dipasang; ' + ELEMENTS[old].name + ' masuk Tas Fusion', 'good');
+      return true;
+    },
     fuse: function (a,b) {
       // Hanya dua inti boss berbeda yang valid; validasi dilakukan sebelum item disentuh.
       if(CORE_IDS.indexOf(a)<0||CORE_IDS.indexOf(b)<0||a===b){UI.toast('Pilih dua inti boss yang berbeda','warn');return false;}
@@ -166,12 +215,13 @@
       const fusedName=ELEMENTS[id].name;
       this.items[a]--;this.items[b]--;
       this.items[id]=(this.items[id]||0)+1;
+      const wasActive = this.normalizeFusions().indexOf(id) >= 0;   // masih ada slot kosong -> langsung aktif; jika penuh -> Tas Fusion
       if(UI.ready){
         UI.renderPicker();
         UI.renderInventory();
       }
       Stats.saveLocal();
-      UI.toast('Fusion terbuka: '+fusedName+'!','good');
+      UI.toast('Fusion terbuka: '+fusedName+(wasActive?' (slot aktif)':' (masuk Tas Fusion, 3 slot aktif penuh)')+'!','good');
       return true;
     },
     use: function (id) {
@@ -233,6 +283,7 @@
         items: Object.assign({}, Inventory.items),
         element: Combat && ELEMENTS[Combat.element] ? Combat.element : 'fire',
         fusions: ORDER.filter(function (id) { return id.indexOf('fusion_') === 0; }),
+        fusionActive: Inventory.normalizeFusions().slice(),
         bosses: Object.keys(defeated).filter(function (k) { return defeated[k]; }),
         bossDefeats: (J.Bosses && J.Bosses.exportDefeats) ? J.Bosses.exportDefeats() : {},
         quests: Quests.list && Quests.list.length ? Quests.list.map(function (q) { return { state: q.state, progress: q.progress }; }) : (this.pendingQuests || []),
@@ -267,6 +318,8 @@
       if (Array.isArray(d.fusions)) d.fusions.forEach(addF);
       if (d.fusionElements && typeof d.fusionElements === 'object') Object.keys(d.fusionElements).forEach(addF);
       out.fusions = fus;
+      out.fusionActive = [];   // save lama tidak punya field ini -> diisi otomatis saat dimuat
+      if (Array.isArray(d.fusionActive)) d.fusionActive.forEach(function (id) { if (typeof id === 'string' && fus.indexOf(id) >= 0 && out.fusionActive.indexOf(id) < 0 && out.fusionActive.length < 3) out.fusionActive.push(id); });
       out.story = (J.Story && J.Story.sanitize) ? J.Story.sanitize(d.story) : null;
       out.items = {};
       if (d.items && typeof d.items === 'object') Object.keys(d.items).forEach(function (k) {
@@ -295,9 +348,13 @@
       this.exp = Math.min(this.expNext - 1, c.exp);
       this.hp = c.hp > 0 ? Math.min(this.maxHp, Math.max(1, c.hp)) : this.maxHp;
       this.mp = c.mp > 0 ? Math.min(this.maxMp, c.mp) : this.maxMp;
+      Inventory.fusionActive = [];
       c.fusions.forEach(function (id) { const p = parseFusionId(id); if (p) Inventory.makeFusion(p[0], p[1]); });
+      // Slot aktif: pakai yang tersimpan; save lama -> elemen fusion yang sedang dipakai lebih dulu, sisanya urut terbuka.
+      Inventory.fusionActive = c.fusionActive.length ? c.fusionActive.slice() : (c.element && c.element.indexOf('fusion_') === 0 && c.fusions.indexOf(c.element) >= 0 ? [c.element] : []);
+      Inventory.normalizeFusions();
       Object.keys(c.items).forEach(function (k) { if (k in Inventory.items || ELEMENTS[k]) Inventory.items[k] = c.items[k]; });
-      this.savedElement = ELEMENTS[c.element] ? c.element : 'fire';
+      this.savedElement = ELEMENTS[c.element] && (c.element.indexOf('fusion_') !== 0 || Inventory.isActiveFusion(c.element)) ? c.element : 'fire';
       this.defeatedBosses = {}; c.bosses.forEach(function (b) { Stats.defeatedBosses[b] = true; });
       if (J.Bosses && J.Bosses.loadDefeats) J.Bosses.loadDefeats(c.bossDefeats);
       this.pendingQuests = c.quests;
@@ -1252,16 +1309,28 @@
         const spot=findFreeSpot(r.island.x+r.dx,r.island.z+r.dz,base.radius+1);
         this.reg({ kind: 'plain', def: def, x: spot.x, z: spot.z, poolKey: 'r:' + r.name,
           setup: function (mob) { if (mob.mats[0] && mob.mats[0].color) mob.mats[0].color.setHex(r.tint); mob.biome = r.island.biome; } });
+        // V1.2.3: pulau lebih luas -> 4 monster biasa tambahan, tersebar relatif terhadap titik tiba (bukan di zona aman / dekat boss)
+        const sp = r.island.spawn;
+        if (sp) {
+          const sa = Math.atan2(sp.dz, sp.dx), R = r.island.radius;
+          [[1.2, 0.5], [-1.2, 0.5], [2.0, 0.4], [-2.0, 0.4]].forEach(function (o) {
+            const a = sa + o[0], rr = R * o[1];
+            const s2 = findFreeSpot(r.island.x + Math.cos(a) * rr, r.island.z + Math.sin(a) * rr, base.radius + 1);
+            if (Math.hypot(s2.x - (r.island.x + sp.dx), s2.z - (r.island.z + sp.dz)) < J.Config.safeRadius + 12) return;   // jangan di zona aman
+            this.reg({ kind: 'plain', def: def, x: s2.x, z: s2.z, poolKey: 'r:' + r.name,
+              setup: function (mob) { if (mob.mats[0] && mob.mats[0].color) mob.mats[0].color.setHex(r.tint); mob.biome = r.island.biome; } });
+          }, this);
+        }
       }
       // Satu boss unik di setiap pulau. Boss memakai AI monster yang sama,
       // tetapi model diperbesar, HP/damage tinggi, dan inti boss dijamin jatuh.
       const bosses = [
         { island:Config.islands[0], base:'golem', name:'Verdant Colossus', title:'BOSS PULAU AWAL', dx:72, dz:48, hp:5400, dmg:44, def:0.10, tint:0x70a85b, core:'terracore', weak:'fire', radius:2.5, scale:2.05, exp:850 },
-        { island:Config.islands[1], base:'golem', name:'Ancient Root Titan', title:'BOSS PULAU HUTAN', dx:-22, dz:25, hp:7800, dmg:54, def:0.12, tint:0x397c45, core:'windcrest', weak:'fire', radius:2.8, scale:2.25, exp:1100 },
-        { island:Config.islands[2], base:'slime', name:'Abyssal Tide Serpent', title:'BOSS PULAU KARANG', dx:18, dz:-20, hp:10800, dmg:62, def:0.14, tint:0x258fbd, core:'tidalheart', weak:'lightning', radius:2.7, scale:2.7, exp:1400 },
-        { island:Config.islands[3], base:'golem', name:'Frostbound Behemoth', title:'BOSS PULAU SALJU', dx:-18, dz:22, hp:14500, dmg:72, def:0.16, tint:0x75c9e8, core:'frostheart', weak:'fire', radius:3.0, scale:2.45, exp:1800 },
-        { island:Config.islands[4], base:'golem', name:'Inferno Tyrant', title:'BOSS PULAU VULKANIK', dx:20, dz:22, hp:18000, dmg:84, def:0.18, tint:0xc64a28, core:'fireblaze', weak:'water', radius:3.2, scale:2.7, exp:2300 },
-        { island:Config.islands[5], base:'imp', name:'Tempest Archon', title:'BOSS PULAU LANGIT', dx:-18, dz:-18, hp:22500, dmg:94, def:0.20, tint:0xffd84a, core:'lightning', weak:'earth', radius:2.8, scale:2.8, exp:3000 }
+        { island:Config.islands[1], base:'golem', name:'Ancient Root Titan', title:'BOSS PULAU HUTAN', dx:-60, dz:68, hp:7800, dmg:54, def:0.12, tint:0x397c45, core:'windcrest', weak:'fire', radius:2.8, scale:2.25, exp:1100 },
+        { island:Config.islands[2], base:'slime', name:'Abyssal Tide Serpent', title:'BOSS PULAU KARANG', dx:61, dz:-68, hp:10800, dmg:62, def:0.14, tint:0x258fbd, core:'tidalheart', weak:'lightning', radius:2.7, scale:2.7, exp:1400 },
+        { island:Config.islands[3], base:'golem', name:'Frostbound Behemoth', title:'BOSS PULAU SALJU', dx:-57, dz:70, hp:14500, dmg:72, def:0.16, tint:0x75c9e8, core:'frostheart', weak:'fire', radius:3.0, scale:2.45, exp:1800 },
+        { island:Config.islands[4], base:'golem', name:'Inferno Tyrant', title:'BOSS PULAU VULKANIK', dx:61, dz:67, hp:18000, dmg:84, def:0.18, tint:0xc64a28, core:'fireblaze', weak:'water', radius:3.2, scale:2.7, exp:2300 },
+        { island:Config.islands[5], base:'imp', name:'Tempest Archon', title:'BOSS PULAU LANGIT', dx:-54, dz:-54, hp:22500, dmg:94, def:0.20, tint:0xffd84a, core:'lightning', weak:'earth', radius:2.8, scale:2.8, exp:3000 }
       ];
       for (const b of bosses) {
         const base=MONSTER_TYPES[b.base];
@@ -1493,6 +1562,7 @@
     update: function (dt) {
       const pp = Player.pos;
       if (J.Chunks) J.Chunks.update(dt);
+      const playerSafe = !Arena.active && !!(J.World && J.World.inSafeZone && J.World.inSafeZone(pp.x, pp.z));   // zona aman titik tiba
 
       // peluru monster
       for (let i = this.projs.length - 1; i >= 0; i--) {
@@ -1533,6 +1603,8 @@
 
         const dx = pp.x - m.pos.x, dz = pp.z - m.pos.z, dp = Math.hypot(dx, dz) || 0.0001;
         if (!Arena.active && dp > 105 && m.state === 'patrol') continue;
+        // V1.2.3: zona aman titik tiba — monster/boss tidak memulai agro (kecuali sedang diserang: aggroT > 0)
+        const safeZ = !Arena.active && playerSafe && !m.def.story && m.aggroT <= 0;
 
         if (m.def.story && J.Story && !m.dead) { try { J.Story.think(m, dp, dt); } catch (e) { console.warn(e); } }
         if (m.stunT <= 0 && m.def.arenaAI && J.Arena2) { J.Arena2.think(m, dt); }
@@ -1540,12 +1612,12 @@
           if (Stats.dead && m.state !== 'return') { m.state = 'return'; m.cast = null; }
 
           if (m.state === 'patrol') {
-            if (!Stats.dead && (dp < D.detect || (m.aggroT > 0 && dp < 26))) m.state = 'chase';
+            if (!Stats.dead && !safeZ && (dp < D.detect || (m.aggroT > 0 && dp < 26))) m.state = 'chase';
             else this.wander(m, dt);
           }
           if (m.state === 'chase') {
             const hd = Math.hypot(m.pos.x - m.home.x, m.pos.z - m.home.z);
-            if (Stats.dead || hd > D.leash || (dp > D.detect * 1.8 && m.aggroT <= 0)) m.state = 'return';
+            if (Stats.dead || safeZ || hd > D.leash || (dp > D.detect * 1.8 && m.aggroT <= 0)) m.state = 'return';
             else {
               this.face(m, dx, dz, dt);
               const want = D.ranged ? D.range - 1 : D.range * 0.85;
@@ -1979,6 +2051,7 @@
       if (!ELEMENTS[id]) return;
       if ((id === 'shadow' || id === 'light' || id === 'duality') && !(J.Story && J.Story.st && J.Story.st.el && J.Story.st.el[id])) return;   // hanya lewat cerita
       const toFu = id.indexOf('fusion_') === 0, fromFu = this.element && this.element.indexOf('fusion_') === 0;
+      if (toFu && !Inventory.isActiveFusion(id)) { if (fromUser) UI.toast('Fusion ini ada di Tas Fusion. Pasang ke slot aktif dulu.', 'warn'); return; }   // V1.2.3: hanya 3 Fusion aktif yang bisa dipakai
       if (fromUser && id === this.element) return;
       if (fromUser && toFu && !fromFu) {
         // Fusion menyerap hampir seluruh mana: butuh mana minimal, lalu tersisa 1
@@ -2090,18 +2163,25 @@
       return { dir: new THREE.Vector3(fx, 0, fz), target: null };
     },
 
+    /* V1.2.3: biaya Ultimate = 80% dari MAX MANA (bukan sisa mana), berlaku untuk semua Ultimate pemain. */
+    ULT_MANA_PCT: 0.8,
+    ultCost: function () { return Math.max(1, Math.round(Stats.maxMp * this.ULT_MANA_PCT)); },
+    /* biaya mana efektif sebuah slot (satu-satunya tempat aturan biaya; dipakai cek, potong, dan tampilan) */
+    slotCost: function (slot, sk) { return slot === 'ult' ? this.ultCost() : sk.mana; },
+
     /* slot: 'basic' | 's1' | 's2' | 'ult' */
     cast: function (slot) {
       if (!this.canAct()) return false;
       const el = ELEMENTS[this.element], sk = el[slot], key = el.id + ':' + slot;
       if ((this.cd[key] || 0) > 0) return !!(J.Fusion && J.Fusion.recast && J.Fusion.recast(slot, el));
-      if (Stats.mp < sk.mana) { UI.toast('Mana tidak cukup', 'warn'); UI.noMana(slot); return false; }
+      const cost = this.slotCost(slot, sk);
+      if (Stats.mp < cost) { UI.toast(slot === 'ult' ? 'Mana tidak cukup untuk Ultimate (butuh ' + cost + ', punya ' + Math.floor(Stats.mp) + ')' : 'Mana tidak cukup', 'warn'); UI.noMana(slot); return false; }
       const aim = this.aim();
       if (this.useCamAim()) { Player.heading = Math.atan2(aim.dir.x, aim.dir.z); if (Player.model) Player.model.rotation.y = Player.heading; }
       if (sk.type === 'dash' && J.Skills) aim.dir = J.Skills.dashDir(aim);
       if (sk.type === 'chain' && !aim.target) { UI.toast('Tidak ada target di dekat', 'warn'); return false; }
 
-      Stats.mp -= sk.mana;
+      Stats.mp = Math.max(0, Stats.mp - cost);   // dipotong tepat sekali, setelah semua pengecekan lolos
       if(AudioManager)AudioManager.effect(slot==='basic'?'basic':slot==='ult'?'ultimate':'skill', el.id, slot);
       this.cd[key] = sk.cd;
       Player.heading = Math.atan2(aim.dir.x, aim.dir.z);
@@ -2425,7 +2505,7 @@
       ['lvText', 'buffText', 'hpFill', 'hpText', 'mpFill', 'mpText', 'expFill', 'expText',
         'qName', 'qDesc', 'qProg', 'btnInteract', 'btnAttack', 'btnSkill1', 'btnSkill2', 'btnUlt',
         'bnAttack', 'bnSkill1', 'bnSkill2', 'bnUlt', 'dialog', 'inventory', 'invStats', 'invList',
-        'toasts', 'banner', 'hurtFlash', 'deathBox', 'elemBar', 'btnMap', 'mapPanel', 'mapDestinations', 'travelLoading', 'travelTitle', 'travelSubtitle'].forEach(function (id) { e[id] = $(id); });
+        'toasts', 'banner', 'hurtFlash', 'deathBox', 'fusionBag', 'elemBar', 'btnMap', 'mapPanel', 'mapDestinations', 'travelLoading', 'travelTitle', 'travelSubtitle'].forEach(function (id) { e[id] = $(id); });
 
       // pemilih elemen: tab ELEMEN (6 dasar) dan tab FUSION (15, yang belum terbuka terkunci)
       this.ebtns = {}; this.pickTab = 'el';
@@ -2456,6 +2536,8 @@
       e.btnMap.addEventListener('pointerdown', function (ev) { ev.preventDefault(); self.toggleMap(); });
       $('mapClose').addEventListener('click', function () { self.setModal(null); });
       $('invClose').addEventListener('click', function () { self.setModal(null); });
+      $('fbClose').addEventListener('click', function () { self.setModal(null); });
+      $('fbSwap').addEventListener('click', function () { self.doFusionSwap(); });
       $('invTabs').addEventListener('click', function (ev) { const b = ev.target.closest('[data-filter]'); if (!b) return; self.invFilter = b.dataset.filter; self.renderInventory(); });
       $('btnRespawn').addEventListener('click', function () { Stats.respawn(); });
 
@@ -2516,19 +2598,72 @@
         list.appendChild(b); if (!locked) self.ebtns[id] = b;
       };
       // hanya Fusion yang SUDAH digabung yang ditampilkan; yang belum didapat disembunyikan
-      const owned = J.Fusion ? J.Fusion.KEYS.filter(function (key) { return !!ELEMENTS['fusion_' + J.Fusion.pairOf(key).join('_')]; }) : [];
+      const owned = Inventory.fusionOwned();
       const ftab = bar.querySelector('.ptab[data-t="fu"]'); if (ftab) ftab.style.display = owned.length ? '' : 'none';
       if (!owned.length && this.pickTab === 'fu') { this.pickTab = 'el'; bar.querySelectorAll('.ptab').forEach(function (t) { t.classList.toggle('sel', t.dataset.t === 'el'); }); bar.classList.remove('tab-fu'); }
-      if (this.pickTab === 'fu' && J.Fusion) {
-        owned.forEach(function (key) {
-          const pairs = J.Fusion.pairOf(key), id = 'fusion_' + pairs.join('_'), d = J.Fusion.DATA[key];
-          mk(id, d.name, '#' + d.color.toString(16).padStart(6, '0'), false);
-        });
+      if (this.pickTab === 'fu') {
+        // V1.2.3: hanya maksimal 3 Fusion aktif yang tampil; sisanya ada di Tas Fusion
+        Inventory.normalizeFusions().forEach(function (id) { const inf = Inventory.fusionInfo(id); if (inf) mk(id, inf.name, inf.color, false); });
+        const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'ebtn fu bagbtn'; tb.style.setProperty('--c', '#e5b85c');
+        tb.textContent = '🎒 TAS (' + Inventory.fusionBag().length + ')';
+        tb.addEventListener('pointerdown', function (ev) { ev.preventDefault(); if (self.modal || Stats.dead) return; self.openFusionBag(); });
+        list.appendChild(tb);
       } else {
         ORDER.filter(function (id) { return id.indexOf('fusion_') < 0; }).forEach(function (id) { mk(id, ELEMENTS[id].name, ELEMENTS[id].css, false); });
       }
       this.refreshSelected && this.refreshSelected();
       for (const id in this.ebtns) this.ebtns[id].classList.toggle('sel', id === Combat.element);
+    },
+    /* ===== Menu Tas Fusion (V1.2.3) ===== */
+    fbSel: { slot: -1, bag: null }, fbInfo: null,
+    openFusionBag: function () { this.fbSel = { slot: -1, bag: null }; this.fbInfo = null; this.setModal('fusionbag'); },
+    doFusionSwap: function () {
+      const sel = this.fbSel; if (sel.slot < 0 || !sel.bag) return;
+      if (Inventory.swapFusion(sel.slot, sel.bag)) { this.fbSel = { slot: -1, bag: null }; this.renderFusionBag(); }
+    },
+    renderFusionBag: function () {
+      if (this.modal !== 'fusionbag') return;
+      const self = this, act = Inventory.normalizeFusions(), all = Inventory.fusionOwned();
+      const A = $('fbActive'), B = $('fbBag'); A.innerHTML = ''; B.innerHTML = '';
+      const sel = this.fbSel;
+      if (sel.bag && all.indexOf(sel.bag) < 0) sel.bag = null;
+      if (sel.slot >= act.length) sel.slot = -1;
+      const card = function (id, cls, badge) {
+        const inf = Inventory.fusionInfo(id), b = document.createElement('button');
+        b.type = 'button'; b.className = 'fb-card ' + cls; b.style.setProperty('--c', inf.color);
+        const bd = document.createElement('span'); bd.className = 'fb-badge'; bd.textContent = badge;
+        const nm = document.createElement('b'); nm.className = 'fb-name'; nm.textContent = inf.name;
+        const rr = document.createElement('span'); rr.className = 'fb-rar'; rr.style.color = inf.rarityColor; rr.textContent = inf.rarity;
+        b.appendChild(bd); b.appendChild(nm); b.appendChild(rr); return b;
+      };
+      for (let i = 0; i < Inventory.FUSION_SLOTS; i++) {
+        const id = act[i];
+        if (!id) { const e = document.createElement('div'); e.className = 'fb-card empty'; e.textContent = 'SLOT ' + (i + 1) + ' KOSONG'; A.appendChild(e); continue; }
+        const b = card(id, 'active' + (sel.slot === i ? ' sel' : ''), '● AKTIF · SLOT ' + (i + 1));
+        b.addEventListener('click', function () { self.fbSel.slot = (self.fbSel.slot === i ? -1 : i); self.fbInfo = id; self.renderFusionBag(); });
+        A.appendChild(b);
+      }
+      all.forEach(function (id) {
+        const isAct = act.indexOf(id) >= 0;
+        const b = card(id, isAct ? 'inuse' : 'stored' + (sel.bag === id ? ' sel' : ''), isAct ? 'AKTIF' : '🎒 TAS');
+        b.addEventListener('click', function () { if (!isAct) self.fbSel.bag = (self.fbSel.bag === id ? null : id); self.fbInfo = id; self.renderFusionBag(); });
+        B.appendChild(b);
+      });
+      if (!all.length) B.innerHTML = '<div class="inv-empty">Belum ada Fusion. Gabungkan dua Inti Boss di TAS PETUALANG.</div>';
+      $('fbActiveCount').textContent = act.length + ' / ' + Inventory.FUSION_SLOTS;
+      $('fbBagCount').textContent = all.length + ' DIMILIKI · ' + (all.length - act.length) + ' DI TAS';
+      const inf = this.fbInfo && all.indexOf(this.fbInfo) >= 0 ? Inventory.fusionInfo(this.fbInfo) : null, D = $('fbDetail');
+      if (inf) {
+        D.innerHTML = '';
+        const h = document.createElement('div'); h.className = 'fb-dname'; h.style.color = inf.color; h.textContent = inf.name;
+        const r = document.createElement('span'); r.className = 'fb-drar'; r.style.color = inf.rarityColor; r.style.borderColor = inf.rarityColor; r.textContent = inf.rarity.toUpperCase();
+        const st = document.createElement('span'); st.className = 'fb-dstate'; st.textContent = act.indexOf(inf.id) >= 0 ? 'AKTIF (slot ' + (act.indexOf(inf.id) + 1) + ')' : 'DI TAS';
+        const p = document.createElement('p'); p.textContent = inf.desc;
+        h.appendChild(r); h.appendChild(st); D.appendChild(h); D.appendChild(p);
+      } else D.innerHTML = '<p>Ketuk sebuah Fusion untuk melihat nama, rarity, dan deskripsinya.</p>';
+      const btn = $('fbSwap'), ok = sel.slot >= 0 && !!sel.bag;
+      btn.disabled = !ok;
+      btn.textContent = ok ? 'GANTI ' + ELEMENTS[act[sel.slot]].name.toUpperCase() + ' → ' + ELEMENTS[sel.bag].name.toUpperCase() : '1) PILIH SLOT AKTIF  2) PILIH FUSION DARI TAS';
     },
     noMana: function (slot) {
       const map = { s1: 'btnSkill1', s2: 'btnSkill2', ult: 'btnUlt' };
@@ -2543,7 +2678,7 @@
       this.el.bnAttack.textContent = el.basic.name;
       this.el.bnSkill1.textContent = el.s1.name;
       this.el.bnSkill2.textContent = el.s2.name;
-      this.el.bnUlt.textContent = el.ult.name;
+      this.el.bnUlt.textContent = el.ult.name + ' · ' + Combat.ultCost() + ' MP';
       for (const id in this.ebtns) this.ebtns[id].classList.toggle('sel', id === Combat.element);
     },
 
@@ -2554,9 +2689,11 @@
       this.el.dialog.style.display = name === 'dialog' ? 'block' : 'none';
       this.el.inventory.style.display = name === 'inventory' ? 'block' : 'none';
       this.el.mapPanel.style.display = name === 'map' ? 'block' : 'none';
+      this.el.fusionBag.style.display = name === 'fusionbag' ? 'block' : 'none';
       if (name) { Input.attackHeld = false; Player.locked = true; }
       if (name === 'inventory') this.renderInventory();
       if (name === 'map') this.renderMap();
+      if (name === 'fusionbag') this.renderFusionBag();
     },
 
     toggleInventory: function () {
@@ -2576,6 +2713,21 @@
        (Perbaikan: sebelumnya memakai titik tetap dan ketinggian absolut sehingga gagal di Pulau Langit.) */
     pickSpawn: function (island) {
       const base = island.baseHeight || 0;
+      // V1.2.3: pulau dengan `spawn` terkonfigurasi -> tiba di titik aman (jauh dari boss); cari titik bebas terdekat.
+      const sp = J.World.spawnPoint(island);
+      if (sp) {
+        for (let r = 0; r <= 20; r += 2) {
+          const steps = r === 0 ? 1 : 12;
+          for (let i = 0; i < steps; i++) {
+            const a = (i / steps) * Math.PI * 2, x = sp.x + Math.cos(a) * r, z = sp.z + Math.sin(a) * r;
+            const h = Game.heightAt(x, z);
+            if (!Number.isFinite(h) || !(h - base > 0.8)) continue;
+            let ok = true;
+            for (const c of Game.colliders) { if (Math.hypot(c.x - x, c.z - z) < c.r + 1.8) { ok = false; break; } }
+            if (ok) return { x: x, z: z };
+          }
+        }
+      }
       for (let r = 12; r <= Math.min(60, island.radius * 0.6); r += 4) {
         for (let i = 0; i < 16; i++) {
           const a = Math.PI / 2 + (i / 16) * Math.PI * 2, x = island.x + Math.cos(a) * r, z = island.z + Math.sin(a) * r;
@@ -2760,7 +2912,8 @@
         const btn = pair[1], cdEl = btn.querySelector('.cd'), ct = btn.querySelector('.ct');
         cdEl.style.height = (c > 0 ? c / sk.cd * 100 : 0).toFixed(0) + '%';
         setText(ct, c > 0 ? String(Math.ceil(c)) : '');
-        btn.style.opacity = (c <= 0 && s.mp < sk.mana) ? '0.55' : '1';
+        btn.style.opacity = (c <= 0 && s.mp < Combat.slotCost(pair[0], sk)) ? '0.55' : '1';
+        if (pair[0] === 'ult') setText(e.bnUlt, sk.name + ' · ' + Combat.ultCost() + ' MP');   // biaya ikut MAX MANA (naik saat level up)
       }
       const ca = Combat.cd[el.id + ':basic'] || 0;
       e.btnAttack.style.filter = ca > 0 ? 'brightness(0.8)' : '';
