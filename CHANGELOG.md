@@ -1,3 +1,22 @@
+# V1.5.0 - Massive World Expansion
+## File baru
+`world2.js` (toolkit, Gunung Rumah, Volcano Island), `world2b.js` (Ice Kingdom, Primitive Village, Reef/Amethyst entrance), `world2c.js` (Sky Island, Zeus Kingdom, Gerbang Zeus + kunci, interior gua), `world2m.js` (manajer: culling Render Distance, tekstur ulang alam lama, tick region), `npcs3.js` (sistem Folk: 18 warga Ice Golem + Raja Glacius XII, penduduk Primitive Village, PIKLI, Zeus + makhluk langit, kelelawar Amethyst Cave).
+## File diubah
+`game.js` (fitur terrain: gunung, vulkano, dataran, pulau langit melayang, jembatan; segmen mesh 270), `rpg.js` (item Kunci Gerbang Zeus), `v14_core.js` (RD.scan inkremental, reset ikut hapus save dunia), `index.html` (V1.5.0).
+## Fitur
+- Volcano Island: kawah+lava, sungai lava, desa terbengkalai, tengkorak, asap/ember, damage lava.
+- Sky Island: pulau melayang, awan, jembatan, reruntuhan, petir; jalur ke Zeus Kingdom.
+- Ice Kingdom (bukan zona monster): istana, raja, rumah, plaza, kios, danau beku, gua es; 18 warga Ice Golem dengan rutinitas, dialog, tidak menyerang. Raja Glacius XII (model & mahkota berbeda, singgasana).
+- Primitive Village: rumah kayu, jembatan, api unggun, penduduk, pemburu.
+- Amethyst Cave: lorong, kristal, kelelawar (15, terbang, menyerang, HP/damage), Kunci Gerbang Zeus (masuk inventori).
+- Gerbang Zeus terkunci tanpa kunci (guard anti-teleport/tembus), animasi buka + petir, status tersimpan (`jkm_world2_v1`).
+- Zeus Kingdom: istana, pilar, singgasana, mural, Zeus, petunjuk Arthur.
+- PIKLI (penjelajah, bukan monster): jalan/lari, pindah kamp, dialog info & petunjuk.
+- Render Distance 4 level kini juga memengaruhi bangunan/dekor/vegetasi dunia baru; pohon/batu lama diberi tekstur & skala baru.
+- Tidak ada misi baru (sesuai keputusan CEO).
+## Belum / catatan
+Tanpa boss baru, tanpa Ice Golem musuh; rework monumen pulau lama hanya sebagian; tes Android nyata, audio, balance belum dilakukan.
+
 # V1.4.0 - Tahap 1 (skill, Render Distance, Reset, Yogi)
 - Fix Bayang transparan: manajer Ghost berbasis state (opacity/warna dipulihkan otomatis saat efek habis / ganti elemen).
 - Shadow: serangan dasar, Shadow Claw (tangan 5 jari), Devouring Shadow (3 dtk, CD 12, monster biasa 1 hit, boss damage skala), Shadow Smoke (asap), Shadow Entity (aura/tanduk/mata), Entitas x3, Shadow Dragon area (boss 600 dmg), naga Entity Ult baru.

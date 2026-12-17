@@ -28,7 +28,7 @@
   const MAX_LEVEL = 30;
   const SAVE_KEY = 'jkm_elemental_profile_v1';
   const CORE_IDS = ['fireblaze', 'tidalheart', 'terracore', 'windcrest', 'lightning', 'frostheart'];
-  const BASE_ITEM_IDS = ['gold', 'core', 'fire', 'stone', 'forestBloom', 'iceShard', 'magmaCore', 'coralPearl', 'skyCrystal', 'fireblaze', 'tidalheart', 'terracore', 'windcrest', 'lightning', 'frostheart', 'potion', 'shard', 'nexusFragment'];
+  const BASE_ITEM_IDS = ['gold', 'core', 'fire', 'stone', 'forestBloom', 'iceShard', 'magmaCore', 'coralPearl', 'skyCrystal', 'fireblaze', 'tidalheart', 'terracore', 'windcrest', 'lightning', 'frostheart', 'potion', 'shard', 'nexusFragment', 'zeusKey'];
   function parseFusionId(id) {
     const m = /^fusion_([a-z]+)_([a-z]+)$/.exec(String(id));
     if (!m || m[1] >= m[2] || CORE_IDS.indexOf(m[1]) < 0 || CORE_IDS.indexOf(m[2]) < 0) return null;
@@ -102,6 +102,7 @@
   try { if (J.Story) J.Story.defineElements(ELEMENTS, ORDER); } catch (e) { console.warn('Story elemen', e); }
   const ITEM_DEFS = {
     gold: { name: 'Gold', desc: 'Mata uang pulau.', color: '#f2b53c' },
+    zeusKey: { name: 'Kunci Gerbang Zeus', desc: 'Kunci emas bertatah petir dari Amethyst Cave. Membuka Gerbang Zeus di Pulau Langit.', color: '#ffd860' },
     core: { name: 'Monster Core', desc: 'Inti energi monster. Laku dijual (5 Gold).', color: '#9be37a', sell: 5 },
     fire: { name: 'Fire Crystal', desc: 'Kristal panas dari monster api. Dijual 20 Gold.', color: '#ff7a3a', sell: 20 },
     stone: { name: 'Earth Stone', desc: 'Batu bertenaga dari golem. Dijual 15 Gold.', color: '#c9a468', sell: 15 },
@@ -120,7 +121,7 @@
     shard: { name: 'Elemental Shard', desc: 'Pecahan energi elemen dari kisah Eternal Nexus.', color: '#9ad7ff' },
     nexusFragment: { name: 'Pecahan Eternal Nexus', desc: 'Pecahan kristal Nexus yang bergetar hangat.', color: '#e0b8ff' }
   };
-  const ITEM_ORDER = ['gold', 'core', 'fire', 'stone', 'forestBloom', 'iceShard', 'magmaCore', 'coralPearl', 'skyCrystal', 'fireblaze', 'tidalheart', 'terracore', 'windcrest', 'lightning', 'frostheart', 'potion', 'shard', 'nexusFragment'];
+  const ITEM_ORDER = ['gold', 'core', 'fire', 'stone', 'forestBloom', 'iceShard', 'magmaCore', 'coralPearl', 'skyCrystal', 'fireblaze', 'tidalheart', 'terracore', 'windcrest', 'lightning', 'frostheart', 'potion', 'shard', 'nexusFragment', 'zeusKey'];
   const POTION_PRICE = 25;
 
   /* ========================================================

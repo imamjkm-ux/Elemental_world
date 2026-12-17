@@ -34,7 +34,7 @@
     seed: 20260101,
     islandRadius: 250,
     meshSize: 1450,
-    meshSegments: 250,
+    meshSegments: 270,
     walkableMin: 0.2,
     treeCount: 300,
     rockCount: 150,
@@ -47,6 +47,25 @@
       { id: 'snow', name: 'Pulau Salju', x: 0, z: -420, radius: 165, minLevel: 5, biome: 'snow', spawn: { dx: 62, dz: -76 } },
       { id: 'volcano', name: 'Pulau Vulkanik', x: 420, z: 0, radius: 165, minLevel: 10, biome: 'volcano', spawn: { dx: -66, dz: -73 } },
       { id: 'sky', name: 'Pulau Langit', x: 420, z: -420, radius: 140, minLevel: 15, biome: 'sky', baseHeight: 55, spawn: { dx: 59, dz: 59 } }
+    ],
+    /* V1.5.0: fitur medan (gunung, kawah, pad pemukiman, satelit pulau langit, jembatan). Dipakai heightAt SEBELUM objek lain dibuat. */
+    features: [
+      { t: 'mound', id: 'home_mtn', x: 142, z: 0, r: 52, h: 26, col: 'rock' },
+      { t: 'volcano', id: 'volcano', x: 435, z: -10, r: 88, h: 44, cr: 15, cd: 13 },
+      { t: 'mound', id: 'ice_mtn', x: -112, z: -392, r: 46, h: 24, col: 'ice' },
+      { t: 'mound', id: 'cave_hill', x: 62, z: 476, r: 24, h: 13, col: 'amethyst' },
+      { t: 'flat', id: 'primitive', x: -345, z: 36, r: 34, h: 4.6, e: 14 },
+      { t: 'flat', id: 'icekingdom', x: -62, z: -484, r: 54, h: 5.2, e: 16 },
+      { t: 'flat', id: 'frozenlake', x: 72, z: -384, r: 24, h: 3.2, e: 8, col: 'ice' },
+      { t: 'flat', id: 'volruins', x: 492, z: -86, r: 38, h: 5.4, e: 14 },
+      { t: 'plat', id: 'sky_a', x: 250, z: -445, r: 18, h: 56, e: 5 },
+      { t: 'plat', id: 'sky_b', x: 592, z: -380, r: 18, h: 60, e: 5 },
+      { t: 'plat', id: 'sky_c', x: 360, z: -592, r: 20, h: 58, e: 5 },
+      { t: 'plat', id: 'zeus', x: 420, z: -652, r: 56, h: 72, e: 5 },
+      { t: 'strip', id: 'br_a', x1: 292, z1: -440, x2: 258, z2: -445, w: 5, h1: 53, h2: 56 },
+      { t: 'strip', id: 'br_b', x1: 560, z1: -386, x2: 584, z2: -381, w: 5, h1: 52, h2: 60 },
+      { t: 'strip', id: 'br_c', x1: 398, z1: -548, x2: 366, z2: -580, w: 5, h1: 52, h2: 58 },
+      { t: 'strip', id: 'br_z', x1: 420, z1: -552, x2: 420, z2: -600, w: 8, h1: 52, h2: 72 }
     ],
     safeRadius: 48,            // zona aman di sekitar titik tiba: monster tidak memulai agro di sini
     cloudCount: 9,
@@ -335,10 +354,54 @@
 
     heightAt: function (x, z) {
       const near = World.nearestIsland(x, z), d = near.ratio;
-      if (d > 1.02) return -3;
-      const f = Math.max(0, 1 - Math.pow(d, 2.4));
-      const n = fbm(x * 0.018 + 50, z * 0.018 + 50);
-      return (near.island.baseHeight || 0) + f * (3 + n * 9) - 3 * (1 - f);
+      let h;
+      if (d > 1.02) h = -3;
+      else {
+        const f = Math.max(0, 1 - Math.pow(d, 2.4));
+        const n = fbm(x * 0.018 + 50, z * 0.018 + 50);
+        h = (near.island.baseHeight || 0) + f * (3 + n * 9) - 3 * (1 - f);
+      }
+      const F = Config.features;
+      for (let i = 0; i < F.length; i++) {
+        const q = F[i];
+        if (q.t === 'strip') {
+          const ax = q.x2 - q.x1, az = q.z2 - q.z1, L2 = ax * ax + az * az;
+          let u = ((x - q.x1) * ax + (z - q.z1) * az) / L2; u = u < 0 ? 0 : u > 1 ? 1 : u;
+          const dd = Math.hypot(x - q.x1 - ax * u, z - q.z1 - az * u), hw = q.w / 2;
+          if (dd < hw + 1.2) { const hh = q.h1 + (q.h2 - q.h1) * u; const s = dd < hw ? 1 : 1 - (dd - hw) / 1.2; const v = -3 + (hh + 3) * s; if (v > h) h = v; }
+          continue;
+        }
+        const dx = x - q.x, dz = z - q.z, r = q.r + (q.e || 0);
+        if (dx > r || dx < -r || dz > r || dz < -r) continue;
+        const dd = Math.sqrt(dx * dx + dz * dz); if (dd >= r) continue;
+        if (q.t === 'mound') { if (dd < q.r) { const u = 1 - dd / q.r; h += q.h * u * u * (3 - 2 * u) * (0.9 + 0.1 * fbm(x * 0.05, z * 0.05)); } }
+        else if (q.t === 'volcano') {
+          if (dd < q.r) {
+            const u = dd / q.r, cu = q.cr / q.r, rim = q.h * Math.pow(1 - cu, 1.5);
+            let v = q.h * Math.pow(1 - u, 1.5); v *= (0.92 + 0.16 * fbm(x * 0.04 + 9, z * 0.04));
+            if (dd < q.cr) { const k = dd / q.cr; v = rim - q.cd * (1 - k * k); }
+            h += v;
+          }
+        }
+        else if (q.t === 'flat') { if (h > -2) { const s = dd < q.r ? 1 : 1 - (dd - q.r) / q.e; const t = s * s * (3 - 2 * s); h = h + (q.h - h) * t; } }
+        else if (q.t === 'plat') {
+          const s = dd < q.r ? 1 : 1 - (dd - q.r) / q.e; const v = -3 + (q.h + 0.35 * Math.sin(x * 0.4) * Math.cos(z * 0.35) + 3) * (s * s * (3 - 2 * s)); if (v > h) h = v;
+        }
+      }
+      return h;
+    },
+    featColor: function (x, z, h) {
+      const F = Config.features;
+      for (let i = 0; i < F.length; i++) {
+        const q = F[i]; if (!q.col && q.t !== 'volcano') continue;
+        const d = Math.hypot(x - q.x, z - q.z); if (d > q.r) continue;
+        const u = d / q.r;
+        if (q.t === 'volcano') { if (d < q.cr * 0.9) return 0x2a1a18 + (fbm(x * 0.3, z * 0.3) > 0.62 ? 0x8a2a00 : 0); return u < 0.38 ? 0x2a1c1a : u < 0.7 ? 0x3c2a26 : 0x4e332a; }
+        if (q.col === 'rock') return u < 0.4 ? 0x8a8d92 : u < 0.7 ? 0x707a64 : 0x5f8a4c;
+        if (q.col === 'ice') return u < 0.6 ? 0xeef6fb : 0xc9dfe9;
+        if (q.col === 'amethyst') return u < 0.55 ? 0x5c4f78 : 0x6f7f8a;
+      }
+      return null;
     },
 
     init: function (game) {
@@ -442,7 +505,9 @@
         const h = this.heightAt(pos.getX(i), pos.getZ(i));
         pos.setY(i, h);
         const x = pos.getX(i), z = pos.getZ(i), near = this.nearestIsland(x, z), island = near.island;
-        if (h < 0) c.set(0x8bbbc4);
+        const fc = h > 0.3 ? this.featColor(x, z, h) : null;
+        if (fc !== null) c.set(fc);
+        else if (h < 0) c.set(0x8bbbc4);
         else if (island.biome === 'sky') c.set(h > 60 ? 0xe6f4ff : 0x8bbbd3);
         else if (island.biome === 'snow') c.set(h < 1 ? 0xc8dce2 : (h > 7 ? 0xf0f7fb : 0xa8c6cf));
         else if (island.biome === 'volcano') c.set(h < 1 ? 0x8d624d : (h > 7 ? 0x51464a : 0x9a543a));
@@ -465,6 +530,19 @@
         colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
       }
       geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      // V1.5.0: tebing curam pulau langit dibuang (ditutup batuan bawah buatan world2) supaya terlihat melayang, bukan pilar.
+      (function () {
+        const idx = geo.index.array, out = [], skyI = Config.islands[5];
+        for (let t = 0; t < idx.length; t += 3) {
+          const a = idx[t], b = idx[t + 1], c2 = idx[t + 2];
+          const ya = pos.getY(a), yb = pos.getY(b), yc = pos.getY(c2);
+          const mx = (pos.getX(a) + pos.getX(b) + pos.getX(c2)) / 3, mz = (pos.getZ(a) + pos.getZ(b) + pos.getZ(c2)) / 3;
+          const hi = Math.max(ya, yb, yc), lo = Math.min(ya, yb, yc);
+          if (hi > 30 && hi - lo > 12 && mx > 200 && mz < -330) continue;   // area langit
+          out.push(a, b, c2);
+        }
+        geo.setIndex(out);
+      })();
       geo.computeVertexNormals();
       const terrainTexture = this.makeTerrainTexture();
       const terrainMaterial = new THREE.MeshStandardMaterial({
@@ -587,8 +665,6 @@
       // Landmark sederhana sebagai penanda kawasan di pulau besar.
       const makeCone = (x,z,r,h,color) => { const y=this.heightAt(x,z); const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,7),new THREE.MeshLambertMaterial({color:color,flatShading:true})); m.position.set(x,y+h/2,z); game.scene.add(m); game.colliders.push({x,z,r:r*.55}); };
       // Kawah gunung api di timur.
-      makeCone(142,0,15,27,0x67433b);
-      const lava=new THREE.Mesh(new THREE.TorusGeometry(8,.65,6,20),new THREE.MeshBasicMaterial({color:0xff6a24})); lava.rotation.x=Math.PI/2; lava.position.set(142,this.heightAt(142,0)+18,0); game.scene.add(lava);
       // Kristal es di utara.
       for(let i=0;i<5;i++){const x=-9+i*4,z=-142+(i%2)*3,y=this.heightAt(x,z);const c=new THREE.Mesh(new THREE.ConeGeometry(2.2,8+(i%3)*2,5),new THREE.MeshLambertMaterial({color:0xbcecff,flatShading:true,emissive:0x183c52}));c.position.set(x,y+4,z);c.rotation.z=(i-2)*.12;game.scene.add(c);game.colliders.push({x,z,r:1.4});}
       // Hutan tua di barat.

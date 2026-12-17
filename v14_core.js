@@ -11,14 +11,14 @@
     cur: function () { return this.levels[this.level] || this.levels.medium; },
     scan: function () {
       const G = J.Game; if (!G || !G.scene) return;
-      this.inst = [];
+      const have = this.inst.map(function (e) { return e.o; });
       G.scene.children.forEach(function (o) {
-        if (!o.isInstancedMesh || o.userData.rdSkip) return;
+        if (!o.isInstancedMesh || o.userData.rdSkip || have.indexOf(o) >= 0) return;
         const n = o.count, src = new Float32Array(o.instanceMatrix.array.slice(0, n * 16));
         const col = o.instanceColor ? new Float32Array(o.instanceColor.array.slice(0, n * 3)) : null;
         RD.inst.push({ o: o, n: n, src: src, col: col });
       });
-      this.ready = true;
+      this.ready = true; this.px = 1e9;
     },
     set: function (name, silent) {
       if (!this.levels[name]) name = 'medium';
@@ -79,7 +79,7 @@
   }
   J.resetGame = function () {
     try { if (J.rpg && J.rpg.Stats) J.rpg.Stats.importing = true; } catch (e) { }
-    try { localStorage.removeItem('jkm_elemental_profile_v1'); localStorage.removeItem('jkm_yogi_v1'); } catch (e) { }
+    try { localStorage.removeItem('jkm_elemental_profile_v1'); localStorage.removeItem('jkm_yogi_v1'); localStorage.removeItem('jkm_world2_v1'); } catch (e) { }
     try { if (J.Quality) J.Quality.saveSettings(); } catch (e) { }
     J.resetDone = true;
     if (window.__JKM_NO_RELOAD) return;
