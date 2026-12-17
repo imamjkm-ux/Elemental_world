@@ -1,3 +1,13 @@
+# V1.4.0 - Tahap 1 (skill, Render Distance, Reset, Yogi)
+- Fix Bayang transparan: manajer Ghost berbasis state (opacity/warna dipulihkan otomatis saat efek habis / ganti elemen).
+- Shadow: serangan dasar, Shadow Claw (tangan 5 jari), Devouring Shadow (3 dtk, CD 12, monster biasa 1 hit, boss damage skala), Shadow Smoke (asap), Shadow Entity (aura/tanduk/mata), Entitas x3, Shadow Dragon area (boss 600 dmg), naga Entity Ult baru.
+- Light: jejak emas, Light Dash, perisai kristal, Supernova (6 pilar, boss beku sementara sampai ult selesai), Divine Light (sayap berbulu, animasi terbang, laser mengalir).
+- Duality: Sword Slash, Shadow Dash (klon bentuk pemain), Shadow Speed, Day & Night (langit benar-benar berganti siang/malam).
+- Pengaturan Jarak Render Rendah/Sedang/Tinggi/Ultra (tersimpan): culling pohon/batu instance + radius chunk monster; monster yang sedang bertarung tidak dihilangkan.
+- RESET GAME di Pengaturan (konfirmasi BATAL/RESET, pengaturan grafis tetap).
+- NPC Yogi (ksatria): 1. IKUT BERTARUNG, 2. aku akan pergi, 3. JAGA DESA; melee, perisai, bisa tumbang & dihidupkan dengan Ramuan HP, mundur ke desa saat HP rendah.
+- BELUM (Tahap 2): gunung/vulkano, pulau langit melayang, Ice Kingdom, Primitive Village, Amethyst Cave, Zeus Kingdom, PIKLI, ulang tekstur pulau awal.
+
 # V1.3.0 (digabung dengan V1.2.3 fix-misi: pulau diperluas, titik tiba aman, perbaikan Quest Log, Tas Fusion) — Boss Overhaul, Skill Elemen & Portal Dimensi
 
 ## File baru

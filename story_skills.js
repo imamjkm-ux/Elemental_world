@@ -32,9 +32,8 @@
   /* ---------- damage + reaksi Light/Shadow ---------- */
   function hit(m, mul, el, sk, src, fixed) {
     if (m.dead) return 0; const Co = Cx().Combat;
-    if (SK.mode === 'eclipse' && el === 'light' && src === 'player') el = 'shadow';
     const d = fixed != null ? { amount: fixed, crit: false, fixed: true } : Co.dmg(mul);
-    const duo = Co.element === 'duality' || SK.mode === 'eclipse';
+    const duo = Co.element === 'duality' || SK.mode === 'daynight';
     if (duo && !fixed) {
       if (el === 'light' && m.shT > 0) { d.amount = Math.round(d.amount * 1.45); react(m, 'PURIFIKASI', 0xffe08a); }
       else if (el === 'shadow' && m.liT > 0) { d.amount = Math.round(d.amount * 1.3); react(m, 'GERHANA', 0xb06aff); if (sk) sk = Object.assign({}, sk, { slow: { t: 2, f: 0.5 } }); else sk = { slow: { t: 2, f: 0.5 } }; }
@@ -80,8 +79,37 @@
   function fwd() { const h = PL().heading; return { x: Math.sin(h), z: Math.cos(h) }; }
   function face(d) { PL().heading = Math.atan2(d.x, d.z); if (PL().model) PL().model.rotation.y = PL().heading; PL().attackT = 0.3; }
   function ringAt(x, z, r, c, life) { VF().ringWave(x, z, 0.5, r, c, life || 0.6); }
-  function setModel(vis, op) { const P = PL(); if (!P.model) return; P.model.traverse(function (n) { if (n.isMesh && n.material) { const ms = Array.isArray(n.material) ? n.material : [n.material]; ms.forEach(function (mt) { if (!n.userData.so) n.userData.so = { t: mt.transparent, o: mt.opacity }; mt.transparent = true; mt.opacity = vis ? n.userData.so.o : op; }); } }); }
-  function tintModel(on, hex) { const P = PL(); if (!P.model) return; P.model.traverse(function (n) { if (n.isMesh && n.material && n.material.emissive && !n.userData.noTint) { if (on) { if (n.userData.eo == null) n.userData.eo = n.material.emissive.getHex(); n.material.emissive.setHex(hex); } else if (n.userData.eo != null) { n.material.emissive.setHex(n.userData.eo); n.userData.eo = null; } } }); }
+  /* ---- Ghost manager (V1.4): transparansi/tint karakter diturunkan dari STATE yang aktif, bukan dari flag manual.
+     Jika tidak ada efek Bayang aktif, semua material yang pernah kita ubah dikembalikan (juga untuk material hasil clone armor). ---- */
+  const GH = { applied: false, sweepT: 0 };
+  function ghostWanted() {
+    if (SK.form) return { op: 0.14, tint: 0x2a0a5a };
+    if (SK.mode === 'entity') return { op: 0.6, tint: 0x5a1aff };
+    if (SK.phase && SK.phase.mode === 'step') return { op: 0.35, tint: 0x2a0a5a };
+    if (SK.dashGhost > 0) return { op: 0.5, tint: 0x2a0a5a };
+    if (SK.mode === 'divine') return { op: 1, tint: 0x6a5a20 };
+    return null;
+  }
+  function isFx(n) { for (let o = n; o; o = o.parent) { if (o.userData && o.userData.fxPart) return true; if (o === PL().model) break; } return false; }
+  function eachMat(fn) { const P = PL(); if (!P.model) return; P.model.traverse(function (n) { if (!n.isMesh || !n.material || isFx(n)) return; const ms = Array.isArray(n.material) ? n.material : [n.material]; ms.forEach(fn); }); }
+  function ghostRestore() {
+    eachMat(function (mt) { const g = mt.userData && mt.userData.gh; if (!g) return; mt.transparent = g.t; mt.opacity = g.o; mt.depthWrite = g.d; if (mt.emissive && g.e != null) mt.emissive.setHex(g.e); mt.needsUpdate = true; delete mt.userData.gh; });
+    PL().model && (PL().model.visible = true); GH.applied = false;
+  }
+  function ghostApply(w) {
+    eachMat(function (mt) {
+      if (!mt.userData.gh) mt.userData.gh = { t: mt.transparent, o: mt.opacity, d: mt.depthWrite, e: mt.emissive ? mt.emissive.getHex() : null };
+      if (w.op < 1) { mt.transparent = true; mt.opacity = mt.userData.gh.o * w.op; mt.depthWrite = false; } else { mt.opacity = mt.userData.gh.o; mt.transparent = mt.userData.gh.t; mt.depthWrite = mt.userData.gh.d; }
+      if (mt.emissive && w.tint != null) mt.emissive.setHex(w.tint);
+    }); GH.applied = true;
+  }
+  function ghostSync(dt) {
+    const w = ghostWanted(); if (SK.dashGhost > 0) SK.dashGhost -= dt;
+    if (w) { ghostApply(w); GH.sweepT = 0; }
+    else { GH.sweepT -= dt; if (GH.applied || GH.sweepT <= 0) { ghostRestore(); GH.sweepT = 1.0; } }
+  }
+  SK.ghostRestore = ghostRestore;
+  function setModel() { } function tintModel() { }   // dipertahankan agar pemanggil lama aman; state diurus ghostSync
 
   /* ====================== SHADOW ====================== */
   function shHand() {
@@ -170,15 +198,10 @@
   function shDragonUlt() {
     SK.entityUlt = true; const p = pp(), x0 = p.x, z0 = p.z; snd('sh_roar'); VF().flash('#000', 0.5, 0.4); S.shake(0.3, 1.0);
     const P = PL(); P.locked = true; let t = 0, phase = 0, balls = 0, bt = 0, laser = null, lt = 0, dragon = null, tg = null, ang = 0;
-    const dr = new T.Group(); const bm = glow(0x0a0414, 0.97), gl = glow(0x7a2cff, 0.55);
-    for (let i = 0; i < 14; i++) { const s = 2.6 - i * 0.12; const seg = mesh('sph', bm, s, s, s * 1.2, 0, 0, -i * 2.0, dr); mesh('sph', gl, s * 1.2, s * 1.2, s * 1.4, 0, 0, -i * 2.0, dr); if (i % 2 === 0) { const sp = mesh('cone', gl, 0.35, 1.4, 0.35, 0, s * 0.9, -i * 2.0, dr); } }
-    const hd = mesh('box', bm, 2.6, 2.2, 3.4, 0, 0, 3, dr); mesh('cone', glow(0xff4fd8, 0.95), 0.5, 2.4, 0.5, -1.0, 1.6, 2.0, dr).rotation.x = -0.8; mesh('cone', glow(0xff4fd8, 0.95), 0.5, 2.4, 0.5, 1.0, 1.6, 2.0, dr).rotation.x = -0.8;
-    mesh('sph', glow(0xff4fd8, 1), 0.3, 0.3, 0.3, -0.8, 0.6, 4.3, dr); mesh('sph', glow(0xff4fd8, 1), 0.3, 0.3, 0.3, 0.8, 0.6, 4.3, dr);
-    const wL = mesh('box', glow(0x2a0a5a, 0.7), 8, 0.2, 3.4, -5.5, 1.2, 0, dr), wR = mesh('box', glow(0x2a0a5a, 0.7), 8, 0.2, 3.4, 5.5, 1.2, 0, dr);
-    dr.position.set(x0, gy(x0, z0) + 70, z0); SK.add(dr, 30); dragon = dr;
+    const dr = SK.U2.buildDragonFull(); const wL = dr.userData.wings[0], wR = dr.userData.wings[1]; dr.position.set(x0, gy(x0, z0) + 70, z0); SK.add(dr, 30); dragon = dr;
     const cleanup = function () { P.locked = false; P.boostT = 0; if (dragon && dragon.parent) SK.kill(dragon); if (laser && laser.parent) SK.kill(laser); P.vy = 0; };
     const f = SK.fx(function (dt) {
-      t += dt; if (SK.mode !== 'entity') { cleanup(); return true; }
+      t += dt; if (dr.userData.anim) dr.userData.anim(t, t > 3.4 && t < 3.9 ? 0.9 : null); if (SK.mode !== 'entity') { cleanup(); return true; }
       // fase 0: terbang ke langit (0-1.6s) & naga turun (1.6-3.6s)
       if (t < 1.6) { P.pos.y += 22 * dt; P.vy = 0; face(fwd()); emit(P.pos.x, P.pos.y - 0.5, P.pos.z, { c0: 0x7a2cff, c1: 0x000000, s0: 1, life: 0.6 }); }
       else { P.vy = 0; }
@@ -232,7 +255,7 @@
   }
   function liShield() {
     SK.shield = 160 + Cx().Stats.level * 22; SK.shieldT = 10; snd('li_charge'); const p = pp(); ringAt(p.x, p.z, 4, 0xffe08a, 0.8);
-    if (!SK.shMesh) { SK.shMesh = new T.Mesh(H.geo('sph'), glow(0xffe08a, 0.28)); SK.shMesh.scale.setScalar(1.7); PL().model.add(SK.shMesh); SK.shMesh.position.y = 1.2; }
+    if (!SK.shMesh) { SK.shMesh = new T.Mesh(H.geo('sph'), glow(0xffe08a, 0.28)); SK.shMesh.userData.fxPart = true; SK.shMesh.scale.setScalar(1.7); PL().model.add(SK.shMesh); SK.shMesh.position.y = 1.2; }
     SK.shMesh.visible = true; PL().boostT = 6; PL().boostF = 1.25; toast('Radiant Shield: menyerap damage, kecepatan naik', 'good');
   }
   function endShield() { SK.shield = 0; SK.shieldT = 0; if (SK.shMesh) SK.shMesh.visible = false; VF().burst(pp().x, pp().y + 1, pp().z, { n: 16, speed: 5, life: 0.5, s0: 0.8, s1: 0.05, c0: 0xffe08a, c1: 0xffffff }); }
@@ -248,15 +271,15 @@
   }
   /* DIVINE LIGHT */
   function liDivine() {
-    startMode('divine', 36); snd('li_boom'); Cx().UI.banner('DIVINE LIGHT'); VF().flash('#fff6c8', 0.5, 0.6); S.shake(0.3, 0.8); SK.divine = { wings: new T.Group(), halo: null, h: 0 };
+    startMode('divine', 36); snd('li_boom'); Cx().UI.banner('DIVINE LIGHT'); VF().flash('#fff6c8', 0.5, 0.6); S.shake(0.3, 0.8); SK.divine = { wings: new T.Group(), halo: null, h: 0 }; SK.divine.wings.userData.fxPart = true;
     const P = PL(), w = SK.divine.wings; for (const s of [-1, 1]) { const wing = new T.Group(); for (let i = 0; i < 6; i++) { const f = mesh('box', glow(i % 2 ? 0xffffff : 0xffe08a, 0.85), 0.2, 1.8 - i * 0.18, 0.04, 0, 0, 0); f.position.set(s * (0.4 + i * 0.32), 0.9 - i * 0.18, 0); f.rotation.z = -s * (0.5 + i * 0.12); wing.add(f); } wing.userData.s = s; w.add(wing); }
-    w.position.set(0, 1.5, -0.4); P.model.add(w); const halo = mesh('torus', glow(0xffe08a, 0.95), 0.5, 0.5, 0.5, 0, 2.55, 0); halo.rotation.x = Math.PI / 2; halo.scale.z = 0.12; P.model.add(halo); const halo2 = mesh('torus', glow(0xffffff, 0.8), 0.38, 0.38, 0.38, 0, 2.55, 0); halo2.rotation.x = Math.PI / 2; halo2.scale.z = 0.1; P.model.add(halo2); SK.divine.halo = [halo, halo2];
+    w.position.set(0, 1.5, -0.4); P.model.add(w); const halo = mesh('torus', glow(0xffe08a, 0.95), 0.5, 0.5, 0.5, 0, 2.55, 0); halo.rotation.x = Math.PI / 2; halo.scale.z = 0.12; P.model.add(halo); const halo2 = mesh('torus', glow(0xffffff, 0.8), 0.38, 0.38, 0.38, 0, 2.55, 0); halo2.rotation.x = Math.PI / 2; halo2.scale.z = 0.1; P.model.add(halo2); halo.userData.fxPart = halo2.userData.fxPart = true; SK.divine.halo = [halo, halo2];
     SK.divine.h = 3; tintModel(true, 0x6a5a20); B2.env(0xfff2c0, 0xffefc8, 120, 520); P.boostT = 36; P.boostF = 1.8; SK.divineDark = false;
   }
   function endDivine() { const D = SK.divine; if (D) { PL().model.remove(D.wings); D.halo.forEach(function (h) { PL().model.remove(h); h.material.dispose(); }); D.wings.traverse(function (c) { if (c.material) c.material.dispose(); }); } SK.divine = null; tintModel(false); PL().boostT = 0; PL().boostF = 1; B2.envRestore(); }
   function dvRings() {
     SK.volley = { t: 10, tick: 0 }; snd('li_charge'); toast('Tiga cincin cahaya menembak selama 10 detik', 'good');
-    const P = PL(), rings = []; for (let i = 0; i < 3; i++) { const r = new T.Mesh(H.geo('torus'), glow(i % 2 ? 0xffffff : 0xffe08a, 0.9)); r.scale.set(0.9, 0.9, 0.12); P.model.add(r); r.position.set((i - 1) * 1.5, 3.1 + (i === 1 ? 0.5 : 0), -1.3); r.rotation.x = 0; rings.push(r); }
+    const P = PL(), rings = []; for (let i = 0; i < 3; i++) { const r = new T.Mesh(H.geo('torus'), glow(i % 2 ? 0xffffff : 0xffe08a, 0.9)); r.userData.fxPart = true; r.scale.set(0.9, 0.9, 0.12); P.model.add(r); r.position.set((i - 1) * 1.5, 3.1 + (i === 1 ? 0.5 : 0), -1.3); r.rotation.x = 0; rings.push(r); }
     SK.volley.rings = rings; SK.divine.h = 7;
   }
   function dvVolleyTick(dt) {
@@ -303,7 +326,7 @@
     const tip = new T.Mesh(H.geo('cone'), bl); tip.scale.set(0.07, 0.28, 0.03); tip.position.y = 1.62; g.add(tip);
     const edge = new T.Mesh(H.geo('box'), glow(light ? 0xffe08a : 0x9a4cff, 0.55)); edge.scale.set(0.15, 1.3, 0.07); edge.position.y = 0.85; g.add(edge);
     const guard = new T.Mesh(H.geo('box'), gd); guard.scale.set(0.42, 0.07, 0.09); guard.position.y = 0.2; g.add(guard); const hilt = new T.Mesh(H.geo('cyl'), gd); hilt.scale.set(0.04, 0.2, 0.04); hilt.position.y = 0.08; g.add(hilt);
-    const pom = new T.Mesh(H.geo('sph'), glow(light ? 0xffffff : 0xb06aff, 0.9)); pom.scale.setScalar(0.07); pom.position.y = -0.04; g.add(pom); g.userData.edge = edge; g.userData.light = light; return g;
+    const pom = new T.Mesh(H.geo('sph'), glow(light ? 0xffffff : 0xb06aff, 0.9)); pom.scale.setScalar(0.07); pom.position.y = -0.04; g.add(pom); g.userData.edge = edge; g.userData.light = light; g.userData.fxPart = true; return g;
   }
   SK.equipSwords = function (on) {
     const P = PL(); if (!P.parts) return;
@@ -321,7 +344,7 @@
     const t0 = SK.chain; const now = performance.now() / 1000;
     if (!SK.waveCh || now > SK.waveT) { SK.waveCh = 0; }
     const n = SK.waveCh, d = aimDir(), f = d.t ? d : fwd(), p = pp(); face(f); SK.waveCh = n + 1; SK.waveT = now + 3;
-    const shadowOnly = SK.mode === 'eclipse', ang = Math.atan2(f.x, f.z);
+    const shadowOnly = SK.mode === 'daynight', ang = Math.atan2(f.x, f.z);
     const slash = function (el, offs, tilt, mul, delay) {
       setTimeout(function () {
         const a = ang + offs, c = el === 'light' ? 0xffe08a : 0x9a4cff, c2 = el === 'light' ? 0xffffff : 0x1a0a2a; snd(el === 'light' ? 'li_flash' : 'sh_claw'); const q = pp();
@@ -357,14 +380,14 @@
   function phaseEnd() { const ph = SK.phase; if (ph && ph.mode === 'step') setModel(true); SK.phase = null; Cx().Stats.crit = Cx().Stats.crit0 != null ? Cx().Stats.crit0 : Cx().Stats.crit; Cx().Stats.crit0 = null; if (SK.surgeBuff) { Cx().Stats.atkMulSurge = 1; SK.surgeBuff = 0; } }
   /* Eclipse Quality */
   function dEclipse() {
-    startMode('eclipse', 40); snd('abyss'); Cx().UI.banner('ECLIPSE QUALITY'); VF().flash('#fff', 0.6, 0.6); S.shake(0.35, 1.0);
+    startMode('daynight', 40); snd('abyss'); Cx().UI.banner('ECLIPSE QUALITY'); VF().flash('#fff', 0.6, 0.6); S.shake(0.35, 1.0);
     B2.env(0x1a1030, 0x241838, 40, 300); B2.overlay('linear-gradient(90deg, rgba(10,0,30,.55) 0%, rgba(10,0,30,.12) 48%, rgba(255,236,170,.14) 52%, rgba(255,230,140,.5) 100%)', 1);
     const p = pp(); const cl = allyBody('Cahaya', 0xffe08a); cl.userData.light = true; cl.children.forEach(function (c) { if (c.material && c.material.color && c.material.color.getHex() === 0x0a0414) c.material.color.setHex(0xfff6dc); }); cl.userData.aR.children[0].material.color.setHex(0xfff6dc);
     const x = p.x + 2.5, z = p.z; cl.position.set(x, gy(x, z), z); SK.add(cl, 41); VF().ringWave(x, z, 1, 10, 0xffe08a, 0.8); VF().burst(x, p.y + 1, z, { n: 40, speed: 9, life: 0.9, s0: 1.3, s1: 0.1, c0: 0xffe08a, c1: 0xffffff }); SK.lightClone = cl;
     // tarikan + ledakan cahaya
     const pm = near(p.x, p.z, 16); pm.forEach(function (m) { if (!isBoss(m)) { const dx = p.x - m.pos.x, dz = p.z - m.pos.z, l = hyp(dx, dz) || 1; m.pos.x += dx / l * Math.min(l - 2, 6); m.pos.z += dz / l * Math.min(l - 2, 6); } }); setTimeout(function () { snd('li_boom'); ringAt(p.x, p.z, 16, 0xffe08a, 0.8); near(p.x, p.z, 16).forEach(function (m) { hit(m, 4.5, 'light', { stun: 1.5, knock: 3 }, p); }); }, 700);
     let at = 0, big = 3, t = 0; SK.fx(function (dt) {
-      t += dt; at -= dt; big -= dt; if (SK.mode !== 'eclipse' || !cl.parent) { return true; }
+      t += dt; at -= dt; big -= dt; if (SK.mode !== 'daynight' || !cl.parent) { return true; }
       const pl = pp(), tg = nearest(cl.position.x, cl.position.z, 32); let gx = pl.x + 2.5, gz = pl.z, stop = 3;
       if (tg) { gx = tg.pos.x; gz = tg.pos.z; stop = 7; } const dx = gx - cl.position.x, dz = gz - cl.position.z, d = hyp(dx, dz) || 1; if (d > stop) { cl.position.x += dx / d * 11 * dt; cl.position.z += dz / d * 11 * dt; } cl.rotation.y = Math.atan2(dx, dz); cl.position.y = gy(cl.position.x, cl.position.z) + Math.sin(t * 6) * 0.08;
       cl.userData.aR.rotation.x = -1.2 + Math.max(0, at) * 0; if (Math.random() < 0.5) emit(cl.position.x, cl.position.y + 1 + rnd(0, 1.5), cl.position.z, { c0: 0xffe08a, c1: 0xffffff, s0: 0.35, life: 0.5, vy: 1 });
@@ -378,11 +401,11 @@
   /* ====================== mode & dispatch ====================== */
   function startMode(m, dur) { SK.mode = m; SK.modeT = dur; SK.modeMax = dur; }
   function endMode() {
-    const m = SK.mode; SK.mode = null; SK.modeT = 0; const Cm = Cx().Combat;
+    const m = SK.mode; SK.mode = null; SK.modeT = 0; const Cm = Cx().Combat; if (SK.onModeEnd) { try { SK.onModeEnd(m); } catch (e) { console.warn(e); } }
     if (m === 'entity') { setModel(true); tintModel(false); B2.envRestore(); B2.overlay(null); PL().locked = false; if (SK.entityFx) { SK.entityFx.cleanup && SK.entityFx.cleanup(); SK.fxl.splice(SK.fxl.indexOf(SK.entityFx), 1); SK.entityFx = null; } VF().burst(pp().x, pp().y + 1, pp().z, { n: 30, speed: 7, life: 0.8, s0: 1.2, s1: 0.1, c0: 0x7a2cff, c1: 0x000000 }); SK.cd['shadow::ult'] = Math.max(SK.cd['shadow::ult'] || 0, 60); }
     if (m === 'supernova') { B2.envRestore(); B2.overlay(null); SK.cd['light::ult'] = Math.max(SK.cd['light::ult'] || 0, 45); }
     if (m === 'divine') { endDivine(); B2.overlay(null); if (SK.volley) { SK.volley.t = 0; dvVolleyTick(0.01); } PL().locked = false; }
-    if (m === 'eclipse') { B2.envRestore(); B2.overlay(null); tintModel(false); SK.cd['duality::ult'] = Math.max(SK.cd['duality::ult'] || 0, 85); }
+    if (m === 'daynight') { B2.envRestore(); B2.overlay(null); tintModel(false); SK.cd['duality::ult'] = Math.max(SK.cd['duality::ult'] || 0, 85); }
     if (m) { toast('Mode ' + m + ' berakhir', 'warn'); snd('trans'); }
   }
   SK.endAll = function () { if (SK.mode) endMode(); if (SK.form) endForm(); if (SK.shield) endShield(); if (SK.phase) phaseEnd(); SK.fxl.forEach(function (f) { try { f.cleanup && f.cleanup(); } catch (e) { } }); SK.fxl.length = 0; SK.objs.slice().forEach(SK.kill); SK.projs.forEach(function (p) { GM().scene.remove(p.m); }); SK.projs.length = 0; SK.volley = null; };
@@ -471,7 +494,7 @@
     dvVolleyTick(dt);
     // pedang ganda aktif saat elemen duality (atau mode eclipse)
     SK.equipSwords(el === 'duality');
-    swordTick(dt);
+    swordTick(dt); ghostSync(dt);
     // penanda status shadow/light berkurang
     for (const m of Cx().Monsters.list) { if (m.shT > 0) m.shT -= dt; if (m.liT > 0) m.liT -= dt; if (m.divineT > 0) m.divineT -= dt; }
     if (St.dead && (SK.mode || SK.form || SK.shield)) SK.endAll();
@@ -495,7 +518,7 @@
       return h0.call(this, raw);
     };
     const Co = Cx().Combat, se0 = Co.setElement;
-    Co.setElement = function (id, fromUser) { if (SK.mode && fromUser && id !== this.element) { toast('Tidak bisa ganti elemen saat mode aktif', 'warn'); return; } if (id !== this.element && (SK.form || SK.shield || SK.phase)) { if (SK.form) endForm(); if (SK.shield) endShield(); if (SK.phase) phaseEnd(); } return se0.call(this, id, fromUser); };
+    Co.setElement = function (id, fromUser) { if (id !== this.element && !SK.mode) { SK.form && endForm(); SK.dashGhost = 0; ghostRestore(); }  if (SK.mode && fromUser && id !== this.element) { toast('Tidak bisa ganti elemen saat mode aktif', 'warn'); return; } if (id !== this.element && (SK.form || SK.shield || SK.phase)) { if (SK.form) endForm(); if (SK.shield) endShield(); if (SK.phase) phaseEnd(); } return se0.call(this, id, fromUser); };
   };
   const ini = S.init; S.init = function () { const r = ini.apply(this, arguments); try { SK.install(); SK.initUI(); } catch (e) { console.warn('SK', e); } return r; };
   SK.install2 = SK.install; if (S.ready) { try { SK.install(); SK.initUI(); } catch (e) { } }
@@ -514,5 +537,5 @@
     ELEMENTS.duality.s2 = { name: 'Reflection', type: 'proj', mul: 1.4, speed: 30, size: 0.4, range: 12, cd: 10, mana: 14, story: true };
     ELEMENTS.duality.ult = { name: 'Eclipse', type: 'aoe', at: 'self', radius: 10, mul: 1, delay: 0.5, cd: 85, mana: 45, story: true };
   };
-  SK.DEFS = DEFS;
+  SK.DEFS = DEFS; SK.U = { hit: hit, near: near, nearest: nearest, prio: prio, proj: proj, emit: emit, gm: gm, face: face, fwd: fwd, aimDir: aimDir, isBoss: isBoss, mons: mons, ringAt: ringAt, snd: snd, toast: toast, startMode: startMode, endModeSoon: endModeSoon, pp: pp, gy: gy, allyBody: allyBody, swordMesh: swordMesh, react: react, endMode: endMode, ghostRestore: ghostRestore };
 })();
