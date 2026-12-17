@@ -60,6 +60,7 @@
   function mesh(k, m, sx, sy, sz, x, y, z, p) { const o = new T.Mesh(geo(k), m); o.scale.set(sx, sy, sz); o.position.set(x, y, z); if (p) p.add(o); return o; }
   function addCol(x, z, r) { const c = { x: x, z: z, r: r, prop: true }; G.colliders.push(c); return c; }
   S.props = {};
+  S.H = { mat: mat, glow: glow, geo: geo, mesh: mesh, rnd: rnd, hyp: hyp, TAU: TAU, addCol: addCol };
 
   /* ---------- prop dunia ---------- */
   function buildShrine(id, st, color) {
@@ -77,6 +78,7 @@
   S.shrineOn = function (id, v) { const o = S.props[id]; if (o) o.setOn(v !== false); S.st.flags['sh_' + id] = v !== false ? true : 0; if (!v && v !== undefined) delete S.st.flags['sh_' + id]; };
   function buildPortal(id, st, color) {
     const p = sp[st]; if (!p) return;
+    if (S.portalBuild) { S.portalBuild(id, st, color, p); return; }
     const g = new T.Group(); g.position.set(p.x, p.y + 0.2, p.z);
     const r1 = mesh('torus', glow(color, 0.9), 2.6, 2.6, 2.6, 0, 3, 0, g); r1.scale.z = 2.2; const r2 = mesh('torus', glow(0xffffff, 0.5), 2.1, 2.1, 2.1, 0, 3, 0, g);
     const sw = mesh('plane', glow(color, 0.35), 4.6, 5.4, 1, 0, 3, 0, g); sw.material.side = T.DoubleSide;
@@ -294,10 +296,10 @@
     const k = lvScale(Math.max(C.Stats.level, lv)) * 0.55 + 0.45;
     const def = Object.assign({}, bt, { id: 'sb_' + id, base: B.base, story: true, sb: B, name: B.name, hp: Math.round(B.hp * k), dmg: Math.round(B.dmg * (0.8 + Math.max(C.Stats.level, lv) * 0.04)), exp: B.exp, gold: B.gold, loot: [], respawn: 1e9, leash: 200, detect: 70, range: B.range, windup: 0.9, atkCd: 2.6, speed: 2.4, chaseSpeed: 3.3, patrol: 2, weak: o && o.weak || 'water', resist: 'none', hover: 0 });
     if (B.build) def.build = B.build;
-    const m = M.spawn(def, p.x, p.z); m.sq = tag; m.state = 'chase'; m.aggroT = 60; m.group.scale.setScalar(B.scale); m.radius = bt.radius * B.scale * (B.veyrath ? 1.2 : 1); def.labelY = bt.labelY * B.scale * (B.veyrath ? 1.7 : 1);
-    if (!B.veyrath) m.mats.forEach(function (mt) { if (mt.color) mt.color.lerp(new T.Color(B.tint), 0.6); if (mt.emissive) { mt.emissive.setHex(B.tint & 0x303030); mt.userData.be = B.tint & 0x303030; } });
+    const m = M.spawn(def, p.x, p.z); m.sq = tag; m.state = 'chase'; m.aggroT = 60; m.group.scale.setScalar(B.scale); m.radius = bt.radius * B.scale * (B.veyrath ? 1.2 : 1); def.labelY = bt.labelY * B.scale * (B.veyrath ? 1.7 : B.custom ? 1.5 : 1); 
+    if (!B.veyrath && !B.custom) m.mats.forEach(function (mt) { if (mt.color) mt.color.lerp(new T.Color(B.tint), 0.6); if (mt.emissive) { mt.emissive.setHex(B.tint & 0x303030); mt.userData.be = B.tint & 0x303030; } });
     m.label.classList.add('boss-label');
-    m.sb = { phase: 1, t: 3, cast: null, riseT: 0 }; m.bossId = id; S.bossM = m; S.mons.push(m);
+    m.sb = { phase: 1, t: 3, cast: null, riseT: 0 }; m.bossId = id; S.bossM = m; S.mons.push(m); if (S.bossInit) S.bossInit(m, B);
     C.UI.banner(B.title + ': ' + B.name); if (C.Audio) C.Audio.sfx('roar', 0.8); S.shake(0.2, 0.6);
     if (S.music) S.music(B.veyrath ? 'epic' : 'tense');
     if (S.bossLine) S.bossLine(id, 'spawn');
@@ -359,6 +361,7 @@
       return { dur: 1.2, start: function () { if (S.bark) S.bark('VEYRATH', 'Bangkitlah, pelayanku!'); }, end: function () { const w = S.spawnWave({ kinds: ['slime', 'imp'], ring: 9, lv: C.Stats.level, name: 'Pelayan Void', tint: B.tint }, m.pos, 3, null); w.forEach(function (x) { x.sq = null; }); } };
     }
   };
+  S.ATT = ATT; S.lvScale = lvScale; S.dmgPlayer = dmgPlayer; S.updBar = function (m) { updBar(m); };
   S.think = function (m, dp, dt) {
     const B = m.def.sb; if (!B || m.dead || !m.sb) return; const sb = m.sb;
     if (S.bossM === m) updBar(m);

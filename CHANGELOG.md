@@ -1,4 +1,4 @@
-# V1.3.0 (digabung dengan V1.2.3 fix-misi: pulau diperluas, titik tiba aman, perbaikan Quest Log, Tas Fusion) — Boss Overhaul, Skill Elemen & Portal Dimensi
+# V1.3.0 — Boss Overhaul, Skill Elemen & Portal Dimensi
 
 ## File baru
 - `story_boss2.js` — infrastruktur boss: efek terkelola, objek 3D sementara auto-dispose, langit/kabut sementara, gravitasi, overlay layar, **sintesis suara per boss**, musik boss per fase, tekstur prosedural, model Shadow/Light/Void, animasi (idle/jalan/cast/ult/transformasi/terkena), transformasi fase.
@@ -24,39 +24,6 @@
 ## Portal
 Outer Ring berukir rune, 3 Energy Ring + orbit energi, Portal Core shader bergelombang, Dimensional Rift (retakan + partikel), partikel terhisap/gelombang keluar, asap hitam + api hitam (Shadow), cincin suci (Light), bintang + distorsi (Void); suara dekat/buka/masuk; urutan aktivasi; **satu kali teleport** (guard `S.entering`).
 
-
-# V1.2.3-fix — Buku Misi tidak bisa ditekan
-- **BUG FIX**: saat menekan panel Misi, Buku Misi (`#storyLog`) bergeser keluar layar (tombol ✕, tab, dan daftar misi berada di luar layar) sementara game sudah terkunci (modal aktif) → tidak ada yang bisa ditekan. Penyebab: panel memakai class `.modal-card` yang menambah `transform: translate(-50%,-50%)`, `width: 390px` dan `max-height: 78vh`, bertabrakan dengan posisi `inset` milik Buku Misi. Kini transform/width/max-height dinetralkan dan lebar disesuaikan layar.
-- Tombol **Esc** kini menutup Buku Misi (selain tombol ✕ dan L).
-- Klik sisa dari ketukan pembuka (350 ms pertama) diabaikan agar tidak salah memilih tab/misi.
-- Diuji (headless, ketukan nyata): 390x780, 844x390, 640x320, 360x640, 1280x720 → panel penuh di dalam layar, ✕/tab/misi bisa diklik, modal terlepas setelah ditutup, 0 error.
-
----
-# V1.2.3 — Spawn pulau aman, Fusion 3 slot + Tas Fusion, Ultimate 80% MAX MANA
-
-## Pulau & spawn
-- Pulau tujuan diperluas: Hutan/Karang/Salju/Vulkanik 105 → 165 m, Langit 90 → 140 m (Pulau Awal tidak diubah: sudah 250 m dan boss-nya ±80 m dari spawn).
-- **Bug**: titik tiba lama = 12 m dari pusat pulau, sedangkan boss hanya ±26–33 m dari situ (radius deteksi boss 34 m) → pemain langsung diserang. Kini tiap pulau punya `spawn` (offset dari pusat) di sisi BERLAWANAN dari boss: jarak spawn–boss ≈ 160–190 m.
-- Boss + minion-nya digeser ke area pertarungan di tepi pulau (±0,55 × radius dari pusat).
-- **Zona aman** (`Config.safeRadius` = 48 m dari titik tiba): monster/boss tidak memulai agro selama pemain di dalamnya (kecuali monster itu sedang diserang pemain). Tidak ada monster/minion yang dibuat di zona aman.
-- +4 monster biasa per pulau tujuan (memakai sistem record/chunk yang sama) tersebar di luar zona aman dan jauh dari boss.
-- `pickSpawn` memakai titik `spawn` bila ada (tetap mencari titik bebas tabrakan terdekat); pulau tanpa `spawn` memakai logika lama.
-
-## Fusion
-- Maksimal **3 Fusion aktif**. Tab FUSION di bar elemen hanya menampilkan 3 aktif + tombol 🎒 TAS.
-- **Tas Fusion** (modal baru): bagian Fusion Aktif (3 slot), bagian Tas (semua yang dimiliki), info nama/rarity/deskripsi, tombol GANTI. Aktif ditandai border berwarna + “● AKTIF · SLOT n”; yang tersimpan ditandai garis putus-putus + “🎒 TAS”.
-- Tas = (dimiliki − aktif), dihitung, bukan daftar terpisah → mustahil duplikat/hilang. `Inventory.fusionAudit()` memeriksa integritas.
-- Hanya Fusion aktif yang bisa dipakai (`Combat.setElement`). Jika Fusion yang sedang dipakai dikeluarkan, pemain pindah ke penggantinya.
-- Save: field baru `fusionActive` (save lama tanpa field ini tetap terbaca: fusion yang dipakai + urutan terbuka mengisi 3 slot, sisanya ke tas). `fusions` (daftar dimiliki) tidak berubah.
-- Fusion baru otomatis masuk slot aktif bila masih ada slot kosong, jika tidak masuk Tas.
-- Rarity diturunkan dari tingkat boss penghasil kedua inti (Rare/Epic/Legendary/Mythic) karena data lama tidak punya rarity.
-
-## Mana Ultimate
-- Biaya Ultimate = 80% **MAX MANA** (`Combat.ultCost()`), untuk semua Ultimate pemain (6 dasar, 5+ fusion, Shadow/Light/Duality). Satu titik potong mana di `Combat.cast` → tidak bisa terpotong ganda. Ditolak bila mana < biaya (toast menyebut biaya & mana saat ini).
-- Tombol ULT menampilkan biaya (mis. “Meteor Apocalypse · 800 MP”), ikut naik saat level up.
-- Tidak diubah: skill 1/2, biaya pindah ke Fusion (35% → tersisa 1), mana lawan di Arena.
-
----
 # V1.2.2b — Perbaikan misi story + menu futuristik
 - **BUG FIX**: misi "Energi Shadow" (sumur Shadow) tidak bisa diselesaikan — pemain tertahan penghalang sumur di jarak ±2,7 m sedangkan radius ambil hanya 2,4 m. Radius ambil pickup kini minimal 3,8 m (juga melindungi cermin Light).
 - Audit otomatis: semua titik tujuan/pickup/aktivasi quest dicek terjangkau dengan tabrakan nyata; semua NPC & interaktif terdeteksi saat didekati.

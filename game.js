@@ -40,15 +40,12 @@
     rockCount: 150,
     islands: [
       { id: 'home', name: 'Pulau Awal', x: 0, z: 0, radius: 250, minLevel: 1, biome: 'grass' },
-      // V1.2.3: pulau tujuan diperluas (105 -> 165, Langit 90 -> 140). `spawn` = titik tiba pemain (offset dari pusat pulau),
-      // sengaja di sisi berlawanan dari boss (boss kini ~190 m dari titik tiba). Zona aman = radius Config.safeRadius dari titik tiba.
-      { id: 'forest', name: 'Pulau Hutan', x: -420, z: 0, radius: 165, minLevel: 1, biome: 'forest', spawn: { dx: 66, dz: -75 } },
-      { id: 'reef', name: 'Pulau Karang', x: 0, z: 420, radius: 165, minLevel: 3, biome: 'reef', spawn: { dx: -66, dz: 73 } },
-      { id: 'snow', name: 'Pulau Salju', x: 0, z: -420, radius: 165, minLevel: 5, biome: 'snow', spawn: { dx: 62, dz: -76 } },
-      { id: 'volcano', name: 'Pulau Vulkanik', x: 420, z: 0, radius: 165, minLevel: 10, biome: 'volcano', spawn: { dx: -66, dz: -73 } },
-      { id: 'sky', name: 'Pulau Langit', x: 420, z: -420, radius: 140, minLevel: 15, biome: 'sky', baseHeight: 55, spawn: { dx: 59, dz: 59 } }
+      { id: 'forest', name: 'Pulau Hutan', x: -420, z: 0, radius: 105, minLevel: 1, biome: 'forest' },
+      { id: 'reef', name: 'Pulau Karang', x: 0, z: 420, radius: 105, minLevel: 3, biome: 'reef' },
+      { id: 'snow', name: 'Pulau Salju', x: 0, z: -420, radius: 105, minLevel: 5, biome: 'snow' },
+      { id: 'volcano', name: 'Pulau Vulkanik', x: 420, z: 0, radius: 105, minLevel: 10, biome: 'volcano' },
+      { id: 'sky', name: 'Pulau Langit', x: 420, z: -420, radius: 90, minLevel: 15, biome: 'sky', baseHeight: 55 }
     ],
-    safeRadius: 48,            // zona aman di sekitar titik tiba: monster tidak memulai agro di sini
     cloudCount: 9,
     maxPixelRatio: 1.5,        // batas resolusi demi performa HP kelas menengah
     player: {
@@ -315,20 +312,6 @@
         if (d < ratio) { ratio = d; best = island; }
       }
       return { island: best, ratio: ratio };
-    },
-
-    /* titik tiba pemain di sebuah pulau (null untuk pulau tanpa `spawn`) */
-    spawnPoint: function (island) {
-      return island && island.spawn ? { x: island.x + island.spawn.dx, z: island.z + island.spawn.dz } : null;
-    },
-    /* true bila (x,z) berada di zona aman titik tiba mana pun */
-    inSafeZone: function (x, z) {
-      const R = Config.safeRadius;
-      for (const isl of Config.islands) {
-        if (!isl.spawn) continue;
-        if (Math.hypot(x - (isl.x + isl.spawn.dx), z - (isl.z + isl.spawn.dz)) < R) return true;
-      }
-      return false;
     },
 
     currentBiome: 'home',
