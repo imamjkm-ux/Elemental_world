@@ -449,6 +449,7 @@
     logEl = document.createElement('div'); logEl.id = 'storyLog'; logEl.className = 'modal-card';
     logEl.innerHTML = '<header class="sl-h"><div><div class="sl-k">THE LOST DUALITY</div><h2>BUKU MISI</h2><small id="slSub"></small></div><button id="slClose" type="button">✕</button></header><div class="sl-tabs" id="slTabs"></div><div class="sl-body"><div id="slList" class="sl-list"></div><div id="slDet" class="sl-det"></div></div>';
     document.getElementById('hud').appendChild(logEl);
+    logEl.addEventListener('click', function (e) { if (performance.now() - (S._ot || 0) < 350) { e.stopPropagation(); e.preventDefault(); } }, true);
     $('slClose').addEventListener('click', function () { S.closeLog(); });
     const tb = $('slTabs');
     TABS.forEach(function (t) { const b = document.createElement('button'); b.type = 'button'; b.dataset.t = t[0]; b.textContent = t[1]; b.addEventListener('click', function () { logTab = t[0]; logSel = null; S.refreshLog(); }); tb.appendChild(b); });
@@ -456,7 +457,7 @@
   S.openLog = function () {
     if (C.Stats.dead || C.UI.modal || S.busy() || C.Arena.active) return;
     if (!logEl) buildLog();
-    C.UI.setModal('storylog'); logEl.style.display = 'flex'; S.refreshLog();
+    S._ot = performance.now(); C.UI.setModal('storylog'); logEl.style.display = 'flex'; S.refreshLog();
   };
   S.closeLog = function () { if (logEl) logEl.style.display = 'none'; if (C.UI.modal === 'storylog') C.UI.setModal(null); };
   S.statusOf = function (d) { const q = S.st.q[d.id]; return q ? q.s : (S.avail(d) ? 'available' : 'locked'); };
@@ -524,7 +525,7 @@
     const M = C.Monsters, ok = M.kill;
     M.kill = function (m) { const was = m.dead; ok.call(M, m); if (!was && m.dead) { try { S.onKill(m); } catch (e) { console.warn(e); } } };
     for (const n of C.NPCs.list) if (!n.story) S.wrapNPC(n);
-    window.addEventListener('keydown', function (e) { if (e.code === 'KeyL' && !e.repeat) { if (C.UI.modal === 'storylog') S.closeLog(); else S.openLog(); } });
+    window.addEventListener('keydown', function (e) { if (e.code === 'Escape' && C.UI.modal === 'storylog') { S.closeLog(); return; } if (e.code === 'KeyL' && !e.repeat) { if (C.UI.modal === 'storylog') S.closeLog(); else S.openLog(); } });
     const qp = $('questPanel'); if (qp) { qp.style.pointerEvents = 'auto'; qp.addEventListener('pointerdown', function (e) { e.preventDefault(); S.openLog(); }); }
     if (S.postInit) S.postInit();
   };
@@ -534,7 +535,7 @@
     st.textContent = [
       '#storyDir{display:none;align-items:center;gap:6px;margin-top:4px;font-weight:800;color:#8fe0ff}#storyDir i{display:inline-block;font-style:normal;font-size:16px;color:#ffe08a;text-shadow:0 0 8px #ffb52e}',
       '#questPanel.story-on{border-color:rgba(255,224,138,.5)!important}#questPanel b{cursor:pointer}',
-      '#storyLog{display:none;position:absolute;z-index:40;inset:max(10px,env(safe-area-inset-top)) 10px 10px 10px;max-width:760px;margin:0 auto;flex-direction:column;padding:12px;pointer-events:auto;overflow:hidden;background:linear-gradient(160deg,rgba(10,20,40,.96),rgba(22,12,40,.96));border:1px solid rgba(255,224,138,.55);border-radius:16px;color:#e8f1ff;font:13px system-ui}',
+      '#storyLog{display:none;position:absolute;z-index:40;inset:max(10px,env(safe-area-inset-top)) 10px 10px 10px;transform:none;width:min(calc(100vw - 20px),760px);max-width:none;max-height:none;height:auto;margin:0 auto;box-sizing:border-box;flex-direction:column;padding:12px;pointer-events:auto;overflow:hidden;background:linear-gradient(160deg,rgba(10,20,40,.96),rgba(22,12,40,.96));border:1px solid rgba(255,224,138,.55);border-radius:16px;color:#e8f1ff;font:13px system-ui}',
       '#storyLog .sl-h{display:flex;justify-content:space-between;align-items:flex-start}#storyLog h2{margin:0;font-size:18px;letter-spacing:.12em}#storyLog .sl-k{font-size:9px;letter-spacing:.3em;color:#ffe08a;font-weight:900}#storyLog small{opacity:.8}',
       '#slClose{pointer-events:auto;background:#2a1830;color:#fff;border:1px solid #ffffff55;border-radius:10px;width:40px;height:40px;font-size:16px}',
       '.sl-tabs{display:flex;gap:5px;margin:8px 0;overflow-x:auto;flex:none}.sl-tabs button{flex:none;padding:7px 11px;border-radius:9px;border:1px solid #ffffff33;background:#12233a;color:#cfe4ff;font-weight:800;font-size:11px;pointer-events:auto}.sl-tabs button.sel{background:linear-gradient(145deg,#ffd35a,#d98a1f);color:#1b1206}',
@@ -542,7 +543,7 @@
       '.sl-item{pointer-events:auto;text-align:left;padding:8px 9px;border-radius:9px;border:1px solid #ffffff22;background:#101e33;color:#e8f1ff}.sl-item small{display:block;opacity:.75;margin-top:2px}.sl-item.sel{border-color:#ffd35a;background:#1d2e4a}.sl-item.done b{opacity:.65}.sl-item.trk{box-shadow:inset 3px 0 #ffd35a}',
       '.sl-det h3{margin:6px 0 2px;color:#ffe08a}.sl-meta{font-size:10px;opacity:.75}.sl-sec{margin:9px 0 3px;font-size:10px;letter-spacing:.2em;color:#8fe0ff;font-weight:900}.sl-ob{padding:3px 0;opacity:.75}.sl-ob.ok{color:#9fe0a8;opacity:.9}.sl-ob.now{color:#fff;opacity:1;font-weight:800}.sl-rw{color:#ffe08a}.sl-loc{margin:4px 0;color:#9fd8ff}',
       '.sl-btn{pointer-events:auto;margin-top:10px;padding:10px 14px;border-radius:10px;border:1px solid #ffd35a88;background:#1d2e4a;color:#ffe08a;font-weight:900}.sl-empty{opacity:.6;padding:12px}',
-      '@media(max-height:430px){#storyLog{inset:4px 8px 4px 8px;padding:8px}.sl-tabs{margin:4px 0}}',
+      '@media(max-height:430px){#storyLog{inset:4px 8px 4px 8px;width:min(calc(100vw - 16px),760px);padding:8px}.sl-tabs{margin:4px 0}}',
       '#storyBark{position:absolute;z-index:31;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);transform:translateX(-50%);max-width:min(80vw,520px);padding:8px 14px;border-radius:12px;background:rgba(8,14,30,.88);border:1px solid #ffe08a88;color:#fff;font:13px system-ui;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center}#storyBark.on{opacity:1}#storyBark b{color:#ffe08a;margin-right:4px}',
       '#sFade{position:fixed;inset:0;z-index:60;background:#000;opacity:0;pointer-events:none;transition:opacity .5s}#sFade.on{opacity:1;pointer-events:auto}',
       'body.cutscene #hud>*:not(#cutUI):not(#sFade):not(#storyBark){visibility:hidden!important}',
