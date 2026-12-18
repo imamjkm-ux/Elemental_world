@@ -1,3 +1,16 @@
+# V1.6.1 - tes pause (headless, klik UI nyata)
+- Pengaturan: waktu, pemain, monster, cooldown, MP/HP beku 2 detik meski W+Spasi ditahan. Custom HUD dari Pengaturan tetap beku. Kembali: lanjut normal, pemain tidak bergerak/melompat sendiri.
+- Menu Mode & Esc beku, LANJUTKAN melanjutkan; Arena mulai tidak dijeda; menu utama tidak dijeda. Error 0.
+- Regresi ulang: t_pick/arena/teleport/skills/settings/min/var/live OK; t_v15c/f/w/g/sk tanpa error; t_hud semua lolos; story utama 39/39, quest 68/70.
+
+# V1.6.0 - tes Custom HUD (headless Chrome, mouse/pointer events; Android nyata BELUM)
+- t_hud.js: 5 resolusi (960x540, 844x390, 390x844, 360x640, 1280x720) x preset default/compact: tidak ada tombol keluar layar, tidak ada tumpang tindih baru.
+- Drag nyata 15 elemen (semua tombol + joystick + bar elemen) bergeser; seret ke luar layar di-clamp; slider ukuran min/maks (min sisi 40px); transparansi (filter opacity); Reset ukuran.
+- Drag tidak mengubah MP/cooldown. BATAL mengembalikan; SIMPAN tersimpan dan sama setelah refresh; RESET DEFAULT + simpan = tata letak awal.
+- Setelah dipindah: Skill 1 (MP turun), ATK, LOMPAT, joystick (pemain bergerak) tetap berfungsi.
+- t_hud2.js: layout custom ekstrem tetap di layar saat resize/rotasi (5 ukuran termasuk 320x568); Skill 3 muncul saat elemen Shadow; Reset Game menjaga HUD; preset dari Pengaturan; spasi diblok saat edit.
+- Regresi V1.5.0: t_pick, t_arena, t_teleport, t_skills, t_settings, t_min, t_var, t_live OK; story utama 39/39, quest 68/70 (sama seperti sebelumnya).
+
 # V1.5.0 - hasil tes (SEMUA headless Chrome SwiftShader; Android nyata BELUM)
 - Boot: ready, 0 error, 41 folk, 15 kelelawar (t_v15a).
 - Teleport ke 12 area incl. 2 gua: tanpa warning (t_v15w).

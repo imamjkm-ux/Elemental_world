@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0e1c26">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
 <title>JKM: Elemental World V1.2.2</title>
-<link rel="stylesheet" href="style.css?v=150">
+<link rel="stylesheet" href="style.css?v=160">
 </head>
 <body>
 
@@ -109,7 +109,7 @@
     <button id="menuPlay" class="primary-menu" type="button">MULAI PETUALANGAN</button>
     <button id="menuModes" type="button" class="secondary-menu">PILIH MODE</button>
     <button id="menuSettings" type="button" class="secondary-menu">⚙ PENGATURAN</button>
-    <div class="menu-foot">V1.5.0 · FULL WORLD EXPANSION</div>
+    <div class="menu-foot">V1.6.0 · CUSTOM HUD</div>
   </div>
 </div>
 <div id="modeMenu" class="screen-menu hidden">
@@ -180,6 +180,8 @@
       <label class="menu-label"><input id="crossOn" type="checkbox"> Crosshair / Aim Indicator (+)</label>
       <label class="menu-label" for="crossSize">UKURAN CROSSHAIR</label><div class="volume-row"><input id="crossSize" type="range" min="0.6" max="2" step="0.1" value="1"><small id="crossSizeText">1.0×</small></div>
       <label class="menu-label" for="crossAlpha">TRANSPARANSI CROSSHAIR</label><div class="volume-row"><input id="crossAlpha" type="range" min="0.2" max="1" step="0.05" value="0.85"><small id="crossAlphaText">85%</small></div>
+      <label class="menu-label" for="hudPreset">TATA LETAK HUD (PRESET)</label><select id="hudPreset" class="menu-select"><option value="default">DEFAULT - bawaan JKM</option><option value="compact">COMPACT - rapat &amp; hemat ruang</option><option value="custom">CUSTOM - buatan pemain</option></select>
+      <button id="hudCustomBtn" type="button" class="mode-choice"><b>🎛 CUSTOM HUD</b><small>Geser, ubah ukuran &amp; transparansi tombol kontrol. Simpan / Batal / Reset Default.</small></button>
       <label class="menu-label" for="masterVolume">VOLUME UTAMA (MASTER)</label><div class="volume-row"><input id="masterVolume" type="range" min="0" max="1" step="0.05" value="0.9"><small id="masterVolumeText">90%</small></div>
       <label class="menu-label" for="musicVolume">VOLUME MUSIK</label><div class="volume-row"><input id="musicVolume" type="range" min="0" max="1" step="0.05" value="0.35"><small id="musicVolumeText">35%</small></div>
       <label class="menu-label" for="sfxVolume">VOLUME EFEK SUARA</label><div class="volume-row"><input id="sfxVolume" type="range" min="0" max="1" step="0.05" value="0.8"><small id="sfxVolumeText">80%</small></div>
@@ -197,36 +199,37 @@
     document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
   }
 </script>
-<script src="game.js?v=150"></script>
-<script src="vfx.js?v=150"></script>
-<script src="armor.js?v=150"></script>
-<script src="skills.js?v=150"></script>
-<script src="fusion.js?v=150"></script>
-<script src="fusionset.js?v=150"></script>
-<script src="fusionset2.js?v=150"></script>
-<script src="fusion3.js?v=150"></script>
-<script src="bosses.js?v=150"></script>
-<script src="bosses2.js?v=150"></script>
-<script src="arena2.js?v=150"></script>
-<script src="minions.js?v=150"></script>
-<script src="npcs2.js?v=150"></script>
-<script src="story.js?v=150"></script>
-<script src="story_world.js?v=150"></script>
-<script src="story_cut.js?v=150"></script>
-<script src="story_data.js?v=150"></script>
-<script src="story_boss2.js?v=150"></script>
-<script src="story_boss3.js?v=150"></script>
-<script src="story_skills.js?v=150"></script>
-<script src="story_skills2.js?v=150"></script>
-<script src="v14_core.js?v=150"></script>
-<script src="story_portal.js?v=150"></script>
-<script src="chunks.js?v=150"></script>
-<script src="rpg.js?v=150"></script>
-<script src="world2.js?v=150"></script>
-<script src="world2b.js?v=150"></script>
-<script src="world2c.js?v=150"></script>
-<script src="world2m.js?v=150"></script>
-<script src="npcs3.js?v=150"></script>
+<script src="game.js?v=160"></script>
+<script src="vfx.js?v=160"></script>
+<script src="armor.js?v=160"></script>
+<script src="skills.js?v=160"></script>
+<script src="fusion.js?v=160"></script>
+<script src="fusionset.js?v=160"></script>
+<script src="fusionset2.js?v=160"></script>
+<script src="fusion3.js?v=160"></script>
+<script src="bosses.js?v=160"></script>
+<script src="bosses2.js?v=160"></script>
+<script src="arena2.js?v=160"></script>
+<script src="minions.js?v=160"></script>
+<script src="npcs2.js?v=160"></script>
+<script src="story.js?v=160"></script>
+<script src="story_world.js?v=160"></script>
+<script src="story_cut.js?v=160"></script>
+<script src="story_data.js?v=160"></script>
+<script src="story_boss2.js?v=160"></script>
+<script src="story_boss3.js?v=160"></script>
+<script src="story_skills.js?v=160"></script>
+<script src="story_skills2.js?v=160"></script>
+<script src="v14_core.js?v=160"></script>
+<script src="story_portal.js?v=160"></script>
+<script src="chunks.js?v=160"></script>
+<script src="rpg.js?v=160"></script>
+<script src="world2.js?v=160"></script>
+<script src="world2b.js?v=160"></script>
+<script src="world2c.js?v=160"></script>
+<script src="world2m.js?v=160"></script>
+<script src="npcs3.js?v=160"></script>
+<script src="hud_custom.js?v=160"></script>
 <script>
 (function () {
   const $ = id => document.getElementById(id);
@@ -235,10 +238,11 @@
   let playing=false, currentMode='open';
   function hideMenus(){[main,modes,pause,arena,settings].forEach(x=>x.classList.add('hidden'));}
   function stopCurrentMode(nextMode){if(currentMode==='arena'&&nextMode!=='arena'&&window.JKM&&JKM.rpg&&JKM.rpg.stopArena) JKM.rpg.stopArena();}
-  function showGame(mode){const next=mode||'open';stopCurrentMode(next);currentMode=next;hideMenus();hud.classList.add('active');playing=true;if(window.JKM&&JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.startMusic();}
+  function setPause(v){try{if(window.JKM&&JKM.Game&&JKM.Game.setPaused)JKM.Game.setPaused(v);}catch(e){}}
+  function showGame(mode){setPause(false);const next=mode||'open';stopCurrentMode(next);currentMode=next;hideMenus();hud.classList.add('active');playing=true;if(window.JKM&&JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.startMusic();}
   window.JKM_showGame=function(m){showGame(m);};
   window.JKM_openArena=function(){hud.classList.remove('active');hideMenus();arena.classList.remove('hidden');};
-  function showMain(){stopCurrentMode('title');if(window.JKM&&JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.stopMusic();hideMenus();main.classList.remove('hidden');hud.classList.remove('active');playing=false;}
+  function showMain(){setPause(false);stopCurrentMode('title');if(window.JKM&&JKM.rpg&&JKM.rpg.Audio)JKM.rpg.Audio.stopMusic();hideMenus();main.classList.remove('hidden');hud.classList.remove('active');playing=false;}
   const profileInput=$('profileNameInput');
   const toastEl=$('settingsToast'); let toastT=0;
   function notify(text,ok){ $('settingsStatus').textContent=text; toastEl.textContent=(ok===false?'⚠ ':'✔ ')+text; toastEl.className='show '+(ok===false?'bad':'good'); clearTimeout(toastT); toastT=setTimeout(()=>{toastEl.className='';},3200); }
@@ -259,8 +263,8 @@
   $('saveProfileBtn').addEventListener('click',()=>{clearTimeout(nameTimer);saveName(true);});
   $('menuPlay').addEventListener('click',()=>showGame('open'));
   $('menuModes').addEventListener('click',()=>{hideMenus();modes.classList.remove('hidden')});
-  $('btnMode').addEventListener('click',()=>{if(!playing)return;hud.classList.remove('active');hideMenus();modes.classList.remove('hidden');});
-  $('modeBack').addEventListener('click',()=>{if(playing){hideMenus();hud.classList.add('active');}else showMain();});
+  $('btnMode').addEventListener('click',()=>{if(!playing)return;setPause(true);hud.classList.remove('active');hideMenus();modes.classList.remove('hidden');});
+  $('modeBack').addEventListener('click',()=>{if(playing){setPause(false);hideMenus();hud.classList.add('active');}else showMain();});
   $('modeOpenWorld').addEventListener('click',()=>showGame('open'));
   $('modeArena').addEventListener('click',()=>{hideMenus();arena.classList.remove('hidden')});
   $('arenaBack').addEventListener('click',()=>{hideMenus();if(playing){modes.classList.remove('hidden');}else modes.classList.remove('hidden');});
@@ -270,8 +274,8 @@
     if(window.JKM && JKM.rpg && JKM.rpg.startArena) JKM.rpg.startArena(opp,diff);
   });
   $('menuSettings').addEventListener('click',()=>{hideMenus();settings.classList.remove('hidden')});
-  $('btnSettingsHud').addEventListener('click',()=>{if(!playing)return;hud.classList.remove('active');hideMenus();settings.classList.remove('hidden');});
-  $('settingsBack').addEventListener('click',()=>{if(playing){hideMenus();hud.classList.add('active');}else showMain();});
+  $('btnSettingsHud').addEventListener('click',()=>{if(!playing)return;setPause(true);hud.classList.remove('active');hideMenus();settings.classList.remove('hidden');});
+  $('settingsBack').addEventListener('click',()=>{if(playing){setPause(false);hideMenus();hud.classList.add('active');}else showMain();});
   $('fullscreenBtn').addEventListener('click',async()=>{
     try { if(!document.fullscreenElement) await document.documentElement.requestFullscreen(); else await document.exitFullscreen(); $('settingsStatus').textContent='Permintaan fullscreen berhasil diproses.'; }
     catch(e){$('settingsStatus').textContent='Fullscreen tidak didukung di browser ini. Coba buka game dari Chrome atau mode aplikasi.';}
@@ -377,7 +381,7 @@
   });
   $('resumeGame').addEventListener('click',()=>showGame(currentMode));
   $('backToTitle').addEventListener('click',showMain);
-  window.addEventListener('keydown',e=>{if(e.code==='Escape'&&playing){pause.classList.remove('hidden');hud.classList.remove('active');playing=false;}});
+  window.addEventListener('keydown',e=>{if(e.code==='Escape'&&playing){setPause(true);pause.classList.remove('hidden');hud.classList.remove('active');playing=false;}});
   showMain();
 })();
 </script>

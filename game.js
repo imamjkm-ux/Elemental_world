@@ -177,12 +177,22 @@
       this.camera.updateProjectionMatrix();
     },
 
+    paused: false,
+    /* Jeda / lanjut. Saat dijeda tidak ada sistem yang diupdate (monster, NPC, cooldown, waktu); input dibersihkan. */
+    setPaused: function (v) {
+      v = !!v; if (v === this.paused) return;
+      this.paused = v;
+      Input.joy.x = 0; Input.joy.y = 0; Input.kb.x = 0; Input.kb.y = 0; Input.keys = {};
+      Input.lookDX = 0; Input.lookDY = 0; Input.jump = false; Input.move.x = 0; Input.move.y = 0; Input.moveMag = 0;
+    },
+
     start: function () {
       let last = performance.now();
       const loop = (now) => {
         requestAnimationFrame(loop);
         const dt = Math.min((now - last) / 1000, 0.05);   // batasi lonjakan saat lag
         last = now;
+        if (this.paused) { this.renderer.render(this.scene, this.camera); return; }   // game dijeda (menu Pengaturan/Mode): dunia membeku
         this.time += dt;
         // Setiap sistem dijalankan terisolasi: error di satu sistem tidak lagi
         // menghentikan sistem lain (penyebab utama bug V0.8.0: error animasi boss
@@ -222,7 +232,8 @@
       let joyId = null, cx = 0, cy = 0;
 
       function setKnob(e) {
-        let dx = e.clientX - cx, dy = e.clientY - cy;
+        const js = window.JKM_JOYS || 1;   // skala joystick (Custom HUD); 1 = bawaan
+        let dx = (e.clientX - cx) / js, dy = (e.clientY - cy) / js;
         const len = Math.hypot(dx, dy);
         if (len > JOY_R) { dx = dx / len * JOY_R; dy = dy / len * JOY_R; }
         knob.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';

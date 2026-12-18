@@ -1,3 +1,18 @@
+# V1.6.1 - Game berhenti (pause) saat menu dibuka
+- `Game.setPaused()` di `game.js`: saat dijeda dunia membeku total (monster, NPC, cooldown, waktu, efek), render tetap jalan, input (joystick/keyboard/lompat/kamera) dibersihkan.
+- Otomatis dijeda saat membuka Pengaturan (termasuk mode Edit Custom HUD), menu Mode, dan menu Jeda (Esc); lanjut saat kembali/LANJUTKAN/mulai game; menu utama tidak dijeda.
+- Catatan: timer jam-dinding (respawn boss) tetap berjalan; itu memang berbasis waktu nyata.
+
+# V1.6.0 - Custom HUD
+- File baru: `hud_custom.js`. Diubah: `index.html` (script, menu Pengaturan: preset + tombol CUSTOM HUD, versi), `game.js` (joystick: radius ikut skala, 3 baris).
+- Mode Edit HUD (Pengaturan > CUSTOM HUD): geser tombol (ATK, LOMPAT, Skill 1/2/3, ULT, U2, joystick, TAS, PETA, MODE, kamera, pengaturan, BICARA, bar elemen), batas layar bergaris, tombol terpilih bersorot, preview langsung.
+- Ukuran per tombol (slider, batas aman min sisi 40px / maks 1.8x atau muat layar, Reset ukuran) dan transparansi per tombol.
+- SIMPAN / BATAL / RESET DEFAULT; preset DEFAULT / COMPACT / CUSTOM (juga pilihan di Pengaturan).
+- Disimpan di localStorage `jkm_hud_v1` (posisi sebagai pecahan layar -> menyesuaikan resolusi/rotasi). Reset Game tidak menghapus pengaturan HUD.
+- Tombol tidak bisa keluar layar; saat dilepas yang menumpuk digeser otomatis ke tempat kosong terdekat; tumpang tindih baru ditandai merah.
+- Mode edit memakai lapisan penangkap sentuhan: drag tidak memicu skill/serangan/lompat/kamera/joystick.
+- Fungsi tombol tidak diubah (hanya CSS translate/scale/filter).
+
 # V1.5.0 - Massive World Expansion
 ## File baru
 `world2.js` (toolkit, Gunung Rumah, Volcano Island), `world2b.js` (Ice Kingdom, Primitive Village, Reef/Amethyst entrance), `world2c.js` (Sky Island, Zeus Kingdom, Gerbang Zeus + kunci, interior gua), `world2m.js` (manajer: culling Render Distance, tekstur ulang alam lama, tick region), `npcs3.js` (sistem Folk: 18 warga Ice Golem + Raja Glacius XII, penduduk Primitive Village, PIKLI, Zeus + makhluk langit, kelelawar Amethyst Cave).
