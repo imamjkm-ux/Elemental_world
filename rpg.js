@@ -1536,10 +1536,11 @@
       if (D.boss && J.Bosses) { J.Bosses.basic(m); return; }
       if (D.story && J.Story) { J.Story.strike(m); return; }
       if (D.minion && J.Minions) { J.Minions.strike(m); return; }
+      if (m.tgtAlly && J.Target && J.Target.strike(m)) return;
       const pp = Player.pos;
       const dx = pp.x - m.pos.x, dz = pp.z - m.pos.z, d = Math.hypot(dx, dz) || 1;
       if (D.id === 'slime') {
-        if (d <= D.range + 0.7) Stats.hurt(D.dmg);
+        if (d <= D.range + 0.7) Stats.hurt((D.dmg * (m.dmgMul || 1)));
         FX.burst(m.pos, 0x62d65a, 6, 3, 0.4);
       } else if (D.id === 'imp') {
         this.shoot(m, dx / d, dz / d);
@@ -1547,7 +1548,7 @@
         const fx = m.pos.x + Math.sin(m.heading) * 1.9, fz = m.pos.z + Math.cos(m.heading) * 1.9;
         FX.ring({ x: fx, z: fz }, 2.8, 0xc9a468, 0.5, 'expand');
         FX.burst({ x: fx, y: m.pos.y, z: fz }, 0xc9a468, 10, 5, 0.6);
-        if (Math.hypot(pp.x - fx, pp.z - fz) < 2.8 + 0.4) Stats.hurt(D.dmg);
+        if (Math.hypot(pp.x - fx, pp.z - fz) < 2.8 + 0.4) Stats.hurt((D.dmg * (m.dmgMul || 1)));
         m.slamT = 0.4;
       }
     },
@@ -1556,7 +1557,7 @@
       const mesh = new THREE.Mesh(geo.sphere, new THREE.MeshBasicMaterial({ color: 0xff7a30 }));
       mesh.scale.setScalar(0.3);
       Game.scene.add(mesh);
-      this.projs.push({ mesh: mesh, x: m.pos.x + dx * 0.8, z: m.pos.z + dz * 0.8, dx: dx, dz: dz, speed: 11, life: 1.8, dmg: m.def.dmg });
+      this.projs.push({ mesh: mesh, x: m.pos.x + dx * 0.8, z: m.pos.z + dz * 0.8, dx: dx, dz: dz, speed: 11, life: 1.8, dmg: m.def.dmg * (m.dmgMul || 1) });
     },
 
     /* ----- update tiap frame ----- */
@@ -1602,23 +1603,27 @@
         // dorongan (knockback / tarikan)
         if (m.kb.lengthSq() > 0.05) { this.shift(m, m.kb.x * dt, m.kb.z * dt); m.kb.multiplyScalar(Math.exp(-6 * dt)); }
 
-        const dx = pp.x - m.pos.x, dz = pp.z - m.pos.z, dp = Math.hypot(dx, dz) || 0.0001;
-        if (!Arena.active && dp > 105 && m.state === 'patrol') continue;
+        /* V1.7: target terdekat yang valid (pemain / Yogi / sekutu terdaftar). Boss, story, minion & arena tetap memburu pemain. */
+        let TP = pp; m.tgtAlly = null;
+        if (!Arena.active && J.Target && !D.boss && !D.story && !D.minion && !D.arenaAI && !D.crystalgolem) { TP = J.Target.pickFor(m, dt, pp); if (TP !== pp) m.tgtAlly = J.Target.cur(m); }
+        const dx = TP.x - m.pos.x, dz = TP.z - m.pos.z, dp = Math.hypot(dx, dz) || 0.0001;
+        const dPl = TP === pp ? dp : Math.hypot(pp.x - m.pos.x, pp.z - m.pos.z);
+        if (!Arena.active && dPl > 105 && m.state === 'patrol') continue;
         // V1.2.3: zona aman titik tiba — monster/boss tidak memulai agro (kecuali sedang diserang: aggroT > 0)
-        const safeZ = !Arena.active && playerSafe && !m.def.story && m.aggroT <= 0;
+        const safeZ = !Arena.active && playerSafe && !m.def.story && m.aggroT <= 0 && !m.tgtAlly;
 
         if (m.def.story && J.Story && !m.dead) { try { J.Story.think(m, dp, dt); } catch (e) { console.warn(e); } }
         if (m.stunT <= 0 && m.def.arenaAI && J.Arena2) { J.Arena2.think(m, dt); }
         else if (m.stunT <= 0) {
-          if (Stats.dead && m.state !== 'return') { m.state = 'return'; m.cast = null; }
+          if (Stats.dead && !m.tgtAlly && m.state !== 'return') { m.state = 'return'; m.cast = null; }
 
           if (m.state === 'patrol') {
-            if (!Stats.dead && !safeZ && (dp < D.detect || (m.aggroT > 0 && dp < 26))) m.state = 'chase';
+            if ((!Stats.dead || m.tgtAlly) && !safeZ && (dp < D.detect || (m.aggroT > 0 && dp < 26))) m.state = 'chase';
             else this.wander(m, dt);
           }
           if (m.state === 'chase') {
             const hd = Math.hypot(m.pos.x - m.home.x, m.pos.z - m.home.z);
-            if (Stats.dead || safeZ || hd > D.leash || (dp > D.detect * 1.8 && m.aggroT <= 0)) m.state = 'return';
+            if ((Stats.dead && !m.tgtAlly) || safeZ || hd > D.leash || (dp > D.detect * 1.8 && m.aggroT <= 0)) m.state = 'return';
             else {
               this.face(m, dx, dz, dt);
               const want = D.ranged ? D.range - 1 : D.range * 0.85;

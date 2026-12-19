@@ -51,7 +51,7 @@
     /* V1.5.0: fitur medan (gunung, kawah, pad pemukiman, satelit pulau langit, jembatan). Dipakai heightAt SEBELUM objek lain dibuat. */
     features: [
       { t: 'mound', id: 'home_mtn', x: 142, z: 0, r: 52, h: 26, col: 'rock' },
-      { t: 'volcano', id: 'volcano', x: 435, z: -10, r: 88, h: 44, cr: 15, cd: 13 },
+      { t: 'volcano', id: 'volcano', x: 435, z: -10, r: 112, h: 66, cr: 26, cd: 22 },
       { t: 'mound', id: 'ice_mtn', x: -112, z: -392, r: 46, h: 24, col: 'ice' },
       { t: 'mound', id: 'cave_hill', x: 62, z: 476, r: 24, h: 13, col: 'amethyst' },
       { t: 'flat', id: 'primitive', x: -345, z: 36, r: 34, h: 4.6, e: 14 },
@@ -65,6 +65,10 @@
       { t: 'strip', id: 'br_a', x1: 292, z1: -440, x2: 258, z2: -445, w: 5, h1: 53, h2: 56 },
       { t: 'strip', id: 'br_b', x1: 560, z1: -386, x2: 584, z2: -381, w: 5, h1: 52, h2: 60 },
       { t: 'strip', id: 'br_c', x1: 398, z1: -548, x2: 366, z2: -580, w: 5, h1: 52, h2: 58 },
+      { t: 'plat', id: 'sky_d', x: 650, z: -472, r: 16, h: 62, e: 5 },
+      { t: 'plat', id: 'sky_e', x: 215, z: -350, r: 16, h: 58, e: 5 },
+      { t: 'strip', id: 'br_d', x1: 604, z1: -396, x2: 640, z2: -458, w: 5, h1: 60, h2: 62 },
+      { t: 'strip', id: 'br_e', x1: 247, z1: -427, x2: 220, z2: -364, w: 5, h1: 56, h2: 58 },
       { t: 'strip', id: 'br_z', x1: 420, z1: -552, x2: 420, z2: -600, w: 8, h1: 52, h2: 72 }
     ],
     safeRadius: 48,            // zona aman di sekitar titik tiba: monster tidak memulai agro di sini
@@ -178,6 +182,7 @@
     },
 
     paused: false,
+    get input() { return Input; },
     /* Jeda / lanjut. Saat dijeda tidak ada sistem yang diupdate (monster, NPC, cooldown, waktu); input dibersihkan. */
     setPaused: function (v) {
       v = !!v; if (v === this.paused) return;
@@ -387,10 +392,14 @@
         const dd = Math.sqrt(dx * dx + dz * dz); if (dd >= r) continue;
         if (q.t === 'mound') { if (dd < q.r) { const u = 1 - dd / q.r; h += q.h * u * u * (3 - 2 * u) * (0.9 + 0.1 * fbm(x * 0.05, z * 0.05)); } }
         else if (q.t === 'volcano') {
+          // V1.7.0: gunung baru - punggungan & lembah radial, bibir kawah tak beraturan, lantai kawah datar (danau lava)
           if (dd < q.r) {
-            const u = dd / q.r, cu = q.cr / q.r, rim = q.h * Math.pow(1 - cu, 1.5);
-            let v = q.h * Math.pow(1 - u, 1.5); v *= (0.92 + 0.16 * fbm(x * 0.04 + 9, z * 0.04));
-            if (dd < q.cr) { const k = dd / q.cr; v = rim - q.cd * (1 - k * k); }
+            const ang = Math.atan2(dz, dx), u = dd / q.r, n1 = fbm(x * 0.03 + 9, z * 0.03);
+            const crE = q.cr * (1 + 0.14 * Math.sin(ang * 3 + 1) + 0.07 * Math.sin(ang * 7 + 2));
+            const rim = q.h * Math.pow(Math.max(0, 1 - crE / q.r), 1.35);
+            let v = q.h * Math.pow(1 - u, 1.35);
+            v *= 1 + 0.17 * Math.sin(ang * 6 + n1 * 5) * Math.min(1, u * 2.2) + 0.1 * (n1 - 0.5);
+            if (dd < crE) { const k = dd / crE, t = Math.max(0, (k - 0.42) / 0.58); v = rim - q.cd * (1 - t * t * (3 - 2 * t)); }
             h += v;
           }
         }
@@ -407,7 +416,7 @@
         const q = F[i]; if (!q.col && q.t !== 'volcano') continue;
         const d = Math.hypot(x - q.x, z - q.z); if (d > q.r) continue;
         const u = d / q.r;
-        if (q.t === 'volcano') { if (d < q.cr * 0.9) return 0x2a1a18 + (fbm(x * 0.3, z * 0.3) > 0.62 ? 0x8a2a00 : 0); return u < 0.38 ? 0x2a1c1a : u < 0.7 ? 0x3c2a26 : 0x4e332a; }
+        if (q.t === 'volcano') { const nn = fbm(x * 0.15, z * 0.15); if (d < q.cr * 1.0) return nn > 0.55 ? 0x7a2200 : 0x1c1210; if (u < 0.3) return nn > 0.6 ? 0x5a1c08 : 0x241a18; return u < 0.55 ? (nn > 0.5 ? 0x3a2a26 : 0x2c211f) : u < 0.8 ? (nn > 0.5 ? 0x5a4234 : 0x40302a) : (nn > 0.5 ? 0x6a5a40 : 0x4e402e); }
         if (q.col === 'rock') return u < 0.4 ? 0x8a8d92 : u < 0.7 ? 0x707a64 : 0x5f8a4c;
         if (q.col === 'ice') return u < 0.6 ? 0xeef6fb : 0xc9dfe9;
         if (q.col === 'amethyst') return u < 0.55 ? 0x5c4f78 : 0x6f7f8a;

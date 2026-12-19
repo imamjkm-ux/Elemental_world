@@ -171,7 +171,7 @@
     const wfill = new T.InstancedMesh(geo('box'), new T.MeshBasicMaterial({ color: P.ceil }), wallCells.length); wallCells.forEach(function (c, k) { const x = -def.B + (c[0] + 0.5) * CELL, z = -def.B + (c[1] + 0.5) * CELL; d.position.set(x, 8, z); d.rotation.set(0, 0, 0); d.scale.set(CELL * 1.15, 16, CELL * 1.15); d.updateMatrix(); wfill.setMatrixAt(k, d.matrix); }); wfill.userData.rdSkip = true; I.g.add(wfill);
     // kristal
     const walk = []; for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (ok[i][j]) walk.push([-def.B + (i + 0.5) * CELL, -def.B + (j + 0.5) * CELL]);
-    const cm = new T.MeshLambertMaterial({ color: 0xffffff, emissive: P.crysE, flatShading: true }), nS = 90, nL = 14, cs = new T.InstancedMesh(geo('octa'), cm, nS), cl = new T.InstancedMesh(geo('octa'), cm, nL), col2 = new T.Color();
+    const cm = new T.MeshLambertMaterial({ color: 0xffffff, emissive: P.crysE, flatShading: true }), nS = def.id === 'amethyst' ? 230 : 90, nL = def.id === 'amethyst' ? 36 : 14, cs = new T.InstancedMesh(geo('octa'), cm, nS), cl = new T.InstancedMesh(geo('octa'), cm, nL), col2 = new T.Color();
     const hue = function (o) { col2.setHSL(P.hue + (rnd() - 0.5) * 0.06, 0.65, 0.5 + rnd() * 0.2); return col2; };
     for (let i = 0; i < nS; i++) { const c = wallCells.length ? wallCells[Math.floor(rnd() * wallCells.length)] : [0, 0]; const x = -def.B + (c[0] + 0.5) * CELL, z = -def.B + (c[1] + 0.5) * CELL, s = rr(0.3, 0.8); d.position.set(x + rr(-1, 1), rr(0.6, 5), z + rr(-1, 1)); d.rotation.set(rr(-0.6, 0.6), rnd() * 3, rr(-0.6, 0.6)); d.scale.set(s * 0.5, s * rr(1.6, 3), s * 0.5); d.updateMatrix(); cs.setMatrixAt(i, d.matrix); cs.setColorAt(i, hue()); }
     const big = []; def.shapes.forEach(function (s) { if (s.r !== undefined && s.r > 8) big.push(s); });
@@ -183,12 +183,12 @@
     W2.interiors[def.id] = I; I.walk = walk; return I;
   }
   const AME = { id: 'amethyst', cx: 2600, cz: 2600, floor: 14, B: 105, R: 112,
-    pal: { floorTex: 'cave', wallTex: 'cave', floor: 0x8a7aa8, floorE: 0x1a0e2a, wall: 0x6a5a88, wallE: 0x2a1448, ceil: 0x07040e, crysE: 0x6a2ab8, hue: 0.76, glow: 0xb06aff, bg: 0x0b0615, fog: 0x1b0c33 },
-    shapes: [ { x: 0, z: 70, r: 9 }, { x1: 0, z1: 70, x2: 0, z2: 40, w: 7 }, { x: 0, z: 26, r: 19 },
-      { x1: -14, z1: 26, x2: -48, z2: 14, w: 6 }, { x: -58, z: 10, r: 13 }, { x1: -58, z1: 10, x2: -64, z2: -26, w: 3.4 }, { x: -70, z: -40, r: 10 },
-      { x1: 14, z1: 26, x2: 46, z2: 10, w: 6 }, { x: 56, z: 4, r: 14 }, { x1: 56, z1: 4, x2: 48, z2: -36, w: 6 }, { x: 44, z: -48, r: 16 },
-      { x1: 30, z1: -52, x2: 0, z2: -58, w: 5 }, { x: 0, z: -60, r: 12 }, { x1: -10, z1: -62, x2: -40, z2: -56, w: 3.4 }, { x1: -40, z1: -56, x2: -64, z2: -46, w: 3.4 },
-      { x1: 0, z1: 40, x2: 0, z2: 44, w: 9 } ] };
+    pal: { floorTex: 'cave', wallTex: 'cave', floor: 0x8a7aa8, floorE: 0x1a0e2a, wall: 0x6a5a88, wallE: 0x2a1448, ceil: 0x07040e, crysE: 0xb050ff, hue: 0.77, glow: 0xc27aff, bg: 0x0b0615, fog: 0x24103f },
+    shapes: [ { x: 0, z: 70, r: 12 }, { x1: 0, z1: 70, x2: 0, z2: 40, w: 12 }, { x: 0, z: 26, r: 24 },
+      { x1: -14, z1: 26, x2: -48, z2: 14, w: 10 }, { x: -58, z: 10, r: 17 }, { x1: -58, z1: 10, x2: -66, z2: -26, w: 9 }, { x: -70, z: -42, r: 18 },
+      { x1: 14, z1: 26, x2: 46, z2: 10, w: 10 }, { x: 56, z: 4, r: 18 }, { x1: 56, z1: 4, x2: 48, z2: -36, w: 10 }, { x: 44, z: -48, r: 20 },
+      { x1: 30, z1: -52, x2: 0, z2: -58, w: 9 }, { x: 0, z: -60, r: 15 }, { x1: -10, z1: -62, x2: -40, z2: -56, w: 9 }, { x1: -40, z1: -56, x2: -64, z2: -46, w: 9 },
+      { x1: 0, z1: 40, x2: 0, z2: 44, w: 12 } ] };
   AME.entry = { x: 0, z: 70 }; AME.exitTrig = { x: 0, z: 76 }; AME.keySpot = { x: -72, z: -44 };
   const ICE = { id: 'ice', cx: 3100, cz: 2600, floor: 14, B: 55, R: 62,
     pal: { floorTex: 'ice', wallTex: 'ice', floor: 0xb8e6f6, floorE: 0x0a2a3a, wall: 0x9ad0e6, wallE: 0x0c3c54, ceil: 0x061622, crysE: 0x2a8ab8, hue: 0.54, glow: 0x7fdcff, bg: 0x071826, fog: 0x0f3550 },

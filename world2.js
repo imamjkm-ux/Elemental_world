@@ -151,24 +151,33 @@
   /* ================= VOLCANO ISLAND ================= */
   W2.build.volcano = function () {
     const V = { x: 435, z: -10 }, F = G.Config ? null : null;
-    // batuan vulkanik
-    const rk = scatter(V.x, V.z, 140, 90, function (x, z, y) { return y > 1.5; }, 4);
-    const m = new T.InstancedMesh(geo('ico'), mat(0xffffff, { map: TX.volcanic }), rk.length), d = new T.Object3D(), c = new T.Color();
-    rk.forEach(function (p, i) { const s = rr(0.8, 2.6); d.position.set(p.x, p.y + s * 0.3, p.z); d.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3); d.scale.set(s, s * rr(0.6, 1.4), s * 0.9); d.updateMatrix(); m.setMatrixAt(i, d.matrix); c.setHSL(0.03, 0.15, 0.16 + rnd() * 0.1); m.setColorAt(i, c); if (s > 1.4) col(p.x, p.z, s * 0.75); });
+    // V1.7.0: GUNUNG BARU - batuan vulkanik, bongkahan tepi kawah, tiang obsidian, danau lava + inti panas, 4 sungai lava menuruni lereng
+    const cy = H(V.x, V.z), CR = 26, d = new T.Object3D(), c = new T.Color();
+    const rk = scatter(V.x, V.z, 125, 150, function (x, z, y) { const dd = hyp(x - V.x, z - V.z); return y > 1.5 && dd > CR * 1.15; }, 3.6);
+    const m = new T.InstancedMesh(geo('ico'), mat(0xffffff, { map: TX.volcanic }), rk.length);
+    rk.forEach(function (p, i) { const s = rr(0.8, 2.8); d.position.set(p.x, p.y + s * 0.25, p.z); d.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3); d.scale.set(s, s * rr(0.6, 1.3), s * 0.9); d.updateMatrix(); m.setMatrixAt(i, d.matrix); c.setHSL(0.03, 0.15, 0.1 + rnd() * 0.14); m.setColorAt(i, c); });
     m.userData.rdInst = true; scene.add(m); W2.stats.meshes++;
-    // tiang obsidian runcing
-    const og = new T.InstancedMesh(geo('cone'), mat(0x15101a, { e: 0x1a0a14 }), 40), ob = scatter(V.x, V.z, 120, 40, function (x, z, y) { return y > 1.5; }, 6);
-    ob.forEach(function (p, i) { const s = rr(0.6, 1.4); d.position.set(p.x, p.y + s * 1.6, p.z); d.rotation.set(rr(-0.2, 0.2), rnd() * 3, rr(-0.2, 0.2)); d.scale.set(s * 0.6, s * 3.2, s * 0.6); d.updateMatrix(); og.setMatrixAt(i, d.matrix); }); og.count = ob.length; og.userData.rdInst = true; scene.add(og);
-    // kolam lava di dasar kawah + retakan lava + aliran menuju boss
+    // bongkahan besar mengelilingi bibir kawah (selalu di atas tanah: y dari heightAt)
+    const rim = new T.InstancedMesh(geo('ico'), mat(0xffffff, { map: TX.volcanic, e: 0x1a0600 }), 26);
+    for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + rr(-0.1, 0.1), rd = CR * rr(1.08, 1.25), x = V.x + Math.cos(a) * rd, z = V.z + Math.sin(a) * rd, s = rr(2.2, 4.2); d.position.set(x, H(x, z) + s * 0.3, z); d.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3); d.scale.set(s, s * rr(0.7, 1.2), s); d.updateMatrix(); rim.setMatrixAt(i, d.matrix); if (i % 2 === 0) col(x, z, s * 0.85); }
+    rim.userData.rdInst = true; scene.add(rim); W2.stats.meshes++;
+    const og = new T.InstancedMesh(geo('cone'), mat(0x15101a, { e: 0x2a0a10 }), 60), ob = scatter(V.x, V.z, 112, 60, function (x, z, y) { return y > 1.5 && hyp(x - V.x, z - V.z) > CR * 1.2; }, 5);
+    ob.forEach(function (p, i) { const s = rr(0.6, 1.6); d.position.set(p.x, p.y + s * 1.5, p.z); d.rotation.set(rr(-0.2, 0.2), rnd() * 3, rr(-0.2, 0.2)); d.scale.set(s * 0.6, s * 3.4, s * 0.6); d.updateMatrix(); og.setMatrixAt(i, d.matrix); }); og.count = ob.length; og.userData.rdInst = true; scene.add(og); W2.stats.meshes++;
     const lavaM = new T.MeshBasicMaterial({ map: TX.lava, color: 0xff6a30, fog: false }); W2.lavaMat = lavaM;
-    const addPool = function (x, z, r, y) { const o = mesh('disc', lavaM, r, r, r, x, y, z); o.rotation.x = -Math.PI / 2; scene.add(o); W2.lava.push({ x: x, z: z, r: r, y: y }); reg(o, x, z, r, { keep: false, mult: 2.5, kind: 'fx' }); };
-    const cy = H(V.x, V.z); addPool(V.x, V.z, 9.5, cy + 0.25); addPool(V.x + 6, V.z + 5, 4, cy + 0.3); addPool(V.x - 6, V.z - 4, 3.5, cy + 0.3);
-    // aliran lava: rangkaian segmen dari tepi kawah ke boss (481,67)
-    const path = [[V.x + 12, V.z + 8], [V.x + 24, V.z + 22], [V.x + 34, V.z + 36], [V.x + 41, V.z + 50], [V.x + 46, V.z + 64], [481, 70]];
-    for (let i = 0; i < path.length - 1; i++) { const a = path[i], b = path[i + 1], L = hyp(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 4); for (let k = 0; k < n; k++) { const t = k / n, x = a[0] + (b[0] - a[0]) * t + rr(-0.8, 0.8), z = a[1] + (b[1] - a[1]) * t + rr(-0.8, 0.8), y = H(x, z); const s = mesh('box', lavaM, rr(1.6, 2.4), 0.12, 4.6, x, y + 0.1, z); s.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); s.rotation.x = 0; scene.add(s); W2.lava.push({ x: x, z: z, r: 1.6, y: y }); reg(s, x, z, 3, { mult: 2, kind: 'fx' }); } }
-    for (let i = 0; i < 16; i++) { const a = rnd() * TAU, r0 = rr(20, 70), x = V.x + Math.cos(a) * r0, z = V.z + Math.sin(a) * r0; if (H(x, z) < 3) continue; let px = x, pz = z; for (let k = 0; k < 4; k++) { const nx = px + rr(-3, 3), nz = pz + rr(-3, 3), s = mesh('box', lavaM, 0.35, 0.06, hyp(nx - px, nz - pz) + 0.4, (px + nx) / 2, H(px, pz) + 0.08, (pz + nz) / 2); s.rotation.y = Math.atan2(nx - px, nz - pz); scene.add(s); reg(s, px, pz, 3, { mult: 1.2, kind: 'fx' }); px = nx; pz = nz; } }
+    // danau lava di dasar kawah (lantai datar) + inti panas bercahaya
+    const lake = mesh('disc', lavaM, 11.5, 11.5, 11.5, V.x, cy + 0.3, V.z); lake.rotation.x = -Math.PI / 2; scene.add(lake); W2.lava.push({ x: V.x, z: V.z, r: 11.5, y: cy + 0.3 }); reg(lake, V.x, V.z, 12, { keep: false, mult: 2.5, kind: 'fx' });
+    const core = mesh('ico', glow(0xff8a20, 0.75), 5.5, 5.5, 5.5, V.x, cy + 1.2, V.z); scene.add(core); W2.volCore = core; reg(core, V.x, V.z, 6, { mult: 2.5, kind: 'fx' });
+    const pil = mesh('cyl', glow(0xff5a18, 0.18), 7, 46, 7, V.x, cy + 24, V.z); scene.add(pil); W2.volPillar = pil; reg(pil, V.x, V.z, 8, { mult: 3, kind: 'fx' });
+    // sungai lava: bergelombang menuruni lereng, satu InstancedMesh cakram
+    const rivers = [0.26, 2.18, 3.05, 4.62], segs = []; 
+    rivers.forEach(function (a0, ri) { let a = a0, rd = CR * 1.0; for (let k = 0; k < 30; k++) { a += Math.sin(k * 0.55 + ri * 2) * 0.035; rd += 2.9; const x = V.x + Math.cos(a) * rd, z = V.z + Math.sin(a) * rd, y = H(x, z); if (y < 1.4) break; segs.push({ x: x, z: z, y: y, r: rr(1.5, 2.3) * (1 - k / 60) }); } });
+    const rv = new T.InstancedMesh(geo('disc'), lavaM, segs.length);
+    segs.forEach(function (s, i) { d.position.set(s.x, s.y + 0.22, s.z); d.rotation.set(-Math.PI / 2, 0, 0); d.scale.set(s.r, s.r, s.r); d.updateMatrix(); rv.setMatrixAt(i, d.matrix); W2.lava.push({ x: s.x, z: s.z, r: s.r * 0.9, y: s.y + 0.2 }); });
+    rv.userData.rdInst = true; rv.frustumCulled = false; scene.add(rv); W2.stats.meshes++;
+    // retakan lava kecil di lereng
+    for (let i = 0; i < 16; i++) { const a = rnd() * TAU, r0 = rr(CR * 1.4, 85), x = V.x + Math.cos(a) * r0, z = V.z + Math.sin(a) * r0; if (H(x, z) < 3) continue; let px = x, pz = z; for (let k = 0; k < 4; k++) { const nx = px + rr(-3, 3), nz = pz + rr(-3, 3), s = mesh('box', lavaM, 0.35, 0.06, hyp(nx - px, nz - pz) + 0.4, (px + nx) / 2, H(px, pz) + 0.1, (pz + nz) / 2); s.rotation.y = Math.atan2(nx - px, nz - pz); scene.add(s); reg(s, px, pz, 3, { mult: 1.2, kind: 'fx' }); px = nx; pz = nz; } }
     // cahaya kawah
-    const lg = new T.PointLight(0xff5a1a, 1.4, 90, 2); lg.position.set(V.x, cy + 8, V.z); scene.add(lg); W2.craterLight = lg;
+    const lg = new T.PointLight(0xff5a1a, 1.8, 120, 2); lg.position.set(V.x, cy + 10, V.z); scene.add(lg); W2.craterLight = lg;
     // desa terbengkalai di (492,-86)
     const VR = { x: 492, z: -86 }, gv = []; 
     const spots = [[-22, -10, 7, 6, 0.3], [-8, -22, 6, 6, 1.1], [10, -18, 8, 6, -0.4], [24, -4, 6, 7, 2.2], [14, 14, 7, 6, 0.9], [-14, 14, 6, 6, -0.7], [-26, 8, 5, 5, 0.1]];
@@ -194,7 +203,10 @@
   function volcanoTick(dt, P) {
     const V = { x: 435, z: -10 }; flick += dt;
     if (W2.lavaMat && W2.lavaMat.map) { W2.lavaMat.map.offset.x = (flick * 0.03) % 1; W2.lavaMat.map.offset.y = (flick * 0.05) % 1; }
-    if (W2.craterLight) W2.craterLight.intensity = 1.2 + 0.4 * Math.sin(flick * 3.1) + 0.2 * Math.sin(flick * 7.3);
+    if (W2.craterLight) W2.craterLight.intensity = 1.5 + 0.5 * Math.sin(flick * 3.1) + 0.25 * Math.sin(flick * 7.3);
+    if (W2.volCore) { const k = 1 + 0.12 * Math.sin(flick * 2.4) + 0.06 * Math.sin(flick * 6.1); W2.volCore.scale.setScalar(5.5 * k); W2.volCore.rotation.y += dt * 0.4; W2.volCore.material.opacity = 0.6 + 0.2 * Math.sin(flick * 3.3); }
+    if (W2.volPillar) W2.volPillar.material.opacity = 0.14 + 0.06 * Math.sin(flick * 1.7);
+    { const S0 = J.rpg && J.rpg.Stats, dc = hyp(P.x - V.x, P.z - V.z); /* inti panas: hawa panas melukai non-api di dalam kawah */ if (S0 && !S0.dead && dc < 30 && P.y < H(V.x, V.z) + 14 && !(J.Immune && J.Immune.fire())) { W2._heat = (W2._heat || 0) + dt * (1 - dc / 32); if (W2._heat > 0.5) { W2._heat = 0; S0.hurt(Math.max(1, Math.round(S0.maxHp * 0.03))); } } }
     const dP = hyp(P.x - V.x, P.z - V.z), v = VF(); if (!v) return;
     const lowQ = J.Quality && J.Quality.settings.quality === 'low';
     smokeT -= dt; if (smokeT <= 0 && dP < 260) {
@@ -204,6 +216,6 @@
     emberT -= dt; if (emberT <= 0 && dP < 200) { emberT = lowQ ? 0.5 : 0.18; const cy = H(V.x, V.z); v.emit({ x: V.x + rr(-6, 6), y: cy + 1, z: V.z + rr(-6, 6), vx: rr(-2, 2), vy: rr(5, 10), vz: rr(-2, 2), life: 2.5, s0: 0.35, s1: 0.05, c0: 0xffb040, c1: 0xff3a10, add: true, a0: 1, drag: 0.2 }); }
     // lava melukai pemain
     lavaHurt -= dt;
-    if (lavaHurt <= 0 && P.y < 80) { for (let i = 0; i < W2.lava.length; i++) { const l = W2.lava[i]; if (hyp(P.x - l.x, P.z - l.z) < l.r && P.y < l.y + 1.2) { lavaHurt = 0.6; const S = J.rpg && J.rpg.Stats; if (S && !S.dead) { S.hurt(10 + (S.level || 1)); if (J.rpg.UI && !W2._lt) { W2._lt = 1; J.rpg.UI.toast('Lava! Menjauh dari lahar panas', 'warn'); setTimeout(function () { W2._lt = 0; }, 4000); } } break; } } }
+    if (lavaHurt <= 0 && P.y < 80) { for (let i = 0; i < W2.lava.length; i++) { const l = W2.lava[i]; if (hyp(P.x - l.x, P.z - l.z) < l.r && P.y < l.y + 1.2) { lavaHurt = 0.6; const S = J.rpg && J.rpg.Stats; if (S && !S.dead && !(J.Immune && J.Immune.fire())) { if (J.Immune) J.Immune.lavaKill(); else S.hurt(10 + (S.level || 1)); if (J.rpg.UI && !W2._lt) { W2._lt = 1; J.rpg.UI.toast('Lava! Menjauh dari lahar panas', 'warn'); setTimeout(function () { W2._lt = 0; }, 4000); } } break; } } }
   }
 })();

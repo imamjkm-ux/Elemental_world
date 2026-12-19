@@ -79,7 +79,7 @@
   }
   J.resetGame = function () {
     try { if (J.rpg && J.rpg.Stats) J.rpg.Stats.importing = true; } catch (e) { }
-    try { localStorage.removeItem('jkm_elemental_profile_v1'); localStorage.removeItem('jkm_yogi_v1'); localStorage.removeItem('jkm_world2_v1'); } catch (e) { }
+    try { localStorage.removeItem('jkm_elemental_profile_v1'); localStorage.removeItem('jkm_yogi_v1'); localStorage.removeItem('jkm_world2_v1'); localStorage.removeItem('jkm_zeus17'); localStorage.removeItem('jkm_cg17'); } catch (e) { }
     try { if (J.Quality) J.Quality.saveSettings(); } catch (e) { }
     J.resetDone = true;
     if (window.__JKM_NO_RELOAD) return;
@@ -165,7 +165,7 @@
     const mons = R.Monsters.list, mon = []; for (let i = 0; i < mons.length; i++) if (hostile(mons[i])) mon.push(mons[i]);
     /* menerima serangan monster di dekatnya */
     Y.hurtAcc += dt;
-    if (Y.hurtAcc > 1.3) {
+    if (!J.Target && Y.hurtAcc > 1.3) {
       Y.hurtAcc = 0;
       for (const m of mon) {
         if (!(m.state === 'chase' || m.state === 'attack' || m.aggroT > 0)) continue;

@@ -1,3 +1,15 @@
+# TESTS V1.7.0 (semua = headless Chrome SwiftShader; BUKAN uji Android nyata)
+Kategori: [H] headless otomatis, [V] pemeriksaan visual screenshot, [A] Android nyata = **TIDAK DIUJI**.
+- [H] ai17: slime di dekat Yogi menarget Yogi; boss kebal elemen tema di 6 pulau; gradasi kasta - OK.
+- [H] Avoltra: dash x3, descent, domain, Divine Impact (boss -1000 + bakar, normal mati), cooldown, ganti elemen - OK.
+- [H] Zeus: alur penuh (5 prajurit -> berdiri -> petir terkunci -> fase 3 semua skill -> sinematik -> Avoltra, petir kembali, tersimpan, tanpa sisa) - OK. Belum diuji: alur tanpa petir, reload tengah-fight.
+- [H] world17: pohon, papan, langit, malam terbangun tanpa error. Jumlah segitiga satu frame naik ~173k -> ~356k (headless) - risiko performa Android, tidak diukur di perangkat.
+- [H] Crystal Golem: spawn, 4 serangan teramati (spikes/shards/quake/prism), kill menyimpan `jkm_cg17`; `nova` belum teramati.
+- [H] Folk: 18 Ice Golem; 8 penduduk primitif mengejar & melukai pemain, tak ada friendly-fire.
+- [H] Boss17: Veyrath (ve_comet/orbit/warp/nebula/legion teramati; ve_constel & ve_supernova diuji lewat skrip langsung), Bayangan (sh2_eclipse teramati), Cahaya diuji fase 1-3; minion hitam; kematian via bossDefeated membersihkan minion/efek; 0 error JS.
+- [V] Screenshot di shots17.zip. Beberapa sudut kamera kurang ideal.
+- Regresi [H] pada v17: t_pick, t_arena, t_teleport, t_skills, t_settings, t_min, t_var, t_live tanpa error baru; t_story: main 39/39, quests 68/70 (sama dengan baseline). Lava: Air/Tanah mati, Api imun (berubah langsung saat ganti elemen). Belum diuji: Zeus tanpa petir, reload tengah-fight, Android nyata.
+
 # V1.6.1 - tes pause (headless, klik UI nyata)
 - Pengaturan: waktu, pemain, monster, cooldown, MP/HP beku 2 detik meski W+Spasi ditahan. Custom HUD dari Pengaturan tetap beku. Kembali: lanjut normal, pemain tidak bergerak/melompat sendiri.
 - Menu Mode & Esc beku, LANJUTKAN melanjutkan; Arena mulai tidak dijeda; menu utama tidak dijeda. Error 0.

@@ -55,7 +55,7 @@
     const icon = h >= 6 && h < 18 ? '☀' : '☾';
     clockEl.textContent = icon + ' ' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0') + ' · ' + L.period();
     const night = h >= 21 || h < 5 ? 1 : h >= 18 ? (h - 18) / 3 : h < 7 ? (7 - h) / 2 : 0;
-    tintEl.style.opacity = (clamp(night, 0, 1) * 0.3).toFixed(2);
+    tintEl.style.opacity = (clamp(night, 0, 1) * 0.08).toFixed(2);
     clockEl.style.display = (C && C.Arena.active) ? 'none' : 'block';
     tintEl.style.display = (C && C.Arena.active) ? 'none' : 'block';
   }

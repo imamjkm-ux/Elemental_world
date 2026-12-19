@@ -1,3 +1,27 @@
+# V1.7.0 - World, AI, Boss & Avoltra Overhaul
+## File baru
+`ai17.js` (target terdekat, kasta monster, resistensi boss, imunitas lava), `avoltra.js` (elemen Avoltra), `zeus17.js` (5 prajurit + Zeus 4 fase + sinematik), `world17.js` (siklus malam, papan peringatan, pohon fantasi, pulau langit), `cave17.js` (Crystal Golem), `folk17.js` (Ice Golem + Primitive Village bermusuhan), `boss17.js` (Nexus kristal kosmik, Veyrath, minion Veyrath, Cahaya & Bayangan).
+## File diubah
+`rpg.js` (hook AI target terdekat, dmgMul), `v14_core.js` (Yogi dapat dilukai lewat J.Target; Reset Game juga menghapus `jkm_zeus17`, `jkm_cg17`), `world2.js` (gunung api dibangun ulang, lava/heat), `world2c.js` (gua amethyst lebih besar, kristal lebih terang), `game.js` (terrain gunung api baru, pulau langit & jembatan tambahan, getter input), `npcs2.js` (overlay malam), `index.html` (script + versi).
+## Fitur
+- Primitive Village: 8 penduduk dewasa menjadi monster bermusuhan (kejar/serang, saling bantu, tanpa dialog, tidak melukai sesama).
+- Ice Golem: model golem es sungguhan (bongkahan es, inti & mata menyala, ukuran bervariasi, > pemain); Raja jauh lebih besar dengan mahkota es, aura.
+- Amethyst Cave diperlebar + kristal bercahaya; monster CRYSTAL GOLEM penjaga Kunci Zeus (5 serangan, bar HP). Mekanisme kunci tidak diubah.
+- Gunung api dibangun ulang (kawah jelas, danau lava, sungai lava, inti panas, damage panas bagi non-api).
+- 5 prajurit Zeus (Ryan pedang, Erwin tombak, Adrian busur, Masukan perisai + tarik/stun, Alip) bekerja sama.
+- Zeus 4 fase: duduk+dialog -> berdiri, mengangkat pemain & menyerap petir sementara (cek petir; alur alternatif jika tak punya) -> terbang 8 skill unik -> sinematik kekalahan -> Avoltra.
+- Elemen AVOLTRA: Dash (3x, CD 6.7 dtk), Thunder Descent (6 dtk), Storm Domain (5 dtk aktif, CD 8), Divine Impact (monster biasa mati, boss tepat 1000 + bakar 5 dtk, CD 32).
+- Portal Nexus: kristal kosmik gelap (desain baru, inti, cincin, partikel); fungsi portal tetap.
+- Veyrath: model kosmik, HP 17.500 dasar, damage 58, 3 fase, 7 skill unik (ve_comet, ve_constel, ve_nebula, ve_warp, ve_orbit, ve_legion, ve_supernova); minion hitam beraura kosmik; hilang saat boss mati.
+- Boss Cahaya & Bayangan: model tambahan (sayap api/halo), HP ~11.000, damage 42, 6 skill baru.
+- Siklus siang/malam: langit hitam + bintang + bulan, pulau tak berpenghuni gelap, pulau berpenghuni tetap ada lampu/obor, transisi bertahap.
+- Sistem kasta monster (Normal/Elite/Veteran/Champion/Boss) + papan: WILAYAH BERBAHAYA, AREA MONSTER ELITE, DILARANG MASUK, AREA BOSS.
+- Pohon fantasi raksasa (6 tipe), semak, batu; pulau hutan lebat dengan jalur; pulau langit melayang + jembatan tali + awan.
+- Imunitas lava hanya untuk elemen Api (langsung berubah saat ganti elemen); boss kebal elemen tema pulaunya.
+- AI monster menarget entitas valid terdekat (Pemain, Yogi, dll), tanpa flicker.
+## Bug diperbaiki
+Veyrath: lompat fase/cooldown/pembersihan efek; minion tertinggal setelah boss mati; Crystal Golem tidak mengulang cast saat menempel pemain; Yogi/target; crash applyQuaternion r128 & Color vs Vector3 di sistem malam.
+
 # V1.6.1 - Game berhenti (pause) saat menu dibuka
 - `Game.setPaused()` di `game.js`: saat dijeda dunia membeku total (monster, NPC, cooldown, waktu, efek), render tetap jalan, input (joystick/keyboard/lompat/kamera) dibersihkan.
 - Otomatis dijeda saat membuka Pengaturan (termasuk mode Edit Custom HUD), menu Mode, dan menu Jeda (Esc); lanjut saat kembali/LANJUTKAN/mulai game; menu utama tidak dijeda.
