@@ -1,3 +1,21 @@
+# V1.8.0 - Update Besar Shadow, Light & Duality
+File baru: `skills18.js`. File diubah: `story_skills.js` (cooldown Shadow Entity 34 dtk, laser naga 6 -> 11 dtk, ghost state mode naga, cd Duality S1), `index.html`.
+## Shadow
+- Cooldown ultimate Shadow Entity 34 detik (dihitung setelah mode berakhir). Laser Shadow Dragon 6 -> 11 detik (+5 dtk dari 6; total 13,6 -> 18,6 dtk), efek partikel sepanjang laser ditambah.
+- Skill 3 (mode Entity) **Naga Bayangan**: transformasi 2,7 detik (aura, energi berkumpul, selimut asap, perubahan bentuk, sayap terbuka, raungan), pemain menjadi naga bayangan (24 dtk) dengan 3 skill:
+  - **Shadow Meteor**: bola hitam-ungu terarah (ikut kontrol/target), ledakan + shockwave + asap; max 3x per seri, cooldown 8 dtk setelah 3x.
+  - **Shadow Dragon Laser**: semburan tebal 5 lapis + cincin heliks, 8 dtk, mengikuti arah kontrol, cooldown 10 dtk.
+  - **Shadow Dragon Dive**: terbang tinggi (kamera mengikuti), mengunci area, menukik, ledakan + retakan tanah + gelombang kejut + knockback monster/boss (boss kebal elemen shadow tetap kebal), lalu kembali ke bentuk pemain (Shadow Entity jika waktu tersisa).
+## Light
+- **Supernova**: 6 pilar cahaya berputar (aliran energi menuju pusat, partikel mengorbit, lingkaran sihir di tanah). Monster di area benar-benar FREEZE (stun tiap frame, tidak bisa bergerak, cincin + kolom cahaya emas), damage berkala tiap 1 dtk (8,5% HP monster biasa, 1,3x serangan untuk boss). Boss hanya terkena stun lewat batas CC boss (applyCC). Setelah selesai / keluar area / mati, freeze dilepas dan warna dikembalikan. Monster biasa tidak lagi langsung mati.
+## Duality
+- S1 **Clone** (cd 2,5 dtk): tebasan + memunculkan clone energi Duality emas-ungu (9 dtk, menyerang musuh otomatis). Cooldown clone 10 dtk terpisah.
+- S2 **Pillar Slash** (cd 8): tebasan emas+ungu, pilar cahaya jatuh, ledakan area.
+- S3 **Sky Slash** (cd 24): kumpul energi, lompat tinggi (kamera mengikuti), tebasan, mendarat dengan ledakan dua warna + retakan. Monster biasa one-hit kill, boss tepat 5000, satu kali per target.
+- **Ultimate LIGHTDARK** (cd 70 setelah selesai, durasi 26 dtk): dua portal raksasa (cahaya & bayangan), Boss Cahaya dan Boss Bayangan keluar dan mendarat sebagai SEKUTU (ikut pemain, cari target sendiri, serangan biasa + skill, idle/jalan/serang/skill), menghilang lewat portal di akhir. Buff **BRUTAL**: attack speed (cooldown serangan dasar 1,6x lebih cepat), move speed x1,4, defense x1,7 + aura, jejak kaki, aura tangan, efek saat terkena serangan, indikator HUD berdurasi.
+- Ultimate lama **Day & Night** dipindah ke tombol Ultimate 2 (cooldown 60 dtk).
+- Catatan: Skill 2/3 Duality lama (Shadow Dash, Shadow Speed) digantikan sesuai spesifikasi; BRUTAL memberi kecepatan bergerak.
+
 # V1.7.0 - World, AI, Boss & Avoltra Overhaul
 ## File baru
 `ai17.js` (target terdekat, kasta monster, resistensi boss, imunitas lava), `avoltra.js` (elemen Avoltra), `zeus17.js` (5 prajurit + Zeus 4 fase + sinematik), `world17.js` (siklus malam, papan peringatan, pohon fantasi, pulau langit), `cave17.js` (Crystal Golem), `folk17.js` (Ice Golem + Primitive Village bermusuhan), `boss17.js` (Nexus kristal kosmik, Veyrath, minion Veyrath, Cahaya & Bayangan).

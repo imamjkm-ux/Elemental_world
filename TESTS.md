@@ -1,3 +1,9 @@
+# TESTS V1.8.0 (headless Chrome SwiftShader; BUKAN uji Android nyata) - `t_sk18b.js`
+Shadow: ult cd 34 [ok]; laser giant berakhir ~18,8 dtk [ok]; transformasi naga -> mode dragon [ok]; meteor 1/3,2/3,3/3 lalu cd ~7,9 dtk dan seri reset [ok]; laser fire 8 dtk (+0,95 charge) [ok]; dive: monster knockback +9 unit, pemain kembali ke bentuk Entity, kamera dilepas [ok]; ganti elemen saat naga: mode berakhir, model terlihat, tidak terkunci [ok].
+Light: Supernova freeze (posisi monster tidak berubah, stun aktif, damage 8,5%/dtk), setelah selesai frozen=0, stun=0, monster bergerak lagi [ok].
+Duality: S1 cd 2,5 dan clone cd ~10 terpisah [ok]; clone menyerang [ok]; Pillar Slash cd 8 + damage [ok]; Sky Slash boss tepat 5000, monster biasa mati, cd 24 [ok]; LIGHTDARK: 2 sekutu, HP pemain tetap, BRUTAL def x1,7 move x1,4 attack cd 0,4 vs 1,0 [ok]; berakhir bersih (cd 70, badge hilang, tidak ada objek tersisa) [ok]; Day & Night di ult2 [ok]. JS error: 0.
+Belum diuji: FPS Android nyata, boss sekutu menghadapi boss pulau sungguhan, uji lama (>10 menit) kebocoran memori.
+
 # TESTS V1.7.0 (semua = headless Chrome SwiftShader; BUKAN uji Android nyata)
 Kategori: [H] headless otomatis, [V] pemeriksaan visual screenshot, [A] Android nyata = **TIDAK DIUJI**.
 - [H] ai17: slime di dekat Yogi menarget Yogi; boss kebal elemen tema di 6 pulau; gradasi kasta - OK.
@@ -39,3 +45,5 @@ Dijalankan (headless Chromium): t_v14a (semua skill dicast, tanpa error JS), t_v
 TIDAK diuji: perangkat Android asli, audio, balans damage, tampilan visual detail semua skill (hanya sebagian screenshot dilihat), reload nyata untuk Render Distance/Reset (diuji lewat localStorage tanpa reload).
 Tahap 2 (lingkungan) belum dikerjakan.
 
+
+Regresi V1.8.0 [headless]: t_pick, t_arena, t_teleport, t_skills, t_settings, t_min, t_var, t_live tanpa error baru; t_story main 39/39, quests 68/70 (sama dengan baseline).
