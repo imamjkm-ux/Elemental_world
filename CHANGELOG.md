@@ -1,3 +1,59 @@
+# V2.0.0 - WORLD FIX & ENVIRONMENT OVERHAUL
+
+**File baru:** `stream20.js` (island streaming), `lava20.js` (aliran lava), `tracker20.js` (Quest Tracker), `water20.js` (efek sungai/renang), `village20.js` (desa).
+**File diubah:** `game.js` (sungai di heightAt + warna terrain, berenang di Player, kerucut gunung lama dihapus), `zeus17.js`, `story_cut.js`, `world2.js`, `world2b.js`, `npcs2.js` (HOME NPC), `v14_core.js` (culling instance), `index.html`.
+
+## 1. Zeus ganda - akar masalah
+`disableOldZeus()` hanya dipanggil sekali di `init()`, saat daftar warga masih kosong; Zeus lama dibangun lazy sesudahnya dan tidak pernah dibuang. Sekarang dibersihkan tuntas (custom handler, grup scene, collider, label, daftar Folk/NPCs) dan diulang tiap 0,5 dtk.
+
+## 2. Replika Veyrath - akar masalah
+Cutscene `veyrath_appear` membuat model sementara `cu.tmp` dan tidak pernah membuangnya. `S.endCut` kini membuang model itu (dispose geometri) dan callback cutscene diberi guard. Boss asli, skill, dan efeknya tidak diubah.
+
+## 3. Gunung Api
+Kerucut gunung lama + torus lava (game.js `buildRemoteIslands`) dihapus; yang tersisa hanya gunung baru dari `heightAt`. Lava lama (cakram berderet + retakan kotak) diganti `lava20.js`: 8 sumber (5 tepi kawah, 3 retakan), jalur menuruni gradien lereng dengan inersia + meander, cabang, lebar/warna berubah ke arah ujung (kuning-oranye -> merah -> kerak). 1 mesh, 1 draw call, shader animasi, percikan bara hemat, asap tipis. Cahaya tidak dibuat putih (warna di-clamp). Titik lava tetap melukai pemain.
+
+## 4. Quest Tracker (`tracker20.js`)
+Membungkus panel misi: bar progres, hint, panah mengikuti jalur A* 6 m (hindari laut, lereng curam, collider), beacon 3D di tujuan (warna beda boss/NPC/objek), sadar pulau ("buka PETA lalu pindah pulau"), hilang otomatis saat misi selesai/berganti.
+
+## 5. Desa (`village20.js`)
+12 rumah (5 rumah pribadi NPC: Bram, Dago, Orin, Lyra, Myst; 7 rumah warga) dengan 4 gaya bangunan, jalan setapak + cincin plaza, lampu jalan, pagar/kebun, 2 papan pengumuman, sumur. Tabrakan mengikuti denah. `HOME` NPC di npcs2.js dipindah ke depan pintu; jadwal 'rest' lama membuat mereka pulang.
+
+## 6. Island streaming (`stream20.js`)
+Terrain dipecah jadi 100 tile 145 m; objek akar scene dihitung bounding-nya (InstancedMesh dari posisi instance) dan di-cull jarak berbasis pulau (pulau lain 150 m, pulau sama 380 m, hysteresis). Tidak ada transparansi: `visible` dikomposisi sehingga mesh benar-benar tidak digambar. Data (quest, boss, inventory, NPC) tidak disentuh. v14_core: instance juga dibuang bila di luar kerucut kamera.
+
+## 7. Sungai + renang
+Dua sungai (Pulau Utama, Pulau Hutan) diukir di `heightAt` (dasar di bawah permukaan laut -> terisi bidang air yang sudah ada, tidak mengambang/menembus). Tepi pasir/rumput/batu, alang-alang, batu tepi. Pita air animasi + busa tepi. Berenang: deteksi air >0,45 m, mengapung, pose renang, gerak maju/mundur/belok 55% kecepatan, kamera ikut, lompat dinonaktifkan, keluar di tepi; tidak berjalan di dasar. Pohon/objek tidak muncul di air (terdeteksi 0 di uji).
+
+## 8. Tembok Ice Kingdom
+Penyebab: 1 lingkaran collider r=3 per panel tembok 11 m (celah ~4 m) dan celah gerbang ±33 m tanpa tembok/collider. Kini collider mengikuti panjang panel, celah gerbang ditutup dengan 2 panel dan bukaan 10 m.
+
+# V1.9.0 - VEYRATH APOCALYPSE & ARENA OVERHAUL
+
+**File baru:** `boss19.js` (Veyrath 3 fase, 4 skill baru, summon boss korup, Boss Battle Lockdown).
+**File diubah:** `arena2.js`, `boss17.js` (ve_warp mengikuti ukuran), `index.html` (script + label versi).
+
+## Arena
+- Arena dipindah dari (2600,2600) - yang sama dengan pusat Goa Karang dan sama-sama membungkus `heightAt` - ke (3700,-3200). Tidak ada lagi tumpang tindih terrain.
+- AI Arena punya 4 pola: Aggressive, Defensive, Tactical, Combo (jarak ideal, dash maju/mundur, peluang ultimate, hukuman saat pemain lengah selesai casting, combo).
+- Deteksi macet + dash lepas macet. Waktu reaksi dan telegraph lama tetap, jadi serangan tetap bisa dihindari.
+- TIDAK dikerjakan: kerja sama tim (arena tetap 1 lawan 1).
+
+## Veyrath
+- HP 17.500 -> 34.000 (basis), damage 58 -> 78, cooldown serangan lebih cepat, jangkauan lebih jauh.
+- Fase 1 Awakening (100-66%), Fase 2 Colossal (66-33%, skala 2.0 -> 3.4, damage x1.35), Fase 3 Apocalypse of Shadows (<33%, skala 4.4, damage x1.7, lebih cepat).
+- Transformasi berupa animasi pembesaran + ledakan + aura; boss TETAP bisa dipukul dan tidak beku. Sinematik lama fase 3 (yang membuat boss kebal 8+ dtk) dilewati selama pertarungan.
+- Skill baru: Shadow Dragon, Abyss Black Hole, Dark Destruction Laser, Shadow Meteor, Summoned Corrupted Bosses (fase 3).
+- Summon: 6 boss pulau (Verdant Colossus, Ancient Root Titan, Abyssal Tide Serpent, Frostbound Behemoth, Inferno Tyrant, Tempest Archon) keluar dari portal besar, tekstur menggelap, mata ungu, aura gelap, HP 20% dan damage 55% dari aslinya. Jumlah serentak mengikuti kualitas grafis/perangkat/FPS (2-6); sisanya keluar bergantian saat yang ada tumbang. Tidak memberi loot/EXP; dibersihkan saat Veyrath kalah/pemain mati.
+
+## Boss Battle Lockdown (`J.Lockdown`)
+- Aktif selama melawan Boss Cahaya (Sentinel Radian), Boss Bayangan (Penjaga Kehampaan) atau Veyrath.
+- Memblokir S.teleport, S.enterRealm, S.exitRealm, tombol teleport pulau (UI.travelToIsland), dan masuk Arena. Pesan: "PERINGATAN: Dimensi terkunci! Selesaikan pertarungan boss sebelum meninggalkan wilayah ini." + lencana "DIMENSI TERKUNCI".
+- Lepas otomatis saat boss kalah atau pemain mati. Boss/monster biasa tidak mengunci.
+
+## Audio/visual/optimasi
+- Suara sintetis per skill, musik boss berlapis per fase.
+- Material/geometri meteor dipakai bersama; semua objek skill lewat B2.add (dibuang otomatis); partikel diskalakan oleh kualitas grafis dan hanya dipancarkan jika dekat kamera.
+
 # V1.8.0 - Update Besar Shadow, Light & Duality
 File baru: `skills18.js`. File diubah: `story_skills.js` (cooldown Shadow Entity 34 dtk, laser naga 6 -> 11 dtk, ghost state mode naga, cd Duality S1), `index.html`.
 ## Shadow

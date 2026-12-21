@@ -1,3 +1,26 @@
+# TESTS V2.0.0 (headless Chrome SwiftShader; BUKAN uji Android nyata)
+Jenis: [UJI] = dijalankan di headless browser; [VISUAL] = screenshot dilihat; [KODE] = hanya pemeriksaan kode.
+- Zeus ganda [UJI t_zeus20]: sebelum perbaikan 1 Zeus folk lama terlihat di singgasana; sesudah: 0 di semua sensus; start/restart/reset berulang selalu tepat 1 monster sb_zeus; 0 error JS.
+- Replika Veyrath [UJI unit t_cut20]: v19 meninggalkan model cu.tmp di scene setelah endCut; v20 menghapusnya. BELUM DIUJI: alur cutscene alami veyrath_appear sampai shot 2 tidak bisa digerakkan headless; bukti = uji unit + pembacaan kode.
+- Gunung Api [VISUAL lava_a/b/c.png + UJI]: kerucut lama hilang; lava mengikuti lereng, bercabang, tidak lurus; 1 mesh/1 draw call; 0 error. Warna di-clamp (tidak putih).
+- Quest Tracker [UJI t_trk20, t_ast]: path 10 titik, beacon tampil, hint pulau lain, bar progres; A*: jalur ~8% lebih panjang dari garis lurus, target di laut -> tanpa jalur (fallback panah lurus). BELUM DIUJI: semua tipe objektif (collect/follow/boss), kontrol sentuh.
+- Island streaming [UJI t_perf20, t_stp20]: segitiga/frame v19 -> v20: home 358k->28k, forest 342k->65k, reef 366k->38k, snow 340k->33k, volcano 349k->31k; draw call home 732->~515. Teleport forest/reef/snow/volcano/home berulang: pulau aktif benar, objek muncul lagi, NPC (58), level, inventory tetap, 0 error. BELUM DIUJI: FPS/memori nyata (SwiftShader membuat FPS tak bermakna).
+- Sungai [UJI t_swim20 + VISUAL river_*.png]: masuk air terdeteksi, state Berenang, y=-0.90 (mengapung), pose renang, strafe/mundur bergerak, lompat diabaikan, keluar tepi kembali berjalan; 0 collider besar/0 pohon-instance di air; 0 NPC di zona sungai. Renang diuji hanya di sungai Pulau Utama; sungai Hutan hanya VISUAL + kode yang sama. Ada pop kecil y saat keluar air.
+- Desa [UJI t_vil20, t_npc20 + VISUAL village_*.png]: 12 rumah, NPC bram/dago/orin/lyra/myst pulang ke ~1 m dari pintu saat jam istirahat, 0 kali masuk collider (2400 langkah). Myst (jadwal mystic) berkeliaran malam, tidak tidur.
+- Tembok Ice Kingdom [UJI t_ice20]: dorongan dari 98 arah: v19 bocor di 67 arah; v20 0 kebocoran, 0 kebocoran sambungan, gerbang bisa dilewati (percobaan gagal hanya 9 derajat dari tengah, di luar bukaan 10 m). BELUM DIUJI: monster menabrak tembok (memakai daftar collider yang sama, hanya kode), setelah reload.
+- Regresi [UJI]: t_pick, t_arena, t_teleport, t_skills, t_settings, t_min, t_var, t_live tanpa error JS; t_story done=68 (= baseline); t_boss19, t_arena19, t_lock19 OK. Pesan pre-existing di ?debug=1 (chunks.js renderDebug toFixed) juga ada di v19.
+- Tidak diuji: Android/perangkat nyata, FPS nyata, CPU/GPU/memori nyata, sentuh, bermain lama.
+
+# TESTS V1.9.0 (headless Chrome SwiftShader; BUKAN uji Android nyata)
+Skrip: `t_arena19.js`, `t_boss19.js`, `t_lock19.js` + regresi (t_pick, t_arena, t_teleport, t_skills, t_settings, t_min, t_var, t_live, t_story).
+- Arena/Goa Karang terpisah: h(2600,2600) tidak berubah saat Arena aktif; pemain di (3676,-3200) lantai y=14, musuh (3724,-3200); keluar Arena memulihkan posisi [ok].
+- 4 pola AI Arena berjalan (pref 7/15/11/9, jarak rata-rata berbeda, dash maju terpakai, tidak keluar arena, 0 macet). Catatan: pada tes 30 dtk dengan pemain diam, pola Aggressive/Defensive tidak sempat mengenai pemain (0 hit) - serangan memang bisa dihindari; tidak ada uji lawan pemain manusia.
+- Veyrath: Lockdown aktif; 4 skill baru jalan sampai selesai, objek efek kembali ke 0-4 sisa dan dibersihkan; meteor/dragon/black hole/laser melukai pemain di area (102-971 dmg terukur), black hole menarik pemain 15 unit; P1->P2 (skala 2.0->3.4) dan P2->P3 (->4.4) berjalan, boss tetap bisa dipukul saat transformasi (hp turun), tidak beku [ok].
+- Summon P3: boss pulau muncul dari portal (cap 2 pada headless FPS rendah), tekstur menggelap + mata, tidak memberi loot, menyerang pemain (100 hit pemain), HP Veyrath tidak berubah oleh pasukannya; summon yang dibunuh diganti; semua dibersihkan saat Veyrath kalah [ok].
+- Lockdown (t_lock19, waktu nyata): Radiant, Voidwarden, Veyrath -> teleport/exitRealm/enterRealm/travelToIsland/Arena diblok, pesan tepat muncul; setelah boss kalah teleport normal lagi; pemain mati -> boss dibersihkan dan kunci lepas; Warden (mini boss) tidak mengunci [ok].
+- Regresi: t_pick, t_arena, t_teleport, t_skills, t_settings, t_min, t_var, t_live tanpa error JS; t_story resume: done=68, sama dengan baseline V1.8.0 (hanya baris ringkasan terakhir yang saya baca; hitungan 39/39 tidak saya ulang).
+- Tidak diuji: Android/ perangkat nyata, FPS nyata, memori jangka panjang, kerja sama tim Arena (tidak dibuat).
+
 # TESTS V1.8.0 (headless Chrome SwiftShader; BUKAN uji Android nyata) - `t_sk18b.js`
 Shadow: ult cd 34 [ok]; laser giant berakhir ~18,8 dtk [ok]; transformasi naga -> mode dragon [ok]; meteor 1/3,2/3,3/3 lalu cd ~7,9 dtk dan seri reset [ok]; laser fire 8 dtk (+0,95 charge) [ok]; dive: monster knockback +9 unit, pemain kembali ke bentuk Entity, kamera dilepas [ok]; ganti elemen saat naga: mode berakhir, model terlihat, tidak terkunci [ok].
 Light: Supernova freeze (posisi monster tidak berubah, stun aktif, damage 8,5%/dtk), setelah selesai frozen=0, stun=0, monster bergerak lagi [ok].

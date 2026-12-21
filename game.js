@@ -366,6 +366,45 @@
       return false;
     },
 
+    /* V2.0.0: SUNGAI. Jalur kontrol Catmull-Rom (x,z,setengah lebar). Dipakai heightAt (alur sungai diukir ke terrain, air = bidang laut),
+       Player (berenang) dan Water20 (efek aliran). Dihitung sekali dan di-cache. NB: heightAt dipanggil sebagai game.heightAt, jadi pakai World.* */
+    riverCtl: [
+      { id: 'home_river', bank: 9, pts: [[70, 88, 6.2], [52, 118, 4.2], [28, 142, 3.8], [48, 176, 4.6], [22, 212, 4.0], [34, 262, 5.2]] },
+      { id: 'forest_river', bank: 9, pts: [[-455, -180, 4.4], [-490, -125, 3.6], [-525, -85, 5.0], [-535, -30, 3.4], [-520, 25, 4.8], [-535, 75, 3.6], [-505, 125, 4.4], [-470, 172, 5.2]] }
+    ],
+    _rv: null,
+    rivers: function () {
+      if (World._rv) return World._rv;
+      const out = [];
+      World.riverCtl.forEach(function (r) {
+        const P = [r.pts[0]].concat(r.pts, [r.pts[r.pts.length - 1]]), s = [];
+        for (let i = 1; i < P.length - 2; i++) for (let k = 0; k < 8; k++) {
+          const t = k / 8, t2 = t * t, t3 = t2 * t, o = [];
+          for (let c = 0; c < 3; c++) o.push(0.5 * ((2 * P[i][c]) + (-P[i - 1][c] + P[i + 1][c]) * t + (2 * P[i - 1][c] - 5 * P[i][c] + 4 * P[i + 1][c] - P[i + 2][c]) * t2 + (-P[i - 1][c] + 3 * P[i][c] - 3 * P[i + 1][c] + P[i + 2][c]) * t3));
+          s.push(o);
+        }
+        s.push(r.pts[r.pts.length - 1].slice());
+        let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, mw = 0; s.forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); mw = Math.max(mw, p[2]); });
+        const pad = mw + r.bank + 2; out.push({ id: r.id, bank: r.bank, s: s, bb: [x0 - pad, x1 + pad, z0 - pad, z1 + pad] });
+      });
+      return (World._rv = out);
+    },
+    /* jarak ke garis tengah sungai terdekat: {d, hw, bank} atau null bila di luar zona (hw+bank) */
+    riverInfo: function (x, z) {
+      const R = World.rivers(); let best = null;
+      for (let i = 0; i < R.length; i++) {
+        const r = R[i]; if (x < r.bb[0] || x > r.bb[1] || z < r.bb[2] || z > r.bb[3]) continue;
+        const s = r.s;
+        for (let k = 0; k < s.length - 1; k++) {
+          const a = s[k], b = s[k + 1], ax = b[0] - a[0], az = b[1] - a[1], L2 = ax * ax + az * az || 1;
+          let u = ((x - a[0]) * ax + (z - a[1]) * az) / L2; u = u < 0 ? 0 : u > 1 ? 1 : u;
+          const dx = x - a[0] - ax * u, dz = z - a[1] - az * u, dd = Math.sqrt(dx * dx + dz * dz), hw = a[2] + (b[2] - a[2]) * u + 0.35 * Math.sin((k + u) * 1.7);
+          if (dd < hw + r.bank && (!best || dd - hw < best.d - best.hw)) best = { d: dd, hw: hw, bank: r.bank, id: r.id };
+        }
+      }
+      return best;
+    },
+
     currentBiome: 'home',
 
     heightAt: function (x, z) {
@@ -408,6 +447,8 @@
           const s = dd < q.r ? 1 : 1 - (dd - q.r) / q.e; const v = -3 + (q.h + 0.35 * Math.sin(x * 0.4) * Math.cos(z * 0.35) + 3) * (s * s * (3 - 2 * s)); if (v > h) h = v;
         }
       }
+      /* V2.0.0: ukir alur sungai (dasar di bawah permukaan laut => terisi bidang air) */
+      if (h > -0.9) { const ri = World.riverInfo(x, z); if (ri && ri.d < ri.hw + ri.bank) { const sx = ri.d < ri.hw ? 1 : 1 - (ri.d - ri.hw) / ri.bank, t = sx * sx * (3 - 2 * sx), kk = ri.d < ri.hw ? ri.d / ri.hw : 1, bed = -0.9 - 0.75 * (1 - kk * kk); if (h > bed) h = h + (bed - h) * t; } }
       return h;
     },
     featColor: function (x, z, h) {
@@ -525,8 +566,10 @@
         const h = this.heightAt(pos.getX(i), pos.getZ(i));
         pos.setY(i, h);
         const x = pos.getX(i), z = pos.getZ(i), near = this.nearestIsland(x, z), island = near.island;
+        const ri = (h > -1.8 && island.biome !== 'sky') ? World.riverInfo(x, z) : null;
         const fc = h > 0.3 ? this.featColor(x, z, h) : null;
-        if (fc !== null) c.set(fc);
+        if (ri && ri.d < ri.hw + ri.bank) { const q = ri.d - ri.hw, nz = fbm(x * 0.3, z * 0.3); c.set(h < -0.35 ? 0x5e5546 : q < 1.5 ? (nz > 0.55 ? 0x8a8478 : 0xb09c78) : q < 4.5 ? (nz > 0.6 ? 0x7a7a72 : 0x5d8a46) : 0x6c9a4c); }
+        else if (fc !== null) c.set(fc);
         else if (h < 0) c.set(0x8bbbc4);
         else if (island.biome === 'sky') c.set(h > 60 ? 0xe6f4ff : 0x8bbbd3);
         else if (island.biome === 'snow') c.set(h < 1 ? 0xc8dce2 : (h > 7 ? 0xf0f7fb : 0xa8c6cf));
@@ -701,9 +744,7 @@
         const ring=new THREE.Mesh(new THREE.TorusGeometry(5.2,.35,7,28),new THREE.MeshBasicMaterial({color:color,transparent:true,opacity:.9}));
         ring.rotation.x=Math.PI/2; ring.position.set(x,y+.18,z); game.scene.add(ring);
         for(let i=0;i<4;i++){const a=i*Math.PI/2,px=x+Math.cos(a)*6.2,pz=z+Math.sin(a)*6.2;const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.35,.55,2.4,6),new THREE.MeshLambertMaterial({color:color,emissive:color}));pillar.position.set(px,y+1.2,pz);game.scene.add(pillar);game.colliders.push({x:px,z:pz,r:.55});}
-        if(island.biome==='volcano'){
-          const cone=new THREE.Mesh(new THREE.ConeGeometry(16,25,7),new THREE.MeshLambertMaterial({color:0x65463f,flatShading:true}));cone.position.set(x+23,y+12,z-12);game.scene.add(cone);
-          const lava=new THREE.Mesh(new THREE.TorusGeometry(5,.7,6,18),new THREE.MeshBasicMaterial({color:0xff5722}));lava.rotation.x=Math.PI/2;lava.position.set(x+23,y+20,z-12);game.scene.add(lava);
+        if(island.biome==='volcano'){ /* V2.0.0: kerucut gunung lama dihapus - gunung baru dibentuk heightAt (features.volcano) */
         } else if(island.biome==='snow'){
           for(let i=0;i<5;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(2,7+(i%3)*2,5),new THREE.MeshLambertMaterial({color:0xc8efff,flatShading:true}));c.position.set(x-14+i*6,y+4,z+17+(i%2)*3);game.scene.add(c);}
         } else if(island.biome==='reef'){
@@ -835,6 +876,8 @@
       const m = this.locked ? 0 : Input.moveMag;
       let dirX = 0, dirZ = 0;
       if (this.attackT > 0) this.attackT = Math.max(0, this.attackT - dt);
+      /* V2.0.0: berenang - air sungai lebih dalam dari 0.45 m */
+      { const h0 = game.heightAt(this.pos.x, this.pos.z), sw = h0 < -0.45 && World.riverInfo(this.pos.x, this.pos.z) !== null; if (sw !== !!this.swimming) { this.swimming = sw; if (sw) { this.vy = 0; this.grounded = true; } if (window.JKM.Water20 && window.JKM.Water20.splash) window.JKM.Water20.splash(this.pos.x, this.pos.z, sw ? 1.6 : 1); } }
       let slowMul = 1;
       if (this.slowT > 0) { this.slowT -= dt; slowMul = this.slowF; if (this.slowT <= 0) this.slowF = 1; }
       if (this.boostT > 0) { this.boostT -= dt; slowMul = Math.max(slowMul, 1) * this.boostF * (this.slowT > 0 ? this.slowF : 1); if (this.boostT <= 0) this.boostF = 1; }
@@ -856,13 +899,14 @@
       if (m > 0.05) {
         speed = (this.running ? P.runSpeed : P.walkSpeed * clamp(m / P.runThreshold, 0.3, 1)) * slowMul;
       }
+      if (this.swimming) speed *= 0.55;
       this.speed = speed;
 
       /* --- pindah posisi (tidak boleh masuk air, ada slide di tepi) --- */
       if (speed > 0) {
         const px = this.pos.x, pz = this.pos.z;
         const nx = px + dirX * speed * dt, nz = pz + dirZ * speed * dt;
-        const ok = (x, z) => game.heightAt(x, z) > Config.walkableMin;
+        const ok = (x, z) => { const hh = game.heightAt(x, z); return hh > Config.walkableMin || (hh > -2.2 && World.riverInfo(x, z) !== null); };
         if (ok(nx, nz)) { this.pos.x = nx; this.pos.z = nz; }
         else if (ok(nx, pz)) { this.pos.x = nx; }
         else if (ok(px, nz)) { this.pos.z = nz; }
@@ -874,6 +918,10 @@
 
       /* --- lompat dan gravitasi --- */
       const gy = game.heightAt(this.pos.x, this.pos.z);
+      if (this.swimming) {       /* mengapung: permukaan air - 0.95 (kepala di atas air), tidak berjalan di dasar, tanpa lompat */
+        Input.jump = false; const wy = (World.water ? World.water.position.y : 0) - 0.95; this.pos.y += (wy - this.pos.y) * Math.min(1, dt * 8); this.vy = 0; this.grounded = true;
+        this.state = speed > 0 ? 'Berenang' : 'Mengapung'; this.phase += dt * (speed > 0 ? 7 : 2.2); this.animate(dt, speed); this.model.position.copy(this.pos); this.model.rotation.y = this.heading; if (window.JKM.Water20 && window.JKM.Water20.swimFx) window.JKM.Water20.swimFx(dt, this.pos, speed); return;
+      }
       if (Input.jump && this.grounded && !this.locked) { this.vy = P.jumpSpeed * (this.boostT > 0 ? 1.18 : 1); this.grounded = false; }
       Input.jump = false;
       if (this.grounded) {
@@ -899,6 +947,13 @@
       const p = this.parts;
       const k = smooth(dt, 16);
       let legSwing = 0, armSwing = 0, armTarget = 0, bob = 0;
+      if (this.swimming) {   /* gaya bebas: tangan memutar bergantian, kaki menendang, badan condong */
+        const sp = speed > 0 ? 1 : 0.25, ph = this.phase;
+        p.armL.rotation.x += ((ph % 6.2832) * sp + (1 - sp) * Math.sin(ph) * 0.6 - p.armL.rotation.x) * (sp > 0.5 ? 1 : k); p.armR.rotation.x += (((ph + Math.PI) % 6.2832) * sp + (1 - sp) * Math.sin(ph + 3) * 0.6 - p.armR.rotation.x) * (sp > 0.5 ? 1 : k);
+        p.legL.rotation.x += (Math.sin(ph * 2) * 0.5 - p.legL.rotation.x) * k; p.legR.rotation.x += (-Math.sin(ph * 2) * 0.5 - p.legR.rotation.x) * k;
+        p.body.rotation.x += ((speed > 0 ? 0.55 : 0.1) - p.body.rotation.x) * k; p.body.position.y += (-0.15 - p.body.position.y) * k; return;
+      }
+      if (p.body.rotation.x !== 0) p.body.rotation.x += (0 - p.body.rotation.x) * k;
 
       if (!this.grounded) {
         armTarget = -2.4;                                   // tangan terangkat saat melompat

@@ -105,7 +105,7 @@
   ATT.ve_warp = function (m, B) {
     const P0 = PP(); tele('circle', P0.x, P0.z, 3, 0, 0.7); let st = 0, hits = 0;
     return { dur: 3.0, start: function () { snd('vo_rift'); }, tick: function (k, dt, tt) { const P = PP();
-        if (st === 0 && tt > 0.7) { st = 1; VF().ringWave(m.pos.x, m.pos.z, 0.3, 4, PURP, 0.4); const a = (C().Player.heading || 0) + Math.PI, x = P.x + Math.sin(a) * 5, z = P.z + Math.cos(a) * 5; if (gy(x, z) > 1) { m.pos.x = x; m.pos.z = z; } m.pos.y = gy(m.pos.x, m.pos.z); m.heading = tmpDir(m); VF().ringWave(m.pos.x, m.pos.z, 0.3, 4, PINK, 0.4); VF().burst(m.pos.x, m.pos.y + 3, m.pos.z, { n: 24, speed: 7, life: 0.6, s0: 0.9, s1: 0.04, c0: PURP, c1: 0xffffff }); snd('boom'); }
+        if (st === 0 && tt > 0.7) { st = 1; VF().ringWave(m.pos.x, m.pos.z, 0.3, 4, PURP, 0.4); const a = (C().Player.heading || 0) + Math.PI, x = P.x + Math.sin(a) * (5 + 7 * (m.sb.phase - 1)), z = P.z + Math.cos(a) * (5 + 7 * (m.sb.phase - 1)); if (gy(x, z) > 1) { m.pos.x = x; m.pos.z = z; } m.pos.y = gy(m.pos.x, m.pos.z); m.heading = tmpDir(m); VF().ringWave(m.pos.x, m.pos.z, 0.3, 4, PINK, 0.4); VF().burst(m.pos.x, m.pos.y + 3, m.pos.z, { n: 24, speed: 7, life: 0.6, s0: 0.9, s1: 0.04, c0: PURP, c1: 0xffffff }); snd('boom'); }
         [1.1, 1.7, 2.3].forEach(function (t0, i) { if (tt > t0 && hits === i) { hits++; const a = tmpDir(m); tele('cone', m.pos.x, m.pos.z, 9, a, 0.01); for (let q = -2; q <= 2; q++) pushP(m.pos.x, m.pos.z, a + q * 0.17, 16, m.def.dmg * 0.5, PINK, 0.6); VF().burst(m.pos.x + Math.sin(a) * 2, m.pos.y + 3, m.pos.z + Math.cos(a) * 2, { n: 14, speed: 9, life: 0.4, s0: 0.8, s1: 0.04, c0: PINK, c1: 0xffffff }); snd('li_flash'); } }); } };
   };
   ATT.ve_orbit = function (m, B) {

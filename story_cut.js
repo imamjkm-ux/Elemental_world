@@ -153,6 +153,8 @@
     const cu = S.cut; if (!cu.active) return; cu.active = false; clearTimeout(cu.wd);
     const C = S.C, G = C.Game;
     try { if (cu.def.fin) cu.def.fin(skipped); } catch (e) { console.warn(e); }
+    /* V2.0: model sementara cutscene (mis. Veyrath 'veyrath_appear') dulu TIDAK dihapus -> replika kaku di arena. */
+    try { if (cu.tmp && cu.tmp.group) { const tg = cu.tmp.group; if (tg.parent) tg.parent.remove(tg); tg.traverse(function (o) { if (o.geometry && o.geometry.userData && o.geometry.userData.own === false) return; if (o.geometry) { try { o.geometry.dispose(); } catch (e) { } } }); } cu.tmp = null; } catch (e) { console.warn(e); }
     document.body.classList.remove('cutscene'); if (ui) { ui.classList.remove('on'); titleEl.classList.remove('on'); }
     if (cu.def.stage && stage) { stage.g.visible = false; const sc = G.scene; if (cu.sv && sc.background && cu.sv.bg != null) sc.background.setHex(cu.sv.bg); if (sc.fog && cu.sv && cu.sv.fc != null) { sc.fog.color.setHex(cu.sv.fc); sc.fog.near = cu.sv.fn; sc.fog.far = cu.sv.ff; } S.syncEnv(true); }
     if (cu.ph && C.Player.model) C.Player.model.visible = true;
@@ -224,8 +226,8 @@
 
   S.defCut('veyrath_appear', { mood: 'tense', shots: [
     { d: 4, o: 'sp:e_altar', cam: { a: [0, 5, 18], b: [0, 6, 10], la: [0, 4, 0], lb: [0, 4, 0] }, sub: L('SISTEM', 'Eternal Nexus menyala kembali... dan sesuatu merespons dari kehampaan.'), sfx: 'rumble', shake: 0.2, on: function () { const o = S.props.altar; if (o) o.setOn(true); S.st.flags.altar_on = true; } },
-    { d: 5, o: 'sp:e_mid', cam: { a: [0, 4, 26], b: [0, 12, 16], la: [0, 8, -4], lb: [0, 12, -4] }, sub: L('VEYRATH', 'Akhirnya... penjaga terakhir datang menyerahkan Nexus kepadaku.'), flash: '#a0f', sfx: 'roar,boom', mood: 'epic', on: function (cu) { const T_ = S.BOSSES.veyrath.build(); cu.tmp = T_; T_.group.scale.setScalar(2.0); const p = S.sitePos('e_mid'); T_.group.position.set(p.x, p.y - 12, p.z - 4); S.C.Game.scene.add(T_.group); S.music('epic'); }, each: function (k, dt, cu) { const p = S.sitePos('e_mid'); cu.tmp.group.position.y = lerp(p.y - 12, p.y, ease(k)); cu.tmp.parts.crown.rotation.y += 0.05; cu.tmp.parts.ring1.rotation.x += 0.05; } },
-    { d: 5, o: 'sp:e_mid', cam: { a: [-6, 3, 12], b: [-2, 4, 8], la: [0, 6, -4], lb: [0, 8, -4] }, sub: L('VEYRATH', 'Cahaya dan bayangan hanyalah budak keseimbangan. Aku akan menghapus keduanya!'), shake: 0.25, each: function (k, dt, cu) { cu.tmp.parts.crown.rotation.y += 0.06; } },
+    { d: 5, o: 'sp:e_mid', cam: { a: [0, 4, 26], b: [0, 12, 16], la: [0, 8, -4], lb: [0, 12, -4] }, sub: L('VEYRATH', 'Akhirnya... penjaga terakhir datang menyerahkan Nexus kepadaku.'), flash: '#a0f', sfx: 'roar,boom', mood: 'epic', on: function (cu) { const T_ = S.BOSSES.veyrath.build(); cu.tmp = T_; T_.group.scale.setScalar(2.0); const p = S.sitePos('e_mid'); T_.group.position.set(p.x, p.y - 12, p.z - 4); S.C.Game.scene.add(T_.group); S.music('epic'); }, each: function (k, dt, cu) { if (!cu.tmp) return; const p = S.sitePos('e_mid'); cu.tmp.group.position.y = lerp(p.y - 12, p.y, ease(k)); cu.tmp.parts.crown.rotation.y += 0.05; cu.tmp.parts.ring1.rotation.x += 0.05; } },
+    { d: 5, o: 'sp:e_mid', cam: { a: [-6, 3, 12], b: [-2, 4, 8], la: [0, 6, -4], lb: [0, 8, -4] }, sub: L('VEYRATH', 'Cahaya dan bayangan hanyalah budak keseimbangan. Aku akan menghapus keduanya!'), shake: 0.25, each: function (k, dt, cu) { if (cu.tmp) cu.tmp.parts.crown.rotation.y += 0.06; } },
     { d: 3, o: 'p', cam: { a: [0, 2, -4], b: [0, 2.2, -6], la: [0, 1.6, 8], lb: [0, 2.6, 14] }, sub: L('KAMU', 'Keseimbangan bukan rantai. Ia adalah rumah. Aku akan menjaganya!') }
   ], fin: function () { const x = S.cut.shots; if (S._tmpVey) { } } });
 

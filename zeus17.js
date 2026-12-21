@@ -333,7 +333,18 @@
       m.def.labelY *= 1.25; m.label.classList.add('boss-label'); S.mons.push(m); Z.soldiers.push(m);
     });
   }
-  function disableOldZeus() { /* penghuni lama (Folk Zeus) disembunyikan; digantikan Zeus boss */ const F = W2.Folk; if (F && F.list) { const f = F.list.find(function (q) { return q.d && q.d.id === 'zeus'; }); if (f) { f.d.custom = function () { }; f.n.model.group.visible = false; f.n.pos.y = -300; if (f.n.col) f.n.col.r = 0; if (f.n.label) f.n.label.style.display = 'none'; const i = F.list.indexOf(f); if (i >= 0) F.list.splice(i, 1); const nl = C().NPCs.list, j = nl.indexOf(f.n); if (j >= 0) nl.splice(j, 1); } } }
+  /* V2.0: Zeus lama (Folk di singgasana) dibuang TOTAL (model, label, collider, daftar NPC). Dipanggil berkala karena Folk dibangun
+     belakangan (saat wilayah langit aktif) - pada init() daftarnya masih kosong sehingga versi lama tidak pernah terhapus. */
+  function disableOldZeus() {
+    const F = W2.Folk; if (!F || !F.list) return 0; let n = 0;
+    F.list.filter(function (q) { return q.d && q.d.id === 'zeus'; }).forEach(function (f) {
+      n++; f.d.custom = function () { }; const g = f.n.model && f.n.model.group; if (g) { g.visible = false; if (g.parent) g.parent.remove(g); }
+      f.n.pos.y = -300; if (f.n.col) f.n.col.r = 0; if (f.n.label && f.n.label.remove) f.n.label.remove();
+      const i = F.list.indexOf(f); if (i >= 0) F.list.splice(i, 1); const nl = C().NPCs.list, j = nl.indexOf(f.n); if (j >= 0) nl.splice(j, 1);
+    });
+    Z.oldPurged = (Z.oldPurged || 0) + n; return n;
+  }
+  Z.purgeOld = disableOldZeus;
   function spawnZeus() {
     const s = seat(); const m = S.spawnBoss('zeus', { x: s.x, z: s.z }, 'zeus17', { lv: 15 });
     m.state = 'patrol'; m.aggroT = 0; m.pos.set(s.x, gy(s.x, s.z), s.z); m.heading = Math.PI; m.group.position.copy(m.pos); m.sb.riseT = 99999; m.riseT = 99999; m.stunT = 99; Z.boss = m; S.hideBar(); S.bossM = null; B2.music(null);
@@ -473,7 +484,9 @@
     Z.soldiers.forEach(function (m) { if (!m.dead) S.removeMon(m); }); Z.soldiers = []; if (Z.boss) { S.removeMon(Z.boss); Z.boss = null; } PS.t = 0; PS.imm = 0; C().Player.locked = false;
   }
   Z.reset = reset;
+  let purgeT = 0;
   const sys = { name: 'zeus17', update: function (dt) {
+    purgeT -= dt; if (purgeT <= 0) { purgeT = 0.5; try { disableOldZeus(); } catch (e) { } }
     try {
       tt += dt; pstunTick(dt); Cine.tick(dt); if (Z.cineTick) Z.cineTick(dt, Cine.t); if (Z.dustM && !Cine.on) Z.dustTick(Z.dustM, dt); throneTick(dt, tt);
       if (Z.done || !W2.ready && 0) return;

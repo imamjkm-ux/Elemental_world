@@ -32,11 +32,16 @@
     },
     rebuild: function (x, z) {
       const R = this.cur().cull, R2 = R * R; let shown = 0, total = 0;
+      /* V2.0: kerucut pandang kamera (frustum manual untuk instance) */
+      let fx = 0, fz = 0, cone = false; const cam = J.Game && J.Game.camera;
+      if (cam) { const d = new T.Vector3(); cam.getWorldDirection(d); const l = Math.hypot(d.x, d.z); if (l > 0.3) { fx = d.x / l; fz = d.z / l; cone = true; this.fx = fx; this.fz = fz; } }
+      const CX = cam ? cam.position.x : x, CZ = cam ? cam.position.z : z;
       this.inst.forEach(function (it) {
         const m = it.o.instanceMatrix.array, c = it.o.instanceColor ? it.o.instanceColor.array : null; let k = 0;
         for (let i = 0; i < it.n; i++) {
           const dx = it.src[i * 16 + 12] - x, dz = it.src[i * 16 + 14] - z;
-          if (dx * dx + dz * dz > R2) continue;
+          const d2 = dx * dx + dz * dz; if (d2 > R2) continue;
+          if (cone && d2 > 900) { const ex = it.src[i * 16 + 12] - CX, ez = it.src[i * 16 + 14] - CZ, el = Math.sqrt(ex * ex + ez * ez) || 1; if ((ex * fx + ez * fz) / el < 0.2 - 14 / el) continue; }
           for (let j = 0; j < 16; j++) m[k * 16 + j] = it.src[i * 16 + j];
           if (c && it.col) { c[k * 3] = it.col[i * 3]; c[k * 3 + 1] = it.col[i * 3 + 1]; c[k * 3 + 2] = it.col[i * 3 + 2]; }
           k++;
@@ -49,10 +54,12 @@
     update: function (dt) {
       if (!J.Game || !J.Game.scene) return;
       if (!this.ready) { if (J.Quality && J.Quality.settings.renderDist) this.set(J.Quality.settings.renderDist, true); else this.set('medium', true); this.scan(); }
-      this.acc += dt; if (this.acc < 0.4) return; this.acc = 0;
+      this.acc += dt; if (this.acc < 0.25) return; this.acc = 0;
       const P = J.rpg && J.rpg.Stats && J.Game.Player ? null : null, pl = (J.Story && J.Story.C && J.Story.C.Player);
       const pos = pl && pl.pos; if (!pos) return;
-      if (Math.hypot(pos.x - this.px, pos.z - this.pz) < 4) return;
+      const cam = J.Game.camera; let turned = false;
+      if (cam && this.fx !== undefined) { const d = new T.Vector3(); cam.getWorldDirection(d); const l = Math.hypot(d.x, d.z) || 1; turned = (d.x / l) * this.fx + (d.z / l) * this.fz < 0.94; }
+      if (!turned && Math.hypot(pos.x - this.px, pos.z - this.pz) < 4) return;
       this.px = pos.x; this.pz = pos.z; this.rebuild(pos.x, pos.z);
     }
   };

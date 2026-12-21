@@ -168,14 +168,8 @@
     const lake = mesh('disc', lavaM, 11.5, 11.5, 11.5, V.x, cy + 0.3, V.z); lake.rotation.x = -Math.PI / 2; scene.add(lake); W2.lava.push({ x: V.x, z: V.z, r: 11.5, y: cy + 0.3 }); reg(lake, V.x, V.z, 12, { keep: false, mult: 2.5, kind: 'fx' });
     const core = mesh('ico', glow(0xff8a20, 0.75), 5.5, 5.5, 5.5, V.x, cy + 1.2, V.z); scene.add(core); W2.volCore = core; reg(core, V.x, V.z, 6, { mult: 2.5, kind: 'fx' });
     const pil = mesh('cyl', glow(0xff5a18, 0.18), 7, 46, 7, V.x, cy + 24, V.z); scene.add(pil); W2.volPillar = pil; reg(pil, V.x, V.z, 8, { mult: 3, kind: 'fx' });
-    // sungai lava: bergelombang menuruni lereng, satu InstancedMesh cakram
-    const rivers = [0.26, 2.18, 3.05, 4.62], segs = []; 
-    rivers.forEach(function (a0, ri) { let a = a0, rd = CR * 1.0; for (let k = 0; k < 30; k++) { a += Math.sin(k * 0.55 + ri * 2) * 0.035; rd += 2.9; const x = V.x + Math.cos(a) * rd, z = V.z + Math.sin(a) * rd, y = H(x, z); if (y < 1.4) break; segs.push({ x: x, z: z, y: y, r: rr(1.5, 2.3) * (1 - k / 60) }); } });
-    const rv = new T.InstancedMesh(geo('disc'), lavaM, segs.length);
-    segs.forEach(function (s, i) { d.position.set(s.x, s.y + 0.22, s.z); d.rotation.set(-Math.PI / 2, 0, 0); d.scale.set(s.r, s.r, s.r); d.updateMatrix(); rv.setMatrixAt(i, d.matrix); W2.lava.push({ x: s.x, z: s.z, r: s.r * 0.9, y: s.y + 0.2 }); });
-    rv.userData.rdInst = true; rv.frustumCulled = false; scene.add(rv); W2.stats.meshes++;
-    // retakan lava kecil di lereng
-    for (let i = 0; i < 16; i++) { const a = rnd() * TAU, r0 = rr(CR * 1.4, 85), x = V.x + Math.cos(a) * r0, z = V.z + Math.sin(a) * r0; if (H(x, z) < 3) continue; let px = x, pz = z; for (let k = 0; k < 4; k++) { const nx = px + rr(-3, 3), nz = pz + rr(-3, 3), s = mesh('box', lavaM, 0.35, 0.06, hyp(nx - px, nz - pz) + 0.4, (px + nx) / 2, H(px, pz) + 0.1, (pz + nz) / 2); s.rotation.y = Math.atan2(nx - px, nz - pz); scene.add(s); reg(s, px, pz, 3, { mult: 1.2, kind: 'fx' }); px = nx; pz = nz; } }
+    // V2.0.0: aliran lava mengikuti kontur (lava20.js) menggantikan cakram garis lama + retakan kotak
+    if (J.Lava20) J.Lava20.build(V, CR, scene, W2);
     // cahaya kawah
     const lg = new T.PointLight(0xff5a1a, 1.8, 120, 2); lg.position.set(V.x, cy + 10, V.z); scene.add(lg); W2.craterLight = lg;
     // desa terbengkalai di (492,-86)
@@ -205,7 +199,7 @@
     if (W2.lavaMat && W2.lavaMat.map) { W2.lavaMat.map.offset.x = (flick * 0.03) % 1; W2.lavaMat.map.offset.y = (flick * 0.05) % 1; }
     if (W2.craterLight) W2.craterLight.intensity = 1.5 + 0.5 * Math.sin(flick * 3.1) + 0.25 * Math.sin(flick * 7.3);
     if (W2.volCore) { const k = 1 + 0.12 * Math.sin(flick * 2.4) + 0.06 * Math.sin(flick * 6.1); W2.volCore.scale.setScalar(5.5 * k); W2.volCore.rotation.y += dt * 0.4; W2.volCore.material.opacity = 0.6 + 0.2 * Math.sin(flick * 3.3); }
-    if (W2.volPillar) W2.volPillar.material.opacity = 0.14 + 0.06 * Math.sin(flick * 1.7);
+    if (W2.volPillar) W2.volPillar.material.opacity = 0.06 + 0.025 * Math.sin(flick * 1.7);
     { const S0 = J.rpg && J.rpg.Stats, dc = hyp(P.x - V.x, P.z - V.z); /* inti panas: hawa panas melukai non-api di dalam kawah */ if (S0 && !S0.dead && dc < 30 && P.y < H(V.x, V.z) + 14 && !(J.Immune && J.Immune.fire())) { W2._heat = (W2._heat || 0) + dt * (1 - dc / 32); if (W2._heat > 0.5) { W2._heat = 0; S0.hurt(Math.max(1, Math.round(S0.maxHp * 0.03))); } } }
     const dP = hyp(P.x - V.x, P.z - V.z), v = VF(); if (!v) return;
     const lowQ = J.Quality && J.Quality.settings.quality === 'low';

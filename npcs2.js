@@ -299,7 +299,7 @@
     // bangku & properti
     addBench(5, 12.6, Math.PI); addBench(-5, 12.6, Math.PI); addBench(-6, -7.5, 0); addBench(10, -8.5, 0.4);
     addAnvil(18, -5); addFarm(-8, -26); addFire(2.5, 16, 0xff9a3a);
-    const HOME = { gorm: { x: 16, z: -8.2 }, elna: { x: -16, z: -8.2 }, tobi: { x: -23, z: 4.8 }, rik: { x: 23, z: 4.8 }, elder: { x: 16.5, z: 17.8 }, mira: { x: -16, z: 17.8 }, bram: { x: -12, z: -4 }, dago: { x: -12, z: 4 }, orin: { x: 22, z: -12 }, lyra: { x: 6, z: -17 }, myst: { x: -26, z: -18 } };
+    const HOME = { gorm: { x: 16, z: -8.2 }, elna: { x: -16, z: -8.2 }, tobi: { x: -23, z: 4.8 }, rik: { x: 23, z: 4.8 }, elder: { x: 16.5, z: 17.8 }, mira: { x: -16, z: 17.8 }, bram: { x: -29.3, z: -6.9 }, dago: { x: -31.1, z: 8.65 }, orin: { x: 29.7, z: -13.96 }, lyra: { x: 8.5, z: -28.9 }, myst: { x: -26.5, z: -26.5 } }; /* V2.0.0: rumah pribadi baru di village20.js (titik = depan pintu) */
     const social = { x: 0, z: 14 };
     const patrolV = [{ x: 10, z: 4 }, { x: 10, z: -12 }, { x: 0, z: -18 }, { x: -10, z: -12 }, { x: -10, z: 12 }, { x: 0, z: 18 }, { x: 10, z: 12 }];
     const patrolV2 = patrolV.slice().reverse();

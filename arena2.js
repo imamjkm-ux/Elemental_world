@@ -23,7 +23,7 @@
   const A = {};
   J.Arena2 = A;
   let C = null;                          // {Monsters,Combat,Stats,Player,UI,Arena}
-  const AX = 2600, AZ = 2600, R = 46, FLOOR = 14;
+  const AX = 3700, AZ = -3200, R = 46, FLOOR = 14;   // V1.9: dipisah dari Goa Karang (2600,2600)
   A.AX = AX; A.AZ = AZ; A.R = R; A.FLOOR = FLOOR;
   A.bind = function (ctx) { C = ctx; };
   const inside = (x, z) => Math.hypot(x - AX, z - AZ) < R + 4;
@@ -200,6 +200,7 @@
   /* dipanggil Combat.cast: zona ultimate pemain terlihat oleh AI */
   A.onPlayerCast = function (slot, el, sk, aim) {
     if (!C || !C.Arena.active) return;
+    A.pCastAt = J.Game.time;
     if (slot === 'ult') {
       const P = C.Player.pos, rad = (sk.radius || 9) + 2.5, ctr = sk.at === 'self' ? { x: P.x, z: P.z } : (aim && aim.target ? { x: aim.target.pos.x, z: aim.target.pos.z } : { x: P.x + aim.dir.x * 7, z: P.z + aim.dir.z * 7 });
       pZones.push({ x: ctr.x, z: ctr.z, r: rad, from: J.Game.time, until: J.Game.time + (sk.delay || 0.8) + 5 });
@@ -335,7 +336,24 @@
     m.ai = { arch: arch, archKey: archKey, diff: diff, dmgK: dm, mp: 100, maxMp: 100, regen: 5 * diff.mana, cds: { basic: 0, s1: 0, s2: 0, ult: 0 }, gcd: 1.5, dodgeCd: 0, switchT: arch.switchCd ? rand(4, arch.switchCd) : 1e9, busy: 0, castId: 0, strafe: Math.random() < 0.5 ? 1 : -1, strafeT: rand(1, 2.5), seen: 0, pvx: 0, pvz: 0, lastP: null, queue: [], stunNext: 0, glowT: 0, formId: '', mode: 'approach', modeT: 0, retreating: false, punishT: 0, tAlive: 0 };
     setForm(m, arch.els[(Math.random() * arch.els.length) | 0], false);
     m.aiShield = 0;
+    const pk = (A.forcePattern) || ['aggressive', 'defensive', 'tactical', 'combo'][(Math.random() * 4) | 0];
+    A.setPattern(m, pk);
     return m;
+  };
+
+
+  /* ===== V1.9 POLA AI: Aggressive / Defensive / Tactical / Combo ===== */
+  A.PATTERNS = {
+    aggressive: { name: 'Aggressive', pref: -4, dodge: 0.85, dashIn: 13, dashOut: 0, ultP: 0.45, ultMp: 70, offGuard: true, combo: false, retreat: false },
+    defensive:  { name: 'Defensive',  pref: +4, dodge: 1.3,  dashIn: 0,  dashOut: 5.5, ultP: 0.2, ultMp: 95, offGuard: false, combo: false, retreat: true },
+    tactical:   { name: 'Tactical',   pref: 0,  dodge: 1.15, dashIn: 18, dashOut: 4,   ultP: 0.1, ultMp: 100, offGuard: true, combo: false, retreat: true },
+    combo:      { name: 'Combo',      pref: -2, dodge: 1.0,  dashIn: 15, dashOut: 0,   ultP: 0.3, ultMp: 80, offGuard: true, combo: true, retreat: false }
+  };
+  A.setPattern = function (m, key) {
+    const ai = m.ai, P = A.PATTERNS[key] || A.PATTERNS.tactical;
+    ai.patKey = A.PATTERNS[key] ? key : 'tactical'; ai.pat = P; ai.dashCd = 0; ai.stuckT = 0; ai.lastPos = { x: m.pos.x, z: m.pos.z };
+    const base = ai.arch0 || (ai.arch0 = ai.arch);
+    ai.arch = Object.assign({}, base, { pref: Math.max(3, base.pref + P.pref), dodge: Math.min(0.95, base.dodge * P.dodge), combo: P.combo || base.combo, retreat: P.retreat || base.retreat, punish: base.punish || P.offGuard });
   };
 
   function canUse(m, key) { const ai = m.ai, ab = ai.ab[key]; return ab && ai.cds[key] <= 0 && ai.mp >= ab.mana; }
@@ -395,7 +413,8 @@
     if (a.switchCd && ai.switchT <= 0 && ai.gcd <= 0) { ai.switchT = a.switchCd * rand(0.8, 1.3); chooseForm(m); ai.gcd = 0.5; }
     // ---- mode gerak ----
     const sinceUlt = J.Game.time - A.pUltAt;
-    const punish = a.punish && sinceUlt > 0.6 && sinceUlt < 3.5 && !inZone(m.pos.x, m.pos.z);
+    const sinceCast = J.Game.time - (A.pCastAt || -99);
+    const punish = a.punish && ((sinceUlt > 0.6 && sinceUlt < 3.5) || (ai.pat && ai.pat.offGuard && sinceCast > 0.35 && sinceCast < 1.0)) && !inZone(m.pos.x, m.pos.z);
     const low = hpR < 0.3 && a.retreat;
     let want = a.pref;
     if (low) want = 17; else if (punish) want = Math.min(a.pref, 5);
@@ -416,7 +435,7 @@
     if (q && canUse(m, q) && d < ai.ab[q].range) { startCast(m, q, pTgt); return; }
     const pStun = false, openness = (C.Stats.dead ? 0 : 1) + (punish ? 2 : 0);
     const opts = [];
-    if (a.ult && canUse(m, 'ult') && d < ai.ab.ult.range && (punish || hpR < 0.6 || Math.random() < 0.35 || ai.mp > 85)) opts.push(['ult', 5 + (punish ? 6 : 0)]);
+    if (a.ult && canUse(m, 'ult') && d < ai.ab.ult.range && (punish || hpR < 0.6 || Math.random() < (ai.pat ? ai.pat.ultP : 0.35) || ai.mp > (ai.pat ? ai.pat.ultMp : 85))) opts.push(['ult', 5 + (punish ? 6 : 0)]);
     if (a.abilities.indexOf('s2') >= 0 && canUse(m, 's2') && d < ai.ab.s2.range && !low) opts.push(['s2', 3]);
     if (a.rare && canUse(m, 's2') && Math.random() < 0.15 && d < ai.ab.s2.range) opts.push(['s2', 1]);
     if (canUse(m, 's1') && d < ai.ab.s1.range) opts.push(['s1', 4]);
@@ -427,6 +446,27 @@
     if (ai.tAlive < ai.diff.react + 0.4) return;
     startCast(m, pick, pTgt);
     if (a.combo) { if (pick === 's2') ai.queue.push('s1', 'ult'); else if (pick === 's1') ai.queue.push('basic', 's2'); else if (pick === 'ult') ai.queue.push('basic'); }
+  };
+
+
+  /* lapisan navigasi/dash/anti-macet V1.9 di atas otak dasar */
+  const think0 = A.think;
+  A.think = function (m, dt) {
+    const ai = m.ai, P = C.Player.pos;
+    if (ai && ai.pat && !m.dashing && !C.Stats.dead && !C.Arena.finished && C.Arena.countdown <= 0 && !(m.stunT > 0)) {
+      ai.dashCd = Math.max(0, ai.dashCd - dt);
+      const dx = P.x - m.pos.x, dz = P.z - m.pos.z, d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d, pt = ai.pat;
+      // anti-macet: bergerak tapi tidak berpindah (tepi arena / terhimpit)
+      const mv = Math.hypot(m.pos.x - ai.lastPos.x, m.pos.z - ai.lastPos.z);
+      if (ai.busy <= 0 && d > 3.5) { if (mv < dt * 0.6) ai.stuckT += dt; else ai.stuckT = Math.max(0, ai.stuckT - dt * 2); } else ai.stuckT = 0;
+      ai.lastPos.x = m.pos.x; ai.lastPos.z = m.pos.z;
+      if (ai.stuckT > 0.8) { ai.stuckT = 0; ai.stuckN = (ai.stuckN | 0) + 1; ai.strafe = -ai.strafe; dashTo(m, AX + (m.pos.x - AX) * 0.55 - nz * ai.strafe * 6, AZ + (m.pos.z - AZ) * 0.55 + nx * ai.strafe * 6, 0.25); return; }
+      if (ai.busy <= 0 && ai.dashCd <= 0 && ai.tAlive > ai.diff.react + 0.6) {
+        if (pt.dashIn && d > pt.dashIn) { ai.dashCd = 4 + rand(0, 2); ai.nDashIn = (ai.nDashIn | 0) + 1; dashTo(m, m.pos.x + nx * 8, m.pos.z + nz * 8, 0.22); return; }
+        if (pt.dashOut && d < pt.dashOut && Math.random() < 0.5 * ai.diff.dodge) { ai.dashCd = 4.5 + rand(0, 2); ai.nDashOut = (ai.nDashOut | 0) + 1; dashTo(m, m.pos.x - nx * 9 - nz * ai.strafe * 3, m.pos.z - nz * 9 + nx * ai.strafe * 3, 0.22); return; }
+      }
+    }
+    return think0(m, dt);
   };
 
   A.animate = function (m, dt) {
