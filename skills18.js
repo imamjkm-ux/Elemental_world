@@ -47,14 +47,16 @@
      ===================================================================== */
   const DSC = 0.5, DUR = 24;
   SK.mCh = 0;
-  function mouth(D) { const h = PL().heading, s = D.sc * 8.2; return { x: D.g.position.x + Math.sin(h) * s, y: D.g.position.y + 2.3 * D.sc * 2, z: D.g.position.z + Math.cos(h) * s }; }
+  const _mv = new T.Vector3();
+  /* V2.1.0: titik mulut = ujung moncong NYATA di ruang lokal kepala (moncong z=2.85, y=-0.3), dihitung dari matriks dunia model naga (bukan offset tebakan) */
+  function mouth(D) { const g = D.g, hd = g.userData && g.userData.head; if (!hd) { const h = PL().heading, s = D.sc * 8.2; return { x: g.position.x + Math.sin(h) * s, y: g.position.y, z: g.position.z + Math.cos(h) * s }; } g.updateMatrixWorld(true); _mv.set(0, -0.3, 2.9); hd.localToWorld(_mv); return { x: _mv.x, y: _mv.y, z: _mv.z }; }
   function dragonTransform() {
     if (SK.dragon || SK.entityFx) { if (SK.entityFx) toast('Tunggu ultimate naga selesai', 'warn'); return false; }
     const P = PL(), p = pp(), St = Cx().Stats; St.iframe = Math.max(St.iframe, 3.2); P.locked = true;
     SK.entRem = SK.modeT; SK.mode = 'dragon'; SK.modeT = DUR; SK.modeMax = DUR; SK.mCh = 0; SK.dragonOp = 1;
     const g = U2.buildDragonFull(); g.userData.anim(0, null); g.rotation.order = 'YXZ'; g.scale.setScalar(0.001); g.position.set(p.x, p.y, p.z); SK.add(g, 9999);
     const wings = g.userData.wings; wings.forEach(function (w) { w.scale.setScalar(0.01); });
-    const D = SK.dragon = { g: g, sc: DSC, alt: 2, busy: null, tf: true, t: 0, free: null, el: 0, anim: 0, wings: wings };
+    const D = SK.dragon = { g: g, sc: DSC, alt: 2, altBase: 8, busy: null, tf: true, t: 0, free: null, el: 0, anim: 0, wings: wings };
     snd('abyss'); Cx().UI.banner('NAGA BAYANGAN'); VF().flash('#1a0838', 0.4, 0.5);
     const ring = flatDisc(runeTex('rt_sh', '#b06aff', '#2a0a5a'), 6, p.x, gy(p.x, p.z) + 0.2, p.z, 0.0, 3.4);
     const col = gmm('cyl', 0x7a2cff, 0.0, 2.2, 14, 2.2, p.x, p.y + 7, p.z, 3.4), core = gmm('sph', 0x050208, 0.0, 1, 1, 1, p.x, p.y + 1.2, p.z, 3.4); let t = 0, roared = false;
@@ -77,12 +79,30 @@
     }); f.cleanup = function () { P.locked = false; };
     return true;
   }
+  const DALT = 8;
   function dragonTick(dt) {
-    const D = SK.dragon, P = PL(); if (!D) return;
+    const D = SK.dragon, P = PL();
+    /* kamera: naik + mundur saat mode naga agar bentuk naga terlihat; kembali normal saat selesai */
+    const on = !!(D && SK.mode === 'dragon' && !D.tf), kk = Math.min(1, dt * 2.5);
+    P.camLift = (P.camLift || 0) + ((on ? 5.0 : 0) - (P.camLift || 0)) * kk; P.camDistAdd = (P.camDistAdd || 0) + ((on ? 10 : 0) - (P.camDistAdd || 0)) * kk;
+    if (!D) return;
     if (SK.mode !== 'dragon') return;
-    D.el += dt; D.anim += dt * (D.busy === 'dive' ? 2.4 : 1);
-    const q = D.free || P.pos, hov = D.alt + Math.sin(D.el * 2.4) * 0.35;
-    D.g.position.set(q.x, (D.free ? D.free.y : gy(q.x, q.z)) + hov * 0 + D.alt + Math.sin(D.el * 2.4) * 0.35, q.z); D.g.rotation.y = D.hd != null ? D.hd : P.heading;
+    D.el += dt; const spd = P.speed || 0; D.anim += dt * (D.busy === 'dive' ? 2.4 : 1) * (1 + Math.min(1.2, spd * 0.12));
+    const q = D.free || P.pos;
+    /* ketinggian: dasar terrain dilihat ke depan + penghalang besar (bangunan/batu) => naga terbang di atasnya, tidak menembus */
+    const hdg = D.hd != null ? D.hd : P.heading, ax = q.x + Math.sin(hdg) * 9, az = q.z + Math.cos(hdg) * 9, gnd = Math.max(gy(q.x, q.z), gy(ax, az));
+    D.gys = D.gys === undefined ? gnd : D.gys + (gnd - D.gys) * Math.min(1, dt * 3);
+    D.obT = (D.obT || 0) - dt; if (D.obT <= 0) { D.obT = 0.2; let tall = 0; const cs = GM().colliders; for (let i = 0; i < cs.length; i++) { const c = cs[i]; if (c.r >= 1.6 && Math.abs(c.x - q.x) < 14 && Math.abs(c.z - q.z) < 14 && hyp(c.x - q.x, c.z - q.z) < c.r + 9) { tall = 1; break; } } D.obHi = tall; }
+    if (!D.busy) D.altBase = DALT + (D.obHi ? 6 : 0), D.alt += (D.altBase - D.alt) * Math.min(1, dt * 2.2);
+    const bob = Math.sin(D.el * 2.4) * 0.5, y0 = (D.free ? D.free.y : D.gys);
+    D.g.position.set(q.x, Math.max(y0 + 1.5, y0 + D.alt + bob), q.z);
+    const prevHd = D.lastHd === undefined ? hdg : D.lastHd; let dH = Math.atan2(Math.sin(hdg - prevHd), Math.cos(hdg - prevHd)); D.lastHd = hdg; D.g.rotation.y = hdg;
+    if (D.busy !== 'dive') {  /* miring saat belok + condong saat naik/turun (sebelumnya kaku) */
+      const yr = dH / Math.max(dt, 1e-3), vy = D.lastY === undefined ? 0 : (D.g.position.y - D.lastY) / Math.max(dt, 1e-3);
+      D.bank = (D.bank || 0) + ((-Math.max(-0.5, Math.min(0.5, yr * 0.22))) - (D.bank || 0)) * Math.min(1, dt * 4); D.pit = (D.pit || 0) + ((0.06 - Math.max(-0.3, Math.min(0.3, vy * 0.04))) - (D.pit || 0)) * Math.min(1, dt * 4);
+      D.g.rotation.z = D.bank; D.g.rotation.x = D.pit;
+    }
+    D.lastY = D.g.position.y;
     D.g.userData.anim(D.anim, D.mouthOpen); D.wings.forEach(function (w) { if (D.tf) return; });
     if (!D.tf) { P.boostT = Math.max(P.boostT || 0, 0.2); P.boostF = Math.max(P.boostF || 1, 1.25); }
     if (Math.random() < 0.7) emit(D.g.position.x + rnd(-3, 3) * D.sc * 2, D.g.position.y + rnd(0, 2), D.g.position.z + rnd(-3, 3) * D.sc * 2, { c0: 0x9a4cff, c1: 0x000000, s0: 0.8, life: 0.6, vy: 0.8 });
@@ -169,17 +189,17 @@
       if (impacted && t >= 3.4) { cleanup(); SK.modeT = 0; return true; }
       return false;
     });
-    function cleanup() { P.locked = false; if (own && G.camOverride) G.camOverride = null; if (SK.dragon === D) { D.busy = null; D.free = null; D.hd = null; D.g.rotation.x = 0; D.alt = 2; } }
+    function cleanup() { P.locked = false; if (own && G.camOverride) G.camOverride = null; if (SK.dragon === D) { D.busy = null; D.free = null; D.hd = null; D.g.rotation.x = 0; } }
     f.cleanup = cleanup; return true;
   }
   const DRAG = {
     s1: { n: 'Meteor', get cd() { return SK.mCh >= 3 ? 8 : 0.7; }, mp: 0, fn: dMeteor },
-    s2: { n: 'Naga Laser', cd: 10, mp: 0, fn: dLaser },
+    s2: { n: 'Naga Laser', cd: 18, mp: 0, fn: dLaser },
     s3: { n: 'Dragon Dive', cd: 12, mp: 0, fn: dDive }, ult: null, ult2: null
   };
   Object.defineProperty(DRAG.s1, 'n', { get: function () { return 'Meteor ' + Math.max(0, 3 - SK.mCh) + '/3'; } });
   DEFS.shadow.dragon = DRAG;
-  DEFS.shadow.entity.s3 = { n: 'Naga Bayangan', cd: 20, mp: 0, fn: dragonTransform };
+  DEFS.shadow.entity.s3 = { n: 'Naga Bayangan', cd: 39, mp: 0, fn: dragonTransform };
   function leaveDragon() {
     const D = SK.dragon, P = PL(); SK.dragon = null; SK.dragonOp = null; SK.mCh = 0; P.locked = false; if (GM().camOverride && D && D.busy) GM().camOverride = null;
     if (D) { const q = D.g.position; VF().burst(q.x, q.y + 2, q.z, { n: 50, speed: 10, life: 1, s0: 2.2, s1: 0.1, c0: 0x2a0a5a, c1: 0x9a4cff }); VF().ringWave(q.x, q.z, 1, 8, 0x9a4cff, 0.6); for (let i = 0; i < 6; i++) emit(q.x + rnd(-3, 3), q.y + rnd(0, 4), q.z + rnd(-3, 3), { vy: 2, c0: 0x1a0a2a, c1: 0x000000, s0: 3, life: 1.2, add: false }); SK.kill(D.g); }
@@ -466,7 +486,7 @@
     if (m === 'dragon') {
       const rem = (SK.entRem || 0) - (SK.dragon ? SK.dragon.el : 0); leaveDragon();
       if (rem > 2.5 && !Cx().Stats.dead && !SK.hard18 && Cx().Combat.element === 'shadow') { SK.mode = 'entity'; SK.modeT = rem; SK.modeMax = Math.max(rem, 1); toast('Kembali ke bentuk Shadow Entity', 'good'); }
-      else { B2.envRestore(); B2.overlay(null); SK.cd['shadow::ult'] = Math.max(SK.cd['shadow::ult'] || 0, 34); }
+      else { B2.envRestore(); B2.overlay(null); SK.cd['shadow::ult'] = Math.max(SK.cd['shadow::ult'] || 0, 37); }
     }
     if (m === 'entity' && SK.dragon) leaveDragon();
     if (m === 'lightdark') { SK.cd['duality::ult'] = Math.max(SK.cd['duality::ult'] || 0, 70); endLD(); }

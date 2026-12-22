@@ -248,12 +248,21 @@
     for (const q of S.actives()) { const d = S.qdef[q.id], o = d.obj[q.i]; if (!o) continue; S.rt[q.id + ':' + q.i] = { born: 0 }; const k = K[o.k]; if (k && k.enter && o.k !== 'cut' && o.k !== 'bosskill' && o.k !== 'flag') { try { k.enter(q, o, S.rt[q.id + ':' + q.i]); } catch (e) { console.warn(e); } } else if (o.k === 'cut') { setTimeout(function () { }, 0); } }
   };
   let introState = 0;
+  /* V2.1.0: syarat panggilan Eldric. Save lama (cerita sudah berjalan) otomatis dianggap sudah dipanggil. */
+  S.basicsDone = function () { const Q = S.C.Quests; return !!(Q && Q.list.length && Q.list.every(function (q) { return q.state === 'done'; })); };
+  S.eldricReady = function () { if (S.st.flags.eldric_called) return false; return S.basicsDone() || (S.C.Stats.level >= 10); };
+  S.migrateCall = function () { if (!S.st.flags.eldric_called && (S.st.q.c1_find || S.st.ch >= 2 || Object.keys(S.st.q).length)) S.st.flags.eldric_called = true; };
   S.tickHook = function (dt) {
     const C = S.C; if (S.busy() || C.Arena.active) return;
     const mm = document.getElementById('mainMenu'), menuOn = mm && !mm.classList.contains('hidden') && getComputedStyle(mm).display !== 'none';
     if (menuOn || C.UI.modal || C.Stats.dead) return;
     if (S.st.prologue && S.st.ch < 1) S.st.ch = 1;
-    if (!S.st.prologue && !introState) { introState = 1; S.cutscene('prologue', function () { S.cutscene('wake', function () { introState = 2; }); }); }
+    if (!S.st.prologue && !introState) { introState = 1; S.cutscene('prologue', function () { introState = 2; }); }
+    /* V2.1.0 gating: cerita utama baru dimulai saat Eldric memanggil (misi dasar tuntas ATAU level 10) */
+    if (S.st.prologue && !S.st.flags.eldric_called && S.eldricReady() && !S.cut.active) {
+      S.st.flags.eldric_called = true; S.save();
+      S.cutscene('eldric_call', function () { if (!S.st.q.c1_find) S.start('c1_find'); if (C.UI && C.UI.toast) C.UI.toast('📍 Lokasi Eldric ditandai: Hutan Kecil Utara', 'good'); });
+    }
     // pulihkan quest yang tertinggal pada cutscene setelah muat
     for (const q of S.actives()) { const o = S.curObj(q); if (o && o.k === 'cut' && !S.rt[q.id + ':' + q.i + ':c']) { S.rt[q.id + ':' + q.i + ':c'] = true; if (!S.rt[q.id + ':' + q.i] || S.rt[q.id + ':' + q.i].born === 0) { S.cutscene(o.id, function () { S.advance(q.id); }); } } }
   };
@@ -262,5 +271,5 @@
     S.applyFlags(); S.st.ch = 8; if (!S.st.el.duality) { S.grantElement('duality'); S.st.cos.crown = true; } setTimeout(function () { const p = S.sitePos('eldric_v'); S.teleport(p.x + 4, p.z + 4, 0, function () { C.UI.banner('PASCA-CERITA: dunia tetap terbuka!'); C.UI.toast('Misi pasca-cerita tersedia dari Eldric, Lyra, dan Kaelen.', 'good'); }); S.music(null); }, 300);
     S.save();
   };
-  S.postInit = function () { S.resume(); S.placeAll(); S.applyFlags(); S.unlockEls(); };
+  S.postInit = function () { S.migrateCall(); S.resume(); S.placeAll(); S.applyFlags(); S.unlockEls(); };
 })();

@@ -159,6 +159,17 @@
     else { m.armR.rotation.x = moving ? -Math.sin(w) * 0.4 : -0.3 + Math.sin(performance.now() / 600) * 0.03; }
     if (blk > 0) { m.armL.rotation.x = -1.35; } else m.armL.rotation.x = moving ? Math.sin(w) * 0.4 : 0;
   }
+  function yHome(n) { const H = J.Game.heightAt(Y.home.x, Y.home.z); n.pos.set(Y.home.x, H, Y.home.z); if (n.col) { n.col.x = n.pos.x; n.col.z = n.pos.z; } n.model.group.scale.setScalar(1); n.model.group.position.copy(n.pos); Y.vanT = 0; Y.retT = 0; Y.stk = null; Y.wp = null; Y.returned = (Y.returned || 0) + 1; }
+  /* true = masih dalam perjalanan pulang (Update berhenti). Teleport aman: langsung bila di luar pandangan/jauh dari pemain, kalau tidak melebur 0,7 dtk lebih dulu. */
+  function returnHome(n, P, dt, R) {
+    const g = n.model.group; Y.st = 'return';
+    if (Y.vanT > 0) { Y.vanT -= dt; g.scale.setScalar(Math.max(0.02, Y.vanT / 0.7)); if (Y.vanT <= 0) { yHome(n); R.UI && R.UI.toast('Yogi kembali berjaga di Desa Utama', 'good'); } return true; }
+    Y.retT = (Y.retT || 0) + dt;
+    const v = n.pos.clone().project(J.Game.camera), seen = v.z < 1 && Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.15, far = Math.hypot(P.pos.x - n.pos.x, P.pos.z - n.pos.z) > 40;
+    if (!seen || far) { yHome(n); return true; }
+    if (Y.retT > 4) { Y.vanT = 0.7; const V = J.VFX; if (V && V.burst) V.burst(n.pos.x, n.pos.y + 1.2, n.pos.z, { n: 10, speed: 2, life: 0.6, s0: 0.5, s1: 0.05, c0: 0xffe9a0, c1: 0x8a94a8 }); }
+    pose(n, 0, false, 0, 0, dt); return true;
+  }
   Y.update = function (dt) {
     const R = J.rpg; if (!R || !R.NPCs || !R.NPCs.list.length || !J.Story || !J.Story.C) return;
     if (!Y.npc) { try { create(); } catch (e) { console.warn('Yogi gagal dibuat', e); Y.update = function () { }; } return; }
@@ -169,6 +180,8 @@
     Y.atkT = Math.max(0, Y.atkT - dt); Y.swingT = Math.max(0, Y.swingT - dt); Y.blockT = Math.max(0, Y.blockT - dt); Y.hitT = Math.max(0, Y.hitT - dt);
     if (Y.down) { n.model.group.position.copy(n.pos); n.model.group.rotation.z = -1.5; return; }
     n.model.group.rotation.z = 0;
+    /* V2.1.0: kembali ke Desa Utama bila bukan mode 'follow' tetapi berada di pulau lain (sebelumnya jalan lurus ke laut dan tersangkut di pantai) */
+    if (Y.mode !== 'follow' && (Y.vanT > 0 || Math.hypot(n.pos.x - Y.home.x, n.pos.z - Y.home.z) > 280)) { if (returnHome(n, P, dt, R)) return; }
     const mons = R.Monsters.list, mon = []; for (let i = 0; i < mons.length; i++) if (hostile(mons[i])) mon.push(mons[i]);
     /* menerima serangan monster di dekatnya */
     Y.hurtAcc += dt;
@@ -217,6 +230,8 @@
       Y.wT = (Y.wT || 0) - dt; if (Y.wT <= 0 || !Y.wp) { Y.wT = 4 + Math.random() * 4; Y.wp = { x: Y.home.x + (Math.random() - 0.5) * 60, z: Y.home.z + (Math.random() - 0.5) * 60 }; }
       const d = stepTo(n, Y.wp.x, Y.wp.z, 2.2, dt, 0.8); moving = d > 1; if (d <= 1.0) Y.wT = Math.min(Y.wT, 1.5); Y.st = 'stay';
     }
+    /* deteksi macet: bergerak tapi tidak maju 3 dtk saat jauh dari rumah -> pulang (teleport aman) */
+    if (moving && Y.mode !== 'follow' && !tgt) { Y.stk = Y.stk || { x: n.pos.x, z: n.pos.z, t: 0 }; Y.stk.t += dt; if (Y.stk.t > 3) { const mv = Math.hypot(n.pos.x - Y.stk.x, n.pos.z - Y.stk.z); Y.stk = null; if (mv < 0.5 && Math.hypot(n.pos.x - Y.home.x, n.pos.z - Y.home.z) > 3) { Y.vanT = 0.7; Y.stuckFix = (Y.stuckFix || 0) + 1; } } } else Y.stk = null;
     pose(n, now, moving, Y.swingT, Y.blockT, dt);
     if (Y.fx) { const on = Y.swingT > 0; Y.fx.visible = on; if (on) { Y.fx.material.opacity = Y.swingT / 0.35; Y.fx.position.set(n.pos.x + Math.sin(n.heading) * 1.3, n.pos.y + 1.3, n.pos.z + Math.cos(n.heading) * 1.3); Y.fx.rotation.set(0, n.heading, Y.swingT * 12); Y.fx.scale.setScalar(2.5 - Y.swingT * 3); } }
     Y.acc += dt; if (Y.acc > 5) { Y.acc = 0; saveY(); }

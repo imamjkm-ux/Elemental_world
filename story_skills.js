@@ -403,7 +403,7 @@
   function startMode(m, dur) { SK.mode = m; SK.modeT = dur; SK.modeMax = dur; }
   function endMode() {
     const m = SK.mode; SK.mode = null; SK.modeT = 0; const Cm = Cx().Combat; if (SK.onModeEnd) { try { SK.onModeEnd(m); } catch (e) { console.warn(e); } }
-    if (m === 'entity') { setModel(true); tintModel(false); B2.envRestore(); B2.overlay(null); PL().locked = false; if (SK.entityFx) { SK.entityFx.cleanup && SK.entityFx.cleanup(); SK.fxl.splice(SK.fxl.indexOf(SK.entityFx), 1); SK.entityFx = null; } VF().burst(pp().x, pp().y + 1, pp().z, { n: 30, speed: 7, life: 0.8, s0: 1.2, s1: 0.1, c0: 0x7a2cff, c1: 0x000000 }); SK.cd['shadow::ult'] = Math.max(SK.cd['shadow::ult'] || 0, 34); }
+    if (m === 'entity') { setModel(true); tintModel(false); B2.envRestore(); B2.overlay(null); PL().locked = false; if (SK.entityFx) { SK.entityFx.cleanup && SK.entityFx.cleanup(); SK.fxl.splice(SK.fxl.indexOf(SK.entityFx), 1); SK.entityFx = null; } VF().burst(pp().x, pp().y + 1, pp().z, { n: 30, speed: 7, life: 0.8, s0: 1.2, s1: 0.1, c0: 0x7a2cff, c1: 0x000000 }); SK.cd['shadow::ult'] = Math.max(SK.cd['shadow::ult'] || 0, 37); }
     if (m === 'supernova') { B2.envRestore(); B2.overlay(null); SK.cd['light::ult'] = Math.max(SK.cd['light::ult'] || 0, 45); }
     if (m === 'divine') { endDivine(); B2.overlay(null); if (SK.volley) { SK.volley.t = 0; dvVolleyTick(0.01); } PL().locked = false; }
     if (m === 'daynight') { B2.envRestore(); B2.overlay(null); tintModel(false); SK.cd['duality::ult'] = Math.max(SK.cd['duality::ult'] || 0, 85); }
@@ -426,7 +426,7 @@
       eclipse: { s1: { n: 'Duality Wave', cd: 8, mp: 0, fn: dWave, chain: true }, s2: { n: 'Reflection', cd: 10, mp: 0, fn: dReflect }, s3: { n: 'Phase Balance', cd: 12, mp: 0, fn: dPhase }, ult: null }
     }
   };
-  const ULTCD = { 'shadow::ult': 60, 'light::ult': 45, 'duality::ult': 85 };
+  const ULTCD = { 'shadow::ult': 37, 'light::ult': 45, 'duality::ult': 85 };
   const SLOTS = ['s1', 's2', 's3', 'ult', 'ult2'];
   function curDef(slot) { const el = Cx().Combat.element, D = DEFS[el]; if (!D) return null; const md = D[SK.mode || ''] || D['']; return md[slot] === undefined ? null : md[slot]; }
   SK.has = function (slot) { const D = DEFS[Cx().Combat.element]; if (!D) return false; return !!(D[SK.mode || ''] && D[SK.mode || ''][slot] !== undefined) || !!D[''][slot]; };
@@ -442,8 +442,10 @@
     if ((SK.cd[k] || 0) > 0) { return true; }
     if (St.mp < df.mp) { toast('Mana tidak cukup', 'warn'); Cx().UI.noMana && Cx().UI.noMana(slot); return true; }
     if (SK.mode === 'divine' && SK.divine && slot === 's1' && SK.volley) { return true; }
+    SK.lastSlot = slot; SK.lastAt = performance.now() / 1000;
     const r = df.fn(); if (r === false) return true;
-    St.mp -= df.mp; Co.cd = Co.cd || {}; Cx().Player.attackT = 0.3;
+    /* V2.1.0: ultimate Cahaya/Bayangan/Duality menguras seluruh mana, tersisa 1 (hanya aktivasi ultimate berbiaya; mode-ult mp:0 tak berubah, tidak ada pengurangan ganda) */
+    if ((slot === 'ult' || slot === 'ult2') && df.mp > 0 && (el === 'light' || el === 'shadow' || el === 'duality')) St.mp = 1; else St.mp -= df.mp; Co.cd = Co.cd || {}; Cx().Player.attackT = 0.3;
     if (df.chain && r === true) SK.cd[k] = 0.35; else SK.cd[k] = ULTCD[k] ? 0 : df.cd; if (df.chain && r !== true) SK.cd[k] = df.cd;
     if (df.chain && r === true) { SK.cdWaveBase = df.cd; }
     // cd ultimate dasar dimulai saat mode berakhir; cegah pemakaian ulang selama mode

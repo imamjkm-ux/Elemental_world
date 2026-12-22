@@ -1,3 +1,17 @@
+# TESTS V2.1.0 (headless Chrome SwiftShader; BUKAN uji Android nyata)
+Jenis: [UJI] = headless; [VISUAL] = screenshot dilihat; [KODE] = hanya pembacaan kode.
+- Yogi [UJI]: di pulau hutan mode guard -> kembali ke desa (dissolve lalu teleport), jauh/di luar layar -> teleport instan; follow di pulau lain tetap bersama pemain. [KODE] deteksi macet; jalur jalan alami di pulau utama tidak diuji.
+- EXP [UJI t_v21a]: expNext Lv1/5/10/11/15/20/25/29 = 50/210/410/450/1080/3010/6440/10460; total ke Lv30 = 76.630; addExp(1e7) tetap Lv30; 40 kill normal Lv12 = 682 EXP (penalti aktif).
+- Mana ultimate [UJI]: Light (supernova), Shadow (entity), Duality (lightdark) -> mp=1. TIDAK diuji: Divine Light (ult2), Day&Night, tampilan UI, interaksi regen.
+- Arena [UJI t_v21b]: Open World 500 tetap 500 (3 elemen, semua slot); Arena Shadow s2 -> 150, s2 3000 dmg dibatasi 220 pada musuh 1000 HP; Api tidak berubah. TIDAK diuji: pertandingan 1v1/2v2/3v3 penuh (hanya penalaran kode: flag sama).
+- Shadow Dragon [UJI + VISUAL shots21/dragon_*]: cd laser 18, Naga 39 (definisi); ketinggian ~7,5 m, camLift 5; laser dari moncong terlihat di screenshot samping. Cooldown ultimate 37 dtk hanya [KODE] (waktu nyata tidak diukur). Tabrakan naga vs lingkungan tidak diuji.
+- Gating Eldric [UJI t_v21d]: awal game: prologue selesai, eldric_called=false, c1_find tidak ada; level 10 -> cutscene eldric_call berjalan -> c1_find mulai, tracker terisi. [VISUAL] eldric_call.png. TIDAK diuji: jalur "semua misi dasar selesai" (hanya fungsi basicsDone), migrasi save lama secara nyata.
+- Patung IMAM [UJI t_v21c/e + VISUAL statue_*.png]: tampil di Pulau Karang, "IMAM" terbaca, Zamrud hijau di tangan, takeable=false, 0 error. Dekat area monster elite (tanda ada di dekatnya).
+- Rumah [UJI t_v21f + VISUAL house_front/hall/bedroom.png]: 231 collider; jalan masuk lewat pintu, lewat ambang sekat, sampai kasur; label TIDUR muncul; tidur -> rotasi berbaring -1.26..-1.08 (menuju -1.57), jam 8.2 -> 7.0, HP 12->100, MP pulih, bangun, kontrol terbuka, keluar rumah lewat pintu (tidak terjebak). Animasi berbaring hanya terverifikasi angka (layar gelap saat screenshot). Kontrol sentuh dan kamera nyata Android tidak diuji; ditemukan 1 monster di dalam rumah -> ditambah pengusir monster (belum diuji ulang visual).
+- Misterius [UJI t_v21g]: pilihan baru muncul, 4 tingkat dialog, tidak ada nama Asnata, 0 NPC Asnata, pilihan lama (Fusion, Arena) utuh.
+- Regresi [UJI]: t_pick, t_arena, t_teleport, t_skills, t_settings, t_min, t_var, t_live tanpa error JS; t_boss19, t_arena19, t_lock OK; t_story done=68 (= baseline) setelah menyetel flag eldric_called pada tes (gating diuji terpisah).
+- Tidak diuji: Android/perangkat nyata, FPS nyata, memori, sentuh, bermain lama.
+
 # TESTS V2.0.0 (headless Chrome SwiftShader; BUKAN uji Android nyata)
 Jenis: [UJI] = dijalankan di headless browser; [VISUAL] = screenshot dilihat; [KODE] = hanya pemeriksaan kode.
 - Zeus ganda [UJI t_zeus20]: sebelum perbaikan 1 Zeus folk lama terlihat di singgasana; sesudah: 0 di semua sensus; start/restart/reset berulang selalu tepat 1 monster sb_zeus; 0 error JS.

@@ -201,6 +201,14 @@
     { d: 4, o: 'p', cam: { a: [0, 14, 12], b: [0, 22, 24], la: [0, 1, 0], lb: [0, 2, 0] }, sub: L('SUARA ELDRIC', 'Temui aku di hutan kecil di utara. Cepat... sebelum energi itu menarik yang lain.') }
   ], fin: function () { S.st.cuts.wake = true; } });
 
+  /* V2.1.0: Eldric memanggil pemain setelah misi dasar selesai / level 10 (menggantikan 'wake' di awal permainan) */
+  function eldricBeam(k) { const n = S.C.NPCs.byId('eldric'), v = VF(); if (!n || !v) return; if (Math.random() < 0.5) v.emit({ x: n.pos.x + (Math.random() - 0.5) * 1.2, y: n.pos.y + 0.3, z: n.pos.z + (Math.random() - 0.5) * 1.2, vx: 0, vy: 6 + Math.random() * 4, vz: 0, life: 1.4, s0: 0.5, s1: 0.05, c0: 0x8fe0ff, c1: 0x3a6aff }); if (n.model && n.model.rig && n.model.rig.armR) n.model.rig.armR.rotation.x = -2.6 * Math.min(1, k * 3); }
+  S.defCut('eldric_call', { mood: 'calm', aura: true, shots: [
+    { d: 4, o: 'p', cam: { a: [3, 1.2, 4], b: [1.6, 1.5, 3], la: [0, 1.2, 0], lb: [0, 1.6, 0] }, sub: L('???', 'Pengelana... kau sudah cukup kuat sekarang. Dengarkan aku.'), sfx: 'charge', each: function () { spiral(0x8fe0ff, 2, 1.4, 2); } },
+    { d: 5, o: 'n:eldric', cam: { orb: { a0: 0.6, a1: 1.6, r: 7, h: 2.6, lh: 2.2 } }, sub: L('ELDRIC', 'Di hutan kecil utara, ada sesuatu yang harus kau ketahui. Nexus bergetar karenamu.'), on: function () { S.chime(330); }, each: function (k) { eldricBeam(k); } },
+    { d: 4, o: 'p', cam: { orb: { a0: 0, a1: 2.4, r: 4.2, h: 2, lh: 1.4 } }, sub: L('ELDRIC', 'Ikuti cahaya biru itu. Aku menunggumu... jangan terlalu lama.'), on: function () { pillar(0x8fe0ff); } }
+  ], fin: function () { S.st.cuts.eldric_call = true; } });
+
   S.defCut('elemental_rise', { mood: 'epic', aura: true, shots: [
     { d: 5, o: 'p', cam: { orb: { a0: 0, a1: 2.4, r: 5, h: 1.8, lh: 1.4 } }, sub: L('LYRA', 'Lihat... keenam elemen berputar mengelilingimu. Mereka mengenali darahmu!'), each: function () { const cols = [0xff5a2a, 0x3ba7ff, 0xb08a4a, 0x8fe3b8, 0xffe14a, 0x8fe0ff]; spiral(cols[(Math.random() * 6) | 0], 1.5, 1.6, 3); } },
     { d: 5, o: 'p', cam: { orb: { a0: 2.4, a1: 5, r: 3, r0: 5, h: 1.2, h0: 1.8, lh: 1.6 } }, sub: L('LYRA', 'Energi elemenmu naik! Pertahananmu juga menguat.'), on: function () { pillar(0xffffff); S.chime(392); }, shake: 0.2, each: function () { spiral(0xffffff, 3, 1.0, 3); } },

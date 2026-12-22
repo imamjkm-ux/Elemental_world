@@ -1,3 +1,19 @@
+# V2.1.0 - GAMEPLAY UPDATE & NEW CONTENT
+
+**File baru:** `arenabal21.js` (pengali damage Arena), `world21.js` (Patung IMAM + Rumah Pribadi), `STORY_AUDIT_BLUEPRINT.md` (Part 2, hanya rancangan).
+**File diubah:** `v14_core.js` (Yogi), `rpg.js` (EXP, hook Arena), `story_skills.js` (mana ultimate, cooldown), `skills18.js` (Shadow Dragon), `game.js` (kamera), `story.js`, `story_data.js`, `story_cut.js` (gating Eldric), `npcs2.js` (dialog Misterius), `index.html`.
+
+1. **Yogi** - akar masalah: saat pemain di pulau lain Yogi (follow) di-snap ke pemain; setelah perintah JAGA DESA ia berjalan lurus ke rumah lewat laut dan berhenti di pantai. Kini ia kembali ke desa (teleport aman bila di luar layar/jauh; bila terlihat: menunggu 4 dtk lalu menghilang dan muncul di pos), ada deteksi macet 3 dtk, perintah (mode) tersimpan dan tidak hilang oleh streaming.
+2. **EXP** - kurva `(50+40L) x pengali` naik progresif; total EXP ke Lv30 ~76.6k (sebelumnya ~18.9k); level 26-30 paling berat. EXP monster biasa menurun saat level tinggi + penalti farming (>12 kill/90 dtk x0.6, >25 x0.35). Boss/quest tidak dipotong. UI EXP tetap.
+3. **Patung IMAM** (Pulau Karang): patung pahlawan 9 m, tangan kanan menggenggam Zamrud permanen (cakar batu), lumut, retak, tangan kiri patah + pedang patah, prasasti "IMAM" di dasar, batu karang, semak, 6 tiang reruntuhan, cahaya hijau samar + 14 partikel (hanya aktif dalam 90 m). Bukan item, tidak bisa diambil, tanpa quest, terrain tidak diubah.
+4. **Gating cerita Eldric**: cerita tidak lagi auto-start. Eldric memanggil (cutscene `eldric_call`: efek cahaya, fokus kamera ke Eldric, dialog, marker lokasi) setelah SEMUA misi dasar selesai ATAU level 10. Save lama: bila cerita sudah berjalan, otomatis dianggap sudah dipanggil.
+5. **Mana ultimate**: Light/Shadow/Duality ult (yang berbiaya) menyisakan mana = 1, tanpa pengurangan ganda; ultimate lain tidak diubah.
+6. **Arena**: `J.ArenaBalance` - pengali per skill hanya untuk Shadow/Light/Duality dan hanya saat `m.arenaEnemy && Arena.active` (1v1/2v2/3v3 memakai flag yang sama); Shadow s2 x0.30 + batas per-hit 22% HP maks; Open World tidak berubah.
+7. **Shadow Dragon**: cooldown ultimate 37 dtk (mulai setelah ultimate berakhir), transformasi Naga 39 dtk, laser 18 dtk; naga terbang 8 m di atas tanah dengan kamera naik, bank/pitch, sayap mengikuti kecepatan; laser keluar dari moncong nyata (koordinat dari model kepala).
+8. **Rumah Pribadi** (Pulau Utama, 26x20 m): aula + perapian + meja makan, kamar tidur (kasur), gudang, area dekorasi, ruang santai/rak buku; pintu otomatis terbuka; tembok jadi transparan + atap hilang saat di dalam; tombol TIDUR di kasur: animasi berbaring, layar gelap, jam dunia maju ke 07:00, HP/MP pulih, bangun berdiri di samping kasur. Monster dikeluarkan dari rumah.
+9. **Foreshadowing**: Misterius ("Sosok Berjubah") punya pilihan dialog baru "Ada yang kau rasakan?" (kegelapan besar bangkit, ada yang mengawasi), tanpa NPC/boss/quest/nama Asnata.
+10. **Part 2 (Story Rework)**: hanya Story Audit + Blueprint (`STORY_AUDIT_BLUEPRINT.md`). Tidak ada kode cerita Part 2 yang diubah; menunggu persetujuan.
+
 # V2.0.0 - WORLD FIX & ENVIRONMENT OVERHAUL
 
 **File baru:** `stream20.js` (island streaming), `lava20.js` (aliran lava), `tracker20.js` (Quest Tracker), `water20.js` (efek sungai/renang), `village20.js` (desa).

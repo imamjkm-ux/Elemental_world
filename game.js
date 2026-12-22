@@ -1025,8 +1025,8 @@
         if (this.shakeT > 0) { this.shakeT = Math.max(0, this.shakeT - dt); const a = this.shakeAmp * Math.pow(this.shakeT / this.shakeDur, 1.3) * 0.5; this.off.set((Math.random() - 0.5) * a, (Math.random() - 0.5) * a, (Math.random() - 0.5) * a); game.camera.position.add(this.off); }
         return;
       }
-      const dist = QS.camDist || C.dist;
-      this.target.set(Player.pos.x, Player.pos.y + C.height, Player.pos.z);
+      const dist = (QS.camDist || C.dist) + (Player.camDistAdd || 0);
+      this.target.set(Player.pos.x, Player.pos.y + C.height + (Player.camLift || 0), Player.pos.z);
       this.desired.set(
         this.target.x + Math.sin(s.yaw) * cp * dist,
         this.target.y + sp * dist,

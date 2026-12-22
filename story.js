@@ -57,6 +57,7 @@
   S.avail = function (d) {
     if (S.st.q[d.id]) return false;
     if (d.ch && d.ch > S.st.ch + 1 && d.type === 'main') return false;
+    if (d.id === 'c1_find' && !S.st.flags.eldric_called) return false;   /* V2.1.0: dipicu cutscene panggilan Eldric */
     for (const r of d.req) if (!S.isDone(r)) return false;
     if (d.cond && !d.cond()) return false;
     if (d.post && !S.st.ended) return false;

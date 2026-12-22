@@ -408,11 +408,20 @@
       this.atk = 12 + l * 3;
       this.def = 5 + l * 1.5;
       this.crit = Math.min(0.3, 0.08 + l * 0.005);
-      this.expNext = 50 + l * 40;
+      /* V2.1.0: kurva EXP progresif (Lv1-10 tetap seperti lama, lalu makin berat; Lv30 tetap maksimum) */
+      this.expNext = Math.round((50 + l * 40) * (l <= 10 ? 1 : 1 + 0.09 * Math.pow(l - 10, 1.55)) / 10) * 10;
     },
 
     effDef: function () { return this.def * (Combat.buff ? Combat.buff.defMul : 1); },
 
+    /* V2.1.0: EXP monster: makin tinggi level makin kecil untuk monster biasa + penalti farming cepat (boss tidak dikurangi) */
+    killLog: [],
+    expFor: function (m) {
+      const base = m.def.exp || 0; if (m.def.boss || m.def.sb) return base;
+      const now = (J && J.Game ? J.Game.time : 0) || performance.now() / 1000; this.killLog = this.killLog.filter(function (t) { return now - t < 90; }); this.killLog.push(now);
+      const lv = this.level, mulLv = lv <= 10 ? 1 : Math.max(0.25, 1 - 0.045 * (lv - 10)), k = this.killLog.length, mulFarm = k > 25 ? 0.35 : k > 12 ? 0.6 : 1;
+      return Math.max(1, Math.round(base * mulLv * mulFarm));
+    },
     addExp: function (n) {
       if (this.level >= MAX_LEVEL) return;
       this.exp += n;
@@ -1402,6 +1411,7 @@
       if (m.shellT > 0) amount = Math.max(1, Math.round(amount * 0.4));
       if (m.aiShield > 0) amount = Math.max(1, Math.round(amount * 0.45));
       if (m.def.def) amount = Math.max(1, Math.round(amount * (1 - m.def.def - ((m.bs && m.bs.phase === 3) ? 0.05 : 0))));
+      if (m.arenaEnemy && Arena.active && J.ArenaBalance) amount = J.ArenaBalance.scale(amount, m, Combat.element);   /* V2.1.0: hanya di Arena */
       m.hp -= amount;
       if (J.Fusion && J.Fusion.onHurt) J.Fusion.onHurt(m, amount, elId);
       m.flash = 0.12;
@@ -1457,8 +1467,8 @@
       m.hp = 0;
       FX.burst(m.pos, 0xffffff, 10, 5, 0.6);
       if (!m.arenaEnemy) {
-        Stats.addExp(m.def.exp);
-        Labels.floater(Player.pos, 2.9, '+' + m.def.exp + ' EXP', 'exp');
+        const xp = Stats.expFor(m); Stats.addExp(xp);
+        Labels.floater(Player.pos, 2.9, '+' + xp + ' EXP', 'exp');
         const gold = Math.round(rand(m.def.gold[0], m.def.gold[1]));
         Inventory.add('gold', gold);
         const got = ['+' + gold + ' Gold'];
