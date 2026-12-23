@@ -1,3 +1,17 @@
+# TESTS V2.2.0 FINAL (merge)
+Lihat MERGE_REPORT.md. Headless Chromium, bukan Android.
+
+# TESTS V2.2.0 (headless Chrome SwiftShader; BUKAN uji Android nyata)
+- Build [UJI t_v22a]: 1 rumah, 1 patung, 0 error JS. Rumah 23k tri/12 mesh, patung 38k tri/4 mesh.
+- Tampilan [VISUAL shots22/*.png]: patung jauh/depan/wajah/inti/plakat "GUARDIAN NEXUS"; rumah depan/3-4/aula/kamar. Tidak ada kaki; Nexus Core di dada ditopang dua tangan berjari (terlihat di s_core.png). Screenshot belakang/lounge rumah sudah diambil tetapi tidak dinilai satu per satu.
+- Collision rumah [UJI t_v22c house]: 36 arah menuju pusat: 33 terblokir, 3 masuk lewat pintu, 0 kebocoran tembok; lompat di dinding: 0 masuk selain pintu; tangga: y mulus (lompatan maks 0,14); keliling interior 23 waypoint (empat ruang) tanpa keluar/tembus lantai; 60 jalan acak: 0 di luar footprint, 0 di bawah lantai. Kamera dekat dinding: 0 tembus.
+- Collision patung [UJI t_v22c statue]: 36 arah: 0 masuk tier-2/pedestal; tangga naik ke dek (y 8,34->10,76, lompatan maks 0,14); keliling dek 17 titik: 0 menembus; dorong+lompat 8 sisi: 0; jalan di bawah dek: 0; kamera: 0 masuk pedestal.
+- Bug ditemukan & diperbaiki: resolveCollisions satu putaran membuat pemain menembus sudut dinding di 2 dari 36 arah -> kini sampai 3 putaran (0 kebocoran). Lantai interior tertutup fondasi batu -> diturunkan.
+- Reload/streaming [UJI t_v22d]: rebuild x3 tetap 1 rumah + 1 patung (1 sistem tiap jenis, 2 zona tinggi, 2 blocker kamera); teleport pulau hutan -> rumah -> karang -> rumah: visibilitas benar (rumah hanya di pulau utama, patung hanya di karang); kebocoran tembok setelahnya 0.
+- Tidur/pintu [UJI t_v22e]: label TIDUR, tidur -> jam 8,13->7,03, HP/MP penuh, bangun, kontrol terbuka, keluar lewat pintu.
+- FPS/sumber daya: tidak diukur secara bermakna (SwiftShader). Hanya hitungan: draw call ~487 di rumah vs ~213 saat rumah di pulau aktif lain (angka kasar, mencakup seluruh scene).
+- Tidak diuji: Android/perangkat nyata, FPS nyata, sentuh. Screenshot yang Anda sebut tidak terlihat oleh saya pada pesan ini.
+
 # TESTS V2.1.0 (headless Chrome SwiftShader; BUKAN uji Android nyata)
 Jenis: [UJI] = headless; [VISUAL] = screenshot dilihat; [KODE] = hanya pembacaan kode.
 - Yogi [UJI]: di pulau hutan mode guard -> kembali ke desa (dissolve lalu teleport), jauh/di luar layar -> teleport instan; follow di pulau lain tetap bersama pemain. [KODE] deteksi macet; jalur jalan alami di pulau utama tidak diuji.

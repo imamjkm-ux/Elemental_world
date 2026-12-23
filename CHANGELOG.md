@@ -1,3 +1,36 @@
+# V2.2.0 FINAL - GABUNGAN
+
+Penggabungan dua cabang V2.2.0 (Mana Balancing dan Fantasy Visual Redesign). Kedua catatan asli ada di bawah.
+
+---
+# V2.2.0 - ELEMENT MANA MANAGEMENT & BALANCING (Light, Shadow, Avoltra, Duality)
+
+**File baru:** `manabal21.js`. **File diubah:** `story_skills.js`, `avoltra.js`, `index.html`, `style.css`. Damage, cooldown, animasi, efek, dan semua skill tidak diubah/dihapus.
+
+## Audit (temuan)
+1. Mana dipotong di 3 tempat terpisah (`Combat.cast`, `SK.cast`, cast Avoltra) dengan angka flat yang tidak ikut naik saat level naik.
+2. **Semua skill di dalam mode transformasi berbiaya 0 MP** (Entity, Naga Bayangan: Meteor/Laser/Dive, Supernova, Divine, Day & Night, Light/Dark), termasuk transformasi Naga Bayangan sendiri -> bisa di-spam.
+3. Ultimate Light/Shadow/Duality memakai aturan lain ("kuras mana jadi 1", syarat hanya 35-50 MP) dibanding Avoltra (80% MAX) -> tidak konsisten.
+4. Tombol Skill 3 dan Ult 2 tidak punya indikator "mana tidak cukup"; kelas `.nomana` juga tidak punya CSS sama sekali.
+5. Regenerasi flat 3,5 + 0,25/level tanpa jeda setelah memakai skill.
+
+## Sistem baru
+- **Satu tabel biaya** (% MAX MANA, `manabal21.js`), dipasang ke `def.mp` tiap skill sebagai getter: pengecekan, pemotongan, dan label tombol membaca nilai yang sama. Mana dipotong tepat sekali di `SK.cast`.
+- **Ultimate pembuka = 80% MAX MANA** (Supernova, Divine Light, Shadow Entity, Divine Impact, LIGHTDARK, Day & Night). Aturan "kuras jadi 1" dihapus.
+- Biaya per skill (contoh @MAX 100): Light 16/18/24 (Radiant Shield = perlindungan); Shadow 16/30/20, Naga Bayangan 45 (transformasi), Meteor 6 per peluru, Naga Laser 25, Dragon Dive 15; Avoltra 16/24/36 (Storm Domain, area); Duality 18/26/36. Skill dalam mode lebih murah dari bentuk dasar tetapi TIDAK gratis.
+- **Regenerasi:** jeda 0,6 + 5 x (fraksi mana terpakai) dtk setelah memakai skill (~1,4 dtk untuk skill biasa); setelah Ultimate: berhenti 4,5 dtk lalu 7 dtk berkecepatan 50%; saat dalam mode transformasi 60%.
+- **UI:** biaya MP di tombol skill, "-N MP" melayang, status regen di samping angka MP (+x/s / jeda / lambat), tombol bergetar + bar MP berkedip saat mana kurang (Skill1-3, Ult, Ult2), efek MANA HABIS, pesan menyebut butuh/punya.
+- Catatan: mode LIGHTDARK Duality memakai objek skill yang sama dengan bentuk dasar, sehingga biayanya sama dengan bentuk dasar.
+
+---
+# V2.2.0 - FANTASY VISUAL REDESIGN (Rumah Pemain & Patung "Guardian Nexus")
+
+**File diubah:** `world21.js` (ditulis ulang total), `game.js` (hook kamera `JKM.CamBlock` + `resolveCollisions` sampai 3 putaran), `index.html`. **Backup desain lama:** `backup_old/world21_V2.1.0_old_house_statue.js` (tidak dimuat).
+**Dihapus:** seluruh implementasi rumah kotak & patung V2.1.0 (mesh, material, collider, sistem, interaksi). Modul baru memanggil `purge()` sebelum membangun: hanya 1 rumah + 1 patung; `rebuild()` x3 tetap 1/1.
+- Patung: tulisan diganti menjadi **GUARDIAN NEXUS**. Bust raksasa (~34 m) tanpa kaki, wajah berpahat, mahkota & rambut batu, janggut, bahu/pauldron, dua lengan + tangan berjari menopang **NEXUS CORE** (kristal zamrud heksagonal + inti bercahaya berdenyut + cincin rune + partikel). Lumut, retak, rune ukiran, sulur, tanaman, pedestal bertingkat + tangga (bisa dinaiki), 8 tiang (sebagian patah), batu kuno. Lokasi tetap Pulau Karang (`STATUE_ISLAND` di world21.js).
+- Rumah: aula bertingkat (atap pelana curam + atap sayap + dormer), menara bundar berbalkon dengan atap kerucut, cerobong + asap, pintu lengkung besar berukir (2 daun), jendela berbingkai kayu dengan kaca hangat, teras bertiang + tangga batu, fondasi batu, rangka kayu + plester, pagar, jalan setapak batu, lentera, kristal, pot, tanaman rambat, kunang-kunang. Interior: perapian, meja makan, kursi, lemari, rak buku, ranjang berkanopi, lampu gantung, karpet, lukisan, panji, rak senjata, altar kristal, sofa. Tidur/pintu/tidak-terjebak dipertahankan.
+- Teknik: semua geometri digabung per material (vertex color + AO palsu + tekstur kanvas): rumah ~23k segitiga / 12 mesh, patung ~38k / 4 mesh; tanpa PointLight baru. Dinding rumah memudar & atap hilang saat pemain di dalam.
+
 # V2.1.0 - GAMEPLAY UPDATE & NEW CONTENT
 
 **File baru:** `arenabal21.js` (pengali damage Arena), `world21.js` (Patung IMAM + Rumah Pribadi), `STORY_AUDIT_BLUEPRINT.md` (Part 2, hanya rancangan).

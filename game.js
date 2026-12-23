@@ -859,15 +859,21 @@
 
     resolveCollisions: function (game) {
       const pr = Config.player.radius;
-      for (const c of game.colliders) {
-        const dx = this.pos.x - c.x, dz = this.pos.z - c.z;
-        const min = pr + c.r;
-        const d2 = dx * dx + dz * dz;
-        if (d2 < min * min) {
-          const d = Math.sqrt(d2) || 0.0001;
-          this.pos.x = c.x + dx / d * min;
-          this.pos.z = c.z + dz / d * min;
+      /* V2.2.0: sampai 3 putaran bila koreksi satu collider mendorong ke collider lain (mencegah menembus sudut dinding) */
+      for (let it = 0; it < 3; it++) {
+        let hit = false;
+        for (const c of game.colliders) {
+          const dx = this.pos.x - c.x, dz = this.pos.z - c.z;
+          const min = pr + c.r;
+          const d2 = dx * dx + dz * dz;
+          if (d2 < min * min) {
+            const d = Math.sqrt(d2) || 0.0001;
+            this.pos.x = c.x + dx / d * min;
+            this.pos.z = c.z + dz / d * min;
+            hit = true;
+          }
         }
+        if (!hit) break;
       }
     },
 
@@ -1036,7 +1042,7 @@
       let f = 1;
       for (let i = 1; i <= 8; i++) {
         const t = i / 8, x = this.target.x + (this.desired.x - this.target.x) * t, z = this.target.z + (this.desired.z - this.target.z) * t, y = this.target.y + (this.desired.y - this.target.y) * t;
-        if (y < game.heightAt(x, z) + 0.45) { f = Math.max(0.12, (i - 1) / 8); break; }
+        if (y < game.heightAt(x, z) + 0.45 || (window.JKM.CamBlock && window.JKM.CamBlock.length && window.JKM.CamBlock.some(function (fn) { return fn(x, y, z); }))) { f = Math.max(0.12, (i - 1) / 8); break; }
       }
       if (f < 1) this.desired.set(this.target.x + (this.desired.x - this.target.x) * f, this.target.y + (this.desired.y - this.target.y) * f, this.target.z + (this.desired.z - this.target.z) * f);
       const minY = game.heightAt(this.desired.x, this.desired.z) + 0.5;

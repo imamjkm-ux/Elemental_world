@@ -263,7 +263,7 @@
     const k = 'avoltra::' + slot, St = S.C.Stats;
     if ((SK.cd[k] || 0) > 0) return true;
     if (A.busy && slot !== 's1') return true;
-    if (St.mp < df.mp) { toast('Mana tidak cukup', 'warn'); S.C.UI.noMana && S.C.UI.noMana(slot); return true; }
+    if (St.mp < df.mp) { toast('Mana tidak cukup (butuh ' + df.mp + ', punya ' + Math.floor(St.mp) + ')', 'warn'); S.C.UI.noMana && S.C.UI.noMana(slot); return true; }
     const r = df.fn(); if (r === false) return true;
     St.mp -= df.mp; PL().attackT = 0.3;
     SK.cd[k] = typeof r === 'number' ? r : df.cd;

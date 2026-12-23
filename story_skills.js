@@ -440,12 +440,13 @@
     const df = curDef(slot); if (!df) { if (SK.mode) toast('Tidak tersedia di mode ini', 'warn'); return true; }
     const k = ckey(slot); if (slot === 'ult' && !SK.mode) { /* cd ult dasar */ }
     if ((SK.cd[k] || 0) > 0) { return true; }
-    if (St.mp < df.mp) { toast('Mana tidak cukup', 'warn'); Cx().UI.noMana && Cx().UI.noMana(slot); return true; }
+    if (St.mp < df.mp) { toast('Mana tidak cukup (butuh ' + df.mp + ', punya ' + Math.floor(St.mp) + ')', 'warn'); Cx().UI.noMana && Cx().UI.noMana(slot); return true; }
     if (SK.mode === 'divine' && SK.divine && slot === 's1' && SK.volley) { return true; }
     SK.lastSlot = slot; SK.lastAt = performance.now() / 1000;
     const r = df.fn(); if (r === false) return true;
     /* V2.1.0: ultimate Cahaya/Bayangan/Duality menguras seluruh mana, tersisa 1 (hanya aktivasi ultimate berbiaya; mode-ult mp:0 tak berubah, tidak ada pengurangan ganda) */
-    if ((slot === 'ult' || slot === 'ult2') && df.mp > 0 && (el === 'light' || el === 'shadow' || el === 'duality')) St.mp = 1; else St.mp -= df.mp; Co.cd = Co.cd || {}; Cx().Player.attackT = 0.3;
+    /* V2.2.0: aturan 'ultimate menguras mana jadi 1' dihapus; semua biaya (termasuk ultimate = 80% MAX MANA) lewat df.mp dari manabal21.js, dipotong tepat sekali di sini */
+    St.mp = Math.max(0, St.mp - df.mp); Co.cd = Co.cd || {}; Cx().Player.attackT = 0.3;
     if (df.chain && r === true) SK.cd[k] = 0.35; else SK.cd[k] = ULTCD[k] ? 0 : df.cd; if (df.chain && r !== true) SK.cd[k] = df.cd;
     if (df.chain && r === true) { SK.cdWaveBase = df.cd; }
     // cd ultimate dasar dimulai saat mode berakhir; cegah pemakaian ulang selama mode
@@ -473,7 +474,7 @@
       const cdEl = btn.querySelector('.cd'), ct = btn.querySelector('.ct'), sm = btn.querySelector('small');
       if (!df) { btn.style.opacity = '0.3'; cdEl.style.height = '0'; ct.textContent = ''; sm.textContent = '-'; return; }
       const k = ckey(slot), c = SK.cd[k] || 0, mx = (ULTCD[k] && SK.mode) ? 1 : (df.cd || 1);
-      sm.textContent = df.n; cdEl.style.height = (c > 0 ? Math.min(100, c / (df.cd < 100 ? df.cd : 120) * 100) : 0).toFixed(0) + '%'; ct.textContent = c > 0.05 ? String(Math.ceil(c)) : '';
+      sm.textContent = df.n + (df.mp > 0 ? '\n' + df.mp + ' MP' : ''); cdEl.style.height = (c > 0 ? Math.min(100, c / (df.cd < 100 ? df.cd : 120) * 100) : 0).toFixed(0) + '%'; ct.textContent = c > 0.05 ? String(Math.ceil(c)) : '';
       btn.style.opacity = (c <= 0 && s.mp < df.mp) ? '0.55' : '1';
     });
     return true;
