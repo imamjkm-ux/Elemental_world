@@ -1,3 +1,28 @@
+# V2.6.0 - AUDIT COLLISION SEMUA PULAU + DETAIL VISUAL DUNIA (tahap 3 dari 3)
+
+**Audit collision (otomatis, headless):** memindai semua mesh padat yang tampil (termasuk InstancedMesh) dan membandingkannya dengan 3.7 ribu collider. Ditemukan ~56 objek padat TANPA collider yang bisa ditembus pemain: klaster kristal es di Pulau Salju (39), tiang/batu di pulau awal (7), kristal Pulau Karang (5), pilar Pulau Langit (5).
+**Perbaikan:** `collision26.js` - jaring pengaman. Memindai dua kali (selisih 1,5 dtk) dan hanya menambah collider untuk objek yang DIAM, per klaster (lingkaran r 0.6-2.6). Dilewati: makhluk/NPC/boss, efek (MeshBasic/transparan), pintu/gerbang, struktur quest (v20-v23, q23, w21), awan/air, dan semua cincin portal (radius 6 m) agar portal tetap bisa dimasuki. Pindai ulang setelah pindah pulau.
+**Visual:** `visual26.js` - detail per biome dengan InstancedMesh: rumput (3 bilah) + bunga di pulau awal/hutan/langit, jamur di hutan, serpihan kristal es di Pulau Salju, karang + rumput laut di Pulau Karang, duri batu bara di Pulau Vulkanik. Tanpa collider (objek kecil), tanpa shadow, tanpa partikel. Jumlah dikurangi setengah di perangkat mobile/memori rendah; mesh disembunyikan bila pemain >230 m dari tepi pulau. Penempatan menghindari collider, NPC, portal, sungai, lereng curam, dan desa pusat.
+**Tidak dikerjakan (jujur):** model baru desa/rumah/jembatan/patung, material PBR, pencahayaan baru (pencahayaan siang-malam yang ada tidak diubah), audit lompat-di-atas-objek dan collision interior semua bangunan. Ini bukan "overhaul total", hanya penambahan detail dan penutupan celah collision.
+
+# V2.5.0 - OWNER ADMIN, PROFIL PUBLIK, ACHIEVEMENT SHOWCASE, RANK, BADGE OWNER (tahap 2 dari 3)
+
+**Baru:** `admin25.js` (Inisialisasi Owner, Admin Password, login admin 30 mnt, panel Player/Elemen/Dunia/Quest), `profile25.js` (cari profil via JKM ID, kartu fantasi, showcase, rank, badge 👑 JKM OWNER ADMIN, edit nama/avatar/privasi).
+**Backend (handlers.js/index.js):** initOwner, ownerStatus, ownerSetAdminPassword, ownerResetAdminPassword, ownerAdminLogin/Logout, adminCommand (allowlist + normalisasi argumen + log), updateProfile, getPublicProfile.
+**Keamanan:** Owner HANYA lewat inisialisasi satu kali (email resmi terverifikasi + kode setup rahasia pilihan Owner, hash di Secret Manager); UID Owner disimpan di `system/owner`. Admin Password: scrypt+salt, tidak ada default, 5 gagal = kunci 5 mnt (berlipat), token sesi acak hanya hash yang disimpan, tidak pernah masuk log. Badge Owner dihitung backend, bukan dari data klien.
+**Perintah admin nyata:** God, Fly, Noclip, Speed, Teleport, Pulau, Level/EXP/+Level, Gold, Item, Beri/Cabut Elemen, HP&MP penuh, Reset Cooldown, Spawn Monster/Boss, Hapus Monster, Jam, Bab Story, Fase Ice Quest.
+**TIDAK ADA di game, tidak dipalsukan:** Diamond, Cuaca, kontrol NPC.
+**Belum:** visual dunia + audit collision semua pulau (V2.6.0).
+**Batasan jujur:** game single-player berbasis klien. Backend menjaga akses ke panel/perintah dan mencatatnya, tetapi efek perintah dijalankan klien; orang yang memodifikasi JS lokalnya tetap bisa mengubah game-nya sendiri.
+
+# V2.4.0 - AKUN, JKM PLAYER ID, CLOUD SAVE, RESET TERSINKRON (tahap 1 dari 3)
+
+**Baru:** `account24.js` (UI akun fantasi + sinkronisasi), `achievements24.js` (achievement/rank dihitung dari data nyata), `firebase-config.js` (kosong; diisi Owner), `backend/` (Cloud Functions, firestore.rules, SETUP.md, tes handler), `tests/account24_mock.js` (simulasi lokal khusus tes).
+**Audit save lama:** progres utama `jkm_elemental_profile_v1` (+ story di dalamnya), kecil: `jkm_yogi_v1`, `jkm_world2_v1`, `jkm_zeus17`, `jkm_cg17`; pengaturan: kualitas & `jkm_hud_v1`. Tidak ada IndexedDB.
+**Sistem lama TIDAK dihapus:** localStorage tetap jadi cache/cadangan; dihapus hanya setelah Cloud Save terbukti di produksi (butuh tes dengan Firebase asli oleh Owner). Migrasi: progres lokal diunggah ke akun saat login pertama; bila dua-duanya ada, pemain memilih (yang tidak dipilih dicadangkan).
+**Reset Game Progress:** hook J.resetGame -> Function resetProgress (gen+1, backup) baru lalu reset lokal.
+**Belum:** Owner Admin, profil publik, badge Owner, visual dunia & audit collision seluruh pulau (V2.5.0 / V2.6.0).
+
 # V2.3.0 - ICE KINGDOM QUEST, BLIZZARD, SWIM DASH, ZEUS SKY, VEYRATH ENDING
 
 **File baru:** `ice23.js` (Kerajaan Golem Es dibangun ulang: tembok+gerbang+menara, kastil penuh interior, penjara, colosseum), `quest23.js` (quest 7 fase, Glaciox, 3 golem tempur, Ice Golem King), `blizzard23.js` (elemen Blizzard + bentuk Golem), `zeus23.js` (laut awan, pulau langit, menara kubah), `veyrath23.js` (reaksi Duality, hujan void, lubang hitam, Seraphiel/Nocthar, bisikan), `village23.js` (gaya medieval aditif desa utama + air mancur).

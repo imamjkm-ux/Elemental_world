@@ -102,3 +102,24 @@ Tahap 2 (lingkungan) belum dikerjakan.
 
 
 Regresi V1.8.0 [headless]: t_pick, t_arena, t_teleport, t_skills, t_settings, t_min, t_var, t_live tanpa error baru; t_story main 39/39, quests 68/70 (sama dengan baseline).
+
+# TESTS V2.4.0
+- backend/test/handlers.test.js: logika Cloud Functions dengan Firestore PALSU in-memory (ID unik+bentrok+idempoten, reset menjaga ID/email/role, achievement permanen). Bukan Firebase asli; atomisitas transaksi nyata tidak dibuktikan.
+- t_acc.js: alur klien end-to-end dengan backend SIMULASI (daftar, verifikasi, ID, simpan, perangkat baru memuat, logout/login ID sama, reset, perangkat stale ditolak, email duplikat, akun ke-2 ID berbeda). Bukan keamanan nyata.
+- BELUM DITEST: Firebase Auth/Firestore/Functions asli, firestore.rules (tidak ada emulator), Google Sign-In, email sungguhan, Android.
+
+
+# TESTS V2.5.0
+- backend/test/owner.test.js (Firestore PALSU): init Owner (tanpa kode/verifikasi/email resmi ditolak; Owner kedua ditolak), password admin tersimpan sebagai hash, kunci setelah 5 gagal, token tidak tersimpan plaintext, perintah dinormalisasi/ditolak, log tanpa password, sesi kedaluwarsa, pemulihan password, profil publik hanya field aman, privasi, XSS nama, badge Owner dari system/owner.
+- t_acc25.js [headless + backend SIMULASI]: Owner init via UI (kode salah ditolak), buat password (pendek ditolak), login salah/benar, perintah dijalankan di game (level 17, gold 4321, god memulihkan HP, noclip, speed x2, teleport), token palsu ditolak, tidak ada password/kode/token di storage, logout mencabut sesi, pemain biasa tanpa tombol admin dan semua panggilan owner ditolak, badge Owner terlihat di profil orang lain tanpa email/UID, ID salah/tidak ada, privasi, achievement Lv22 (2 diperoleh, sisanya terkunci), reset progres tidak menghapus badge Owner. 0 error JS.
+- Regresi cepat (t_pick, t_arena, t_skills, t_settings, t_teleport): bersih.
+- Screenshot: shots25/ (headless SwiftShader).
+- BELUM DITEST: Firebase asli (Auth/Firestore/Functions/Secret Manager), firestore.rules (tanpa emulator), scrypt di Cloud Functions asli, Google Sign-In, email sungguhan, FLY/NOCLIP di perangkat sentuh nyata, Android. Fly/noclip/spawn boss/story/ice phase tidak diuji satu per satu secara visual.
+
+
+# TESTS V2.6.0
+- a_scan.js (audit): memindai seluruh scene, melaporkan mesh padat tanpa collider per pulau/klaster. Sebelum perbaikan: ~179 mesh (pengelompokan: kristal es, batu, tiang). Setelah perbaikan: 56 collider ditambahkan oleh collision26.js.
+- t_col26.js [headless, engine nyata]: (1) tidak ada collider baru yang menutup spawn pulau, NPC, posisi pemain, dan cincin portal (135 titik); (2) 9 probe lari nyata (tombol W+Shift lewat Input) ke collider baru di 4 pulau: pemain berhenti tepat di radius (jarak min == radius+0.45); (3) KONTROL: collider dilepas -> pemain menembus (jarak 0.01). 0 error JS.
+- t_acc26.js / run_quick26.sh: regresi akun/admin/profil dan 5 skrip regresi cepat pada v26 (lihat hasil di laporan).
+- Screenshot sebelum/sesudah: shots26/ (before_*, after_*).
+- BELUM DITEST: FPS/frame time di Android (SwiftShader headless tidak mewakili GPU ponsel; total segitiga detail yang tampil: ~60-95 ribu saat satu pulau terlihat, setengahnya di mobile), lompat di atas objek, collision interior semua bangunan, kemampuan gerak (terbang/dash) terhadap collider baru selain dash yang sudah punya sub-step.

@@ -1,0 +1,1 @@
+{ "firestore": { "rules": "backend_firestore.rules" }, "functions": [ { "source": "_deploy_functions", "codebase": "default" } ] }

@@ -1,0 +1,2 @@
+{ "name": "jkm-functions", "private": true, "engines": { "node": "22" }, "main": "backend_functions_index.js",
+  "dependencies": { "firebase-admin": "^12.0.0", "firebase-functions": "^5.0.0" } }
