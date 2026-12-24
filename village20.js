@@ -53,7 +53,7 @@
       if (o.awning) { add(box, lam(0xb23a3a), 0, 3.0, fz + 1.0, w * 0.8, 0.12, 2.0, 0); add(box, woodM, w * 0.4, 1.5, fz + 1.9, 0.15, 3, 0.15); add(box, woodM, -w * 0.4, 1.5, fz + 1.9, 0.15, 3, 0.15); add(box, woodM, w * 0.3, 0.45, fz + 1.2, 0.9, 0.9, 0.9); add(box, woodM, w * 0.3 + 1, 0.3, fz + 1.4, 0.7, 0.6, 0.7); }
       g.userData.v20 = o.id; scene.add(g); boxCols(o.x, o.z, o.type === 'round' ? w * 0.9 : w, o.type === 'round' ? w * 0.9 : d, o.ry, 0.9);
       const off = (o.type === 'round' ? w / 2 : d / 2) + 1.8; const door = { x: o.x + Math.sin(o.ry) * off, z: o.z + Math.cos(o.ry) * off };
-      V.houses.push({ id: o.id, x: o.x, z: o.z, door: door, type: o.type }); if (o.npc) V.homes[o.npc] = door; return door;
+      V.houses.push({ id: o.id, x: o.x, z: o.z, door: door, type: o.type, w: o.w, d: o.d, h: o.h, ry: o.ry }); if (o.npc) V.homes[o.npc] = door; return door;
     }
     const fac = function (x, z) { return Math.atan2(-x, -z); };
     const defs = [

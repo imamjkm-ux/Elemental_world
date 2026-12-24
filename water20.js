@@ -50,6 +50,14 @@
   let fxT = 0; W.last = null;
   W.splash = function (x, z, k) { const v = J.VFX; if (!v) return; for (let i = 0; i < 6; i++) v.emit({ x: x + (rnd() - 0.5), y: 0.15, z: z + (rnd() - 0.5), vx: (rnd() - 0.5) * 2.2, vy: 2 + rnd() * 2.2, vz: (rnd() - 0.5) * 2.2, life: 0.7, s0: 0.22 * k, s1: 0.05, c0: 0xbfe4f2, c1: 0x6fb4d0, add: false, a0: 0.7, drag: 0.5 }); };
   W.swimFx = function (dt, p, speed) { fxT -= dt; if (fxT > 0) return; fxT = speed > 0 ? 0.14 : 0.5; const v = J.VFX; if (!v) return; v.emit({ x: p.x + (rnd() - 0.5) * 0.6, y: 0.12, z: p.z + (rnd() - 0.5) * 0.6, vx: (rnd() - 0.5) * 0.6, vy: 0.4, vz: (rnd() - 0.5) * 0.6, life: 0.9, s0: 0.5, s1: 1.4, c0: 0xcfeaf4, c1: 0x7fbcd4, add: false, a0: 0.25, drag: 1 }); };
+  /* V2.3.0: efek dash renang - gelembung, cincin air, jejak percikan, badan condong ke depan */
+  let dfx = 0;
+  W.dashFx = function (dt, p, dir) {
+    const P = J.Story && J.Story.C && J.Story.C.Player; if (P && P.model) { P.model.rotation.order = 'YXZ'; P.model.rotation.y = Math.atan2(dir.x, dir.z); P.model.rotation.x = 1.05; }
+    dfx -= dt; if (dfx > 0) return; dfx = 0.03; const v = J.VFX; if (!v) return;
+    for (let i = 0; i < 2; i++) v.emit({ x: p.x - dir.x * (0.4 + rnd()) + (rnd() - 0.5) * 0.8, y: 0.1 + rnd() * 0.2, z: p.z - dir.z * (0.4 + rnd()) + (rnd() - 0.5) * 0.8, vx: (rnd() - 0.5) * 1.2 - dir.x * 2, vy: 1 + rnd() * 1.4, vz: (rnd() - 0.5) * 1.2 - dir.z * 2, life: 0.6, s0: 0.16, s1: 0.04, c0: 0xe4f6ff, c1: 0x9fd0e4, add: false, a0: 0.8, drag: 0.6 });
+    v.emit({ x: p.x - dir.x * 0.8, y: 0.12, z: p.z - dir.z * 0.8, vx: 0, vy: 0.1, vz: 0, life: 0.55, s0: 0.8, s1: 3.0, c0: 0xcfeaf4, c1: 0x7fbcd4, add: false, a0: 0.3, drag: 1 });
+  };
   if (J.Game && J.Game.register) J.Game.register({ name: 'water20', update: function (dt) {
     const sc = J.Game.scene; if (!sc || !J.World || !J.World.riverInfo) return;
     if (!W.built) { W.cfg = J.World; build(sc); }

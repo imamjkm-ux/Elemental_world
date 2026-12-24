@@ -55,7 +55,7 @@
       { t: 'mound', id: 'ice_mtn', x: -112, z: -392, r: 46, h: 24, col: 'ice' },
       { t: 'mound', id: 'cave_hill', x: 62, z: 476, r: 24, h: 13, col: 'amethyst' },
       { t: 'flat', id: 'primitive', x: -345, z: 36, r: 34, h: 4.6, e: 14 },
-      { t: 'flat', id: 'icekingdom', x: -62, z: -484, r: 54, h: 5.2, e: 16 },
+      { t: 'flat', id: 'icekingdom', x: -40, z: -455, r: 94, h: 5.2, e: 16 },
       { t: 'flat', id: 'frozenlake', x: 72, z: -384, r: 24, h: 3.2, e: 8, col: 'ice' },
       { t: 'flat', id: 'volruins', x: 492, z: -86, r: 38, h: 5.4, e: 14 },
       { t: 'plat', id: 'sky_a', x: 250, z: -445, r: 18, h: 56, e: 5 },

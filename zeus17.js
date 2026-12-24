@@ -1,9 +1,9 @@
 /* zeus17.js - V1.7.0: Lima prajurit penjaga Zeus (Ryan, Erwin, Adrian, Masukan, Alip) + Boss Zeus 4 fase + sinematik + penyerahan Avoltra.
    Memakai kerangka boss cerita (S.BOSSES / S.ATT / B2). Dimuat setelah world2*.js, npcs3.js, avoltra.js. */
-(function () {
+(function boot17(n) {
   'use strict';
   const J = window.JKM, T = window.THREE, S = J.Story, W2 = J.World2, R = J.rpg;
-  if (!S || !S.B2 || !W2 || !W2.pos || !W2.pos.throne2 || !R) { console.warn('zeus17: prasyarat belum siap'); return; }
+  if (!S || !S.B2 || !W2 || !W2.pos || !W2.pos.throne2 || !R) { if ((n || 0) < 900) { setTimeout(function () { boot17((n || 0) + 1); }, 100); } else console.warn('zeus17: prasyarat belum siap'); return; }   /* V2.3.0: coba lagi (urutan muat kadang membuat World2 belum siap) */
   const B2 = S.B2, H = S.H, hyp = Math.hypot, TAU = Math.PI * 2, rnd = H.rnd, mat = H.mat, glow = H.glow, mesh = H.mesh, ATT = S.ATT;
   const VF = function () { return J.VFX; }, GM = function () { return J.Game; }, C = function () { return S.C; };
   const PP = function () { return S.C.Player.pos; }, gy = function (x, z) { return GM().heightAt(x, z); };
@@ -501,4 +501,4 @@
   const wu = S.worldUpdate; void wu;
   function init() { try { disableOldZeus(); upgradeThrone(); if (Z.done) { /* Zeus sudah dikalahkan: tidak muncul lagi */ } } catch (e) { console.warn('zeus17 init', e); } }
   init();
-})();
+})(0);

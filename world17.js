@@ -25,7 +25,7 @@
   const glowTex = (function () { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 1, 32, 32, 31); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
   let hemi = null, hemi0 = 0.52, sun0 = 0.62; const MV = new T.Vector3(), sunCol0 = new T.Color(0xffe2bd), hemiSky0 = new T.Color(0xb8cbd8), hemiGnd0 = new T.Color(0x263626);
   let stars = null, moon = null, lampPts = null, lampLights = [], lampT = 0, dirMoon = null;
-  const inhab = [{ x: 0, z: 0, R: 60 }, { x: -345, z: 36, R: 60 }, { x: -62, z: -484, R: 70 }, { x: 420, z: -690, R: 60 }, { x: 492, z: -86, R: 50 }];
+  const inhab = [{ x: 0, z: 0, R: 60 }, { x: -345, z: 36, R: 60 }, { x: -40, z: -455, R: 112 }, { x: 420, z: -690, R: 60 }, { x: 492, z: -86, R: 50 }];
   N.inhabited = function (x, z) { for (let i = 0; i < inhab.length; i++) if (hyp(x - inhab[i].x, z - inhab[i].z) < inhab[i].R + 25) return true; return false; };
   function addPost(x, z, col) { const y = H(x, z); if (y < -1) return; N.posts.push({ x: x, y: y + 2.3, z: z, c: col }); }
   function buildNightRoot() {
@@ -41,7 +41,7 @@
   function buildLamps() {
     [[-16, -13], [-16, 13], [16, -13], [16, 13], [-23, 0], [23, 0]].forEach(function (s) { const y = H(s[0], s[1]); N.lamps.push({ x: s[0], y: y + 2.1, z: s[1] + 3.3, c: 0xffc070, s: 1.6 }); [-1.65, 1.65].forEach(function (wx) { N.lamps.push({ x: s[0] + wx, y: y + 2, z: s[1] + 2.75, c: 0xffd890, s: 1.1 }); }); });
     [[-9, -9], [9, -9], [-9, 9], [9, 9], [0, -16], [0, 18], [-30, 0], [30, 0]].forEach(function (p) { addPost(p[0], p[1], 0xffb050); });
-    [[-345, 36, 24, 9, 0xff8a30], [-62, -484, 34, 10, 0x9adfff], [420, -690, 36, 10, 0xffe080], [492, -86, 26, 7, 0xff4a20]].forEach(function (q) { for (let i = 0; i < q[3]; i++) { const a = i / q[3] * TAU; addPost(q[0] + Math.cos(a) * q[2], q[1] + Math.sin(a) * q[2], q[4]); } });
+    [[-345, 36, 24, 9, 0xff8a30], [-40, -455, 34, 10, 0x9adfff], [420, -690, 36, 10, 0xffe080], [492, -86, 26, 7, 0xff4a20]].forEach(function (q) { for (let i = 0; i < q[3]; i++) { const a = i / q[3] * TAU; addPost(q[0] + Math.cos(a) * q[2], q[1] + Math.sin(a) * q[2], q[4]); } });
     N.posts.forEach(function (p) { N.lamps.push({ x: p.x, y: p.y + 0.9, z: p.z, c: p.c, s: 3.4 }); });
     const post = new T.InstancedMesh(new T.CylinderGeometry(0.08, 0.1, 2.4, 6), new T.MeshLambertMaterial({ color: 0x4a3524 }), N.posts.length), cup = new T.InstancedMesh(new T.OctahedronGeometry(0.22, 0), new T.MeshBasicMaterial({ color: 0xffffff }), N.posts.length), d = new T.Object3D(), cc = new T.Color();
     N.posts.forEach(function (p, i) { d.position.set(p.x, p.y - 1.15, p.z); d.updateMatrix(); post.setMatrixAt(i, d.matrix); d.position.set(p.x, p.y + 0.2, p.z); d.updateMatrix(); cup.setMatrixAt(i, d.matrix); cc.setHex(p.c); cup.setColorAt(i, cc); });

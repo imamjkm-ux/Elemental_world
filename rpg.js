@@ -327,7 +327,7 @@
         if (BASE_ITEM_IDS.indexOf(k) < 0 && fus.indexOf(k) < 0) return;
         const v = Number(d.items[k]); if (Number.isFinite(v)) out.items[k] = Math.floor(Math.max(0, Math.min(1e9, v)));
       });
-      out.element = (typeof d.element === 'string' && (['fire', 'water', 'earth', 'wind', 'lightning', 'ice'].indexOf(d.element) >= 0 || fus.indexOf(d.element) >= 0 || (['shadow','light','duality'].indexOf(d.element) >= 0 && out.story && out.story.el && out.story.el[d.element]))) ? d.element : 'fire';
+      out.element = (typeof d.element === 'string' && (['fire', 'water', 'earth', 'wind', 'lightning', 'ice'].indexOf(d.element) >= 0 || fus.indexOf(d.element) >= 0 || (['shadow','light','duality','avoltra','blizzard'].indexOf(d.element) >= 0 && out.story && out.story.el && out.story.el[d.element]))) ? d.element : 'fire';
       out.bossDefeats = {};
       if (d.bossDefeats && typeof d.bossDefeats === 'object') Object.keys(d.bossDefeats).forEach(function (k) { const t = Number(d.bossDefeats[k]); if (/^[a-z]{1,16}$/.test(k) && Number.isFinite(t) && t > 0) out.bossDefeats[k] = t; });
       out.bosses = [];
@@ -2065,7 +2065,7 @@
     fusionNeed: function () { return Math.max(20, Math.round(Stats.maxMp * 0.35)); },
     setElement: function (id, fromUser) {
       if (!ELEMENTS[id]) return;
-      if ((id === 'shadow' || id === 'light' || id === 'duality') && !(J.Story && J.Story.st && J.Story.st.el && J.Story.st.el[id])) return;   // hanya lewat cerita
+      if ((id === 'shadow' || id === 'light' || id === 'duality' || id === 'blizzard') && !(J.Story && J.Story.st && J.Story.st.el && J.Story.st.el[id])) return;   // hanya lewat cerita
       const toFu = id.indexOf('fusion_') === 0, fromFu = this.element && this.element.indexOf('fusion_') === 0;
       if (toFu && !Inventory.isActiveFusion(id)) { if (fromUser) UI.toast('Fusion ini ada di Tas Fusion. Pasang ke slot aktif dulu.', 'warn'); return; }   // V1.2.3: hanya 3 Fusion aktif yang bisa dipakai
       if (fromUser && id === this.element) return;
@@ -2464,10 +2464,17 @@
       if (this.dash) {
         const d = this.dash, step = d.speed * dt;
         d.t -= dt;
-        const nx = Player.pos.x + d.dir.x * step, nz = Player.pos.z + d.dir.z * step;
-        if (Game.heightAt(nx, nz) > Config.walkableMin) { Player.pos.x = nx; Player.pos.z = nz; }
-        Player.resolveCollisions(Game);
-        Player.pos.y = Game.heightAt(Player.pos.x, Player.pos.z);
+        /* V2.3.0: sub-step <=0.4 m (anti-tembus tembok saat dash) + dash renang: bergerak di air, tinggi mengikuti permukaan */
+        const sw = !!Player.swimming, nsub = Math.max(1, Math.ceil(step / 0.4)), sx = d.dir.x * step / nsub, sz = d.dir.z * step / nsub;
+        for (let q = 0; q < nsub; q++) {
+          const nx = Player.pos.x + sx, nz = Player.pos.z + sz;
+          if (Game.heightAt(nx, nz) > Config.walkableMin || (sw && J.World.riverInfo && J.World.riverInfo(nx, nz) !== null)) { Player.pos.x = nx; Player.pos.z = nz; }
+          Player.resolveCollisions(Game);
+        }
+        const stillW = sw && Game.heightAt(Player.pos.x, Player.pos.z) < -0.45 && J.World.riverInfo && J.World.riverInfo(Player.pos.x, Player.pos.z) !== null;
+        if (sw && !stillW) Player.pos.y = Game.heightAt(Player.pos.x, Player.pos.z);
+        else if (sw) { Player.pos.y = (J.World.water ? J.World.water.position.y : 0) - 0.95; Player.state = 'Dash Air'; Player.heading = Math.atan2(d.dir.x, d.dir.z); if (J.Water20 && J.Water20.dashFx) J.Water20.dashFx(dt, Player.pos, d.dir); }
+        else Player.pos.y = Game.heightAt(Player.pos.x, Player.pos.z);
         Player.model.position.copy(Player.pos);
         Stats.iframe = Math.max(Stats.iframe, 0.15);
         Player.attackT = 0.1;
@@ -2480,7 +2487,7 @@
             FX.burst(m.pos, d.el.color, 8, 5, 0.4);
           }
         }
-        if (d.t <= 0) { if (J.Skills) J.Skills.dashEnd(d.el, d); this.dash = null; }
+        if (d.t <= 0) { if (J.Skills) J.Skills.dashEnd(d.el, d); this.dash = null; if (Player.model && Player.model.rotation.x) Player.model.rotation.x = 0; }
       }
 
       // peluru pemain
@@ -2898,7 +2905,7 @@
 
     update: function () {
       const e = this.el, s = Stats;
-      Player.locked = !!this.modal || s.dead || !!Combat.dash || this.teleporting || !!(J.Story && J.Story.busy && J.Story.busy());
+      Player.locked = !!this.modal || s.dead || !!Combat.dash || this.teleporting || !!(J.Story && J.Story.busy && J.Story.busy()) || (Player.frozenT > 0);
 
       e.hpFill.style.width = (s.hp / s.maxHp * 100).toFixed(1) + '%';
       e.mpFill.style.width = (s.mp / s.maxMp * 100).toFixed(1) + '%';

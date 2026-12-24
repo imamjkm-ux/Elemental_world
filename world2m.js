@@ -24,7 +24,7 @@
   }
   function pruneMonsters() {
     const CH = J.Chunks; if (!CH || !CH.recs) return; let n = 0;
-    const zones = [[-62, -490, 72], [-345, 36, 48], [420, -652, 80], [-62, -484, 72]];
+    const zones = [[-40, -455, 112], [-345, 36, 48], [420, -652, 80]];
     zones.forEach(function (z) { for (let i = CH.recs.length - 1; i >= 0; i--) { const r = CH.recs[i]; if (hyp(r.x - z[0], r.z - z[1]) < z[2]) { const c = r.chunk; if (c) { const k = c.recs.indexOf(r); if (k >= 0) c.recs.splice(k, 1); } if (r.mob) { try { CH.unloadChunk(c); } catch (e) { } } CH.recs.splice(i, 1); n++; } } });
     W2.pruned = n;
   }

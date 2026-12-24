@@ -11,56 +11,14 @@
 
   /* ================= ICE KINGDOM ================= */
   W2.build.ice = function () {
-    const K = { x: -62, z: -484 }, py = H(K.x, K.z); W2.pos.ice = K;
+    const K = { x: -40, z: -455 }, py = H(K.x, K.z); W2.pos.ice = K;
     const iceM = mat(0xffffff, { map: TX.ice, e: 0x0c2a3a }), iceD = mat(0x9fd8ee, { map: TX.ice, e: 0x0a3044 }), snow = mat(0xf2f8fb);
-    // alun-alun: lantai ubin es melingkar + patung/air mancur beku di tengah
-    const plz = grp(K.x, K.z + 6, 0.08); const pd = mesh('disc', mat(0xffffff, { map: TX.ice }), 15, 15, 15, 0, 0, 0, plz); pd.rotation.x = -Math.PI / 2; mesh('torus', glow(0x9fe4ff, 0.7), 12, 12, 12, 0, 0.05, 0, plz).rotation.x = Math.PI / 2;
-    mesh('cyl', iceM, 3, 0.9, 3, 0, 0.45, 0, plz); mesh('cyl', iceD, 1.6, 0.5, 1.6, 0, 1.2, 0, plz); const fs = mesh('cone', mat(0xcff4ff, { e: 0x3a9ac0 }), 0.9, 4.4, 0.9, 0, 3.6, 0, plz); mesh('octa', glow(0xbff4ff, 0.6), 1.6, 2.2, 1.6, 0, 4.6, 0, plz); fs.userData.spin = true; col(K.x, K.z + 6, 3.2); reg(plz, K.x, K.z + 6, 16, {});
-    // jalan ubin dari gerbang timur ke alun-alun dan istana
-    for (let i = 0; i < 18; i++) { const x = K.x + 46 - i * 3.2, z = K.z + 6 - i * 0.2; const t = grp(x, z, 0.06); const m = mesh('box', mat(0xffffff, { map: TX.ice }), 3, 0.1, 4, 0, 0, 0, t); reg(t, x, z, 3, { mult: 1.2 }); }
-    for (let i = 0; i < 10; i++) { const x = K.x, z = K.z - 8 - i * 3.2; const t = grp(x, z, 0.06); mesh('box', mat(0xffffff, { map: TX.ice }), 5, 0.1, 3, 0, 0, 0, t); reg(t, x, z, 3, { mult: 1.2 }); }
-    // gerbang kerajaan (lengkung es) di sisi timur
-    const gx = K.x + 50, gz = K.z + 5, gg = grp(gx, gz); gg.rotation.y = Math.PI / 2;
-    mesh('box', iceM, 2.4, 11, 2.4, -6, 5.5, 0, gg); mesh('box', iceM, 2.4, 11, 2.4, 6, 5.5, 0, gg); const arch = mesh('torus', mat(0xdff6ff, { e: 0x4a9ac0 }), 6.4, 6.4, 6.4, 0, 9.6, 0, gg); arch.scale.set(6.4, 5, 1.2); arch.rotation.z = 0; arch.position.y = 9;
-    mesh('box', iceD, 15, 1.5, 3, 0, 11.4, 0, gg); mesh('cone', mat(0xbff4ff, { e: 0x3a9ac0 }), 1.2, 4, 1.2, 0, 14, 0, gg); mesh('cone', mat(0xbff4ff, { e: 0x3a9ac0 }), 0.8, 3, 0.8, -6, 13, 0, gg); mesh('cone', mat(0xbff4ff, { e: 0x3a9ac0 }), 0.8, 3, 0.8, 6, 13, 0, gg);
-    [-6, 6].forEach(function (o) { const p = rot2(o, 0, Math.PI / 2); col(gx + p[0] * 1, gz + p[1] * 1, 1.6); torchLamp2(gg, o * 0.7, 0, 3.2, 0x7fdcff); });
-    reg(gg, gx, gz, 14, { mult: 1.6 });
-    // tembok kerajaan (lengkungan) mengelilingi pemukiman, celah di gerbang
-    for (let a = 0; a < 360; a += 12) { const ang = a * Math.PI / 180; if (Math.cos(ang) > 0.93) continue; const x = K.x + Math.cos(ang) * 52, z = K.z + Math.sin(ang) * 52 + 4; if (H(x, z) < 1.5) continue; const w = grp(x, z); w.rotation.y = -ang + Math.PI / 2; mesh('box', iceM, 11, 4.6, 1.8, 0, 2.3, 0, w); mesh('box', snow, 11, 0.4, 2, 0, 4.7, 0, w); for (let k = -1; k <= 1; k++) mesh('box', iceD, 1.2, 1.2, 1.8, k * 4, 5.3, 0, w); /* V2.0.0: tabrakan mengikuti panjang tembok (sebelumnya 1 lingkaran r=3 per panel 11 m => celah ±4 m) */ { const tx = Math.sin(ang) * 5.7, tz = -Math.cos(ang) * 5.7; wall(x - tx, z - tz, x + tx, z + tz, 1.1, 'icewall'); } reg(w, x, z, 7, { mult: 1.3 }); }
-    /* V2.0.0: celah gerbang sebelumnya ±33 m (tanpa tembok & tanpa tabrakan); tutup, sisakan bukaan gerbang 10 m */
-    [-1, 1].forEach(function (sd) { const cx = K.x + 50.5, cz = gz + sd * 11.8; if (H(cx, cz) < 1.5) return; const w = grp(cx, cz); w.rotation.y = Math.PI / 2; mesh('box', iceM, 9, 4.6, 1.8, 0, 2.3, 0, w); mesh('box', snow, 9, 0.4, 2, 0, 4.7, 0, w); for (let k = -1; k <= 1; k++) mesh('box', iceD, 1.2, 1.2, 1.8, k * 3.5, 5.3, 0, w); reg(w, cx, cz, 6, { mult: 1.3 }); wall(cx, cz - 4.6, cx, cz + 4.6, 1.1, 'icewall'); });
-    // ISTANA: dinding luar, menara, aula singgasana
-    const C = { x: K.x, z: K.z - 34 }, cg = grp(C.x, C.z); W2.pos.castle = C;
-    mesh('box', mat(0xffffff, { map: TX.ice, e: 0x0c2a3a }), 30, 14, 3, 0, 7, -12, cg);                 // dinding belakang
-    mesh('box', mat(0xffffff, { map: TX.ice, e: 0x0c2a3a }), 3, 14, 24, -14.5, 7, 0, cg); mesh('box', mat(0xffffff, { map: TX.ice, e: 0x0c2a3a }), 3, 14, 24, 14.5, 7, 0, cg);
-    mesh('box', iceM, 9.5, 14, 3, -10, 7, 12, cg); mesh('box', iceM, 9.5, 14, 3, 10, 7, 12, cg); mesh('box', iceD, 12, 4, 3, 0, 12, 12, cg);   // dinding depan dengan pintu
-    mesh('box', mat(0xffffff, { map: TX.ice, e: 0x1a4a62 }), 31, 1.4, 27, 0, 14.7, 0, cg); mesh('box', snow, 32, 0.5, 28, 0, 15.6, 0, cg);
-    [[-15, -13], [15, -13], [-15, 13], [15, 13]].forEach(function (t) { mesh('cyl', iceM, 3.4, 22, 3.4, t[0], 11, t[1], cg); mesh('cone', mat(0xdff8ff, { e: 0x3a9ac0 }), 4, 7, 4, t[0], 25, t[1], cg); mesh('sph', glow(0xaaf0ff, 0.5), 0.8, 0.8, 0.8, t[0], 29.5, t[1], cg); col(C.x + t[0], C.z + t[1], 3.6); });
-    mesh('cone', mat(0xdff8ff, { e: 0x3a9ac0 }), 5, 12, 5, 0, 22, -4, cg); mesh('cone', mat(0xbff0ff, { e: 0x2a8ab0 }), 3, 8, 3, -8, 19, -6, cg); mesh('cone', mat(0xbff0ff, { e: 0x2a8ab0 }), 3, 8, 3, 8, 19, -6, cg);
-    wall(C.x - 15, C.z - 12, C.x + 15, C.z - 12, 1.8); wall(C.x - 14.5, C.z - 12, C.x - 14.5, C.z + 12, 1.8); wall(C.x + 14.5, C.z - 12, C.x + 14.5, C.z + 12, 1.8);
-    wall(C.x - 15, C.z + 12, C.x - 3.2, C.z + 12, 1.8); wall(C.x + 3.2, C.z + 12, C.x + 15, C.z + 12, 1.8);
-    // interior: karpet, pilar, singgasana
-    const fl = mesh('box', mat(0xe8f6fb, { map: TX.ice }), 27, 0.1, 22, 0, 0.12, 0, cg); const rg = mesh('box', mat(0x2a4a9a, { e: 0x0a1a44 }), 4, 0.06, 22, 0, 0.2, 0, cg); mesh('box', mat(0xffd860, { e: 0x4a3a08 }), 4.4, 0.05, 0.3, 0, 0.22, 4, cg);
-    for (let i = 0; i < 4; i++) { [-7, 7].forEach(function (sx) { mesh('cyl', iceM, 1.1, 13, 1.1, sx, 6.5, -8 + i * 5.5, cg); col(C.x + sx, C.z - 8 + i * 5.5, 1.2); }); }
-    const th = grp(C.x, C.z - 9.5); W2.pos.throne = { x: C.x, z: C.z - 8 };
-    mesh('box', mat(0xe8f6fb, { map: TX.ice }), 9, 0.6, 5, 0, 0.3, 0, th); mesh('box', mat(0xdff4fb, { map: TX.ice }), 7, 0.6, 4, 0, 0.9, 0, th);
-    mesh('box', mat(0x8fd0ea, { map: TX.ice, e: 0x1a5a7a }), 2.6, 1.4, 2, 0, 2.0, -0.6, th); mesh('box', mat(0x8fd0ea, { map: TX.ice, e: 0x1a5a7a }), 2.6, 4.4, 0.6, 0, 3.8, -1.4, th);
-    mesh('cone', mat(0xffe28a, { e: 0x6a4a0a }), 0.4, 2, 0.4, -1.2, 6.4, -1.4, th); mesh('cone', mat(0xffe28a, { e: 0x6a4a0a }), 0.4, 2.6, 0.4, 0, 6.8, -1.4, th); mesh('cone', mat(0xffe28a, { e: 0x6a4a0a }), 0.4, 2, 0.4, 1.2, 6.4, -1.4, th);
-    mesh('box', mat(0xbff4ff, { e: 0x3a8ab0 }), 0.5, 3, 0.4, -1.7, 3.6, -1.1, th); mesh('box', mat(0xbff4ff, { e: 0x3a8ab0 }), 0.5, 3, 0.4, 1.7, 3.6, -1.1, th);
-    col(C.x, C.z - 11, 1.8); reg(cg, C.x, C.z, 30, { mult: 1.8 }); reg(th, C.x, C.z - 9, 6, { mult: 1.8 });
-    // rumah penduduk (cincin) dan toko
-    const hs = [[-34, -6, 7, 6, 4.2, 0.4], [-36, 10, 6, 6, 4, 0.9], [-28, 24, 7, 6, 4.4, 1.5], [30, -20, 7, 6, 4.2, -0.5], [38, -4, 6, 6, 4, 2.3], [34, 14, 8, 6, 4.4, 2.8], [-18, 28, 6, 6, 4, 0.1], [14, 30, 6, 6, 4.2, -0.2], [-40, -24, 6, 6, 4, 0.2], [26, -34, 6, 6, 4, -0.3]];
-    hs.forEach(function (h, i) { iceHouseW(K.x + h[0], K.z + h[1], h[2], h[3], h[4], h[5], i % 2 ? 0xd6eef8 : 0xc4e4f2); });
-    // toko (kios terbuka) & aula berkumpul
-    stall(K.x - 16, K.z + 14, 0.1, 0xd05a4a); stall(K.x + 18, K.z + 16, -0.2, 0x4a8ad0); stall(K.x - 20, K.z - 8, 1.5, 0x4ab08a);
-    const hall = grp(K.x + 24, K.z - 12); hall.rotation.y = -0.4; mesh('box', iceM, 14, 5, 9, 0, 2.5, 0, hall); mesh('cone4', mat(0x8fd0ea, { map: TX.ice, e: 0x0c3446 }), 11, 4, 8, 0, 7, 0, hall).rotation.y = Math.PI / 4; mesh('box', mat(0x3a5a78, { map: TX.wood }), 2.4, 3.2, 0.2, 0, 1.6, 4.55, hall); mesh('box', glow(0xffe9a8, 0.8), 1.6, 1.2, 0.1, -4.4, 3, 4.56, hall); mesh('box', glow(0xffe9a8, 0.8), 1.6, 1.2, 0.1, 4.4, 3, 4.56, hall);
-    col(K.x + 24, K.z - 12, 5.4); col(K.x + 28, K.z - 14, 4); col(K.x + 20, K.z - 10, 4); reg(hall, K.x + 24, K.z - 12, 9, {});
-    // bangku & perapian biru di alun-alun
-    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, x = K.x + Math.cos(a) * 11, z = K.z + 6 + Math.sin(a) * 11; const b = grp(x, z); b.rotation.y = -a; mesh('box', iceD, 2.2, 0.4, 0.7, 0, 0.5, 0, b); mesh('box', iceM, 0.3, 0.5, 0.6, -0.9, 0.25, 0, b); mesh('box', iceM, 0.3, 0.5, 0.6, 0.9, 0.25, 0, b); reg(b, x, z, 2, {}); }
+    /* V2.3.0: alun-alun, jalan, gerbang, tembok, istana, rumah, kios, aula lama DIHAPUS; seluruh Ice Kingdom dibangun ulang oleh ice23.js (satu-satunya sumber). */
+    W2.pos.castle = { x: K.x, z: K.z - 62 }; W2.pos.throne = { x: K.x, z: K.z - 84 };
     // pohon bersalju & kristal es & hiasan
-    const pines = W2.scatter(K.x, K.z, 120, 70, function (x, z, y) { return hyp(x - K.x, z - K.z - 4) > 58 && hyp(x - 72, z + 384) > 28; }, 5);
+    const pines = W2.scatter(K.x, K.z, 120, 70, function (x, z, y) { return hyp(x - K.x, z - K.z) > 104 && hyp(x - 72, z + 384) > 28 && hyp(x + 92, z + 366) > 14; }, 5);
     W2.instForest(pines, { snow: true, tint: 0xd8e8f0 });
-    const cr = W2.scatter(K.x, K.z, 110, 36, function (x, z, y) { return hyp(x - K.x, z - K.z) > 55; }, 6);
+    const cr = W2.scatter(K.x, K.z, 110, 36, function (x, z, y) { return hyp(x - K.x, z - K.z) > 102; }, 6);
     cr.forEach(function (p, i) { const g = grp(p.x, p.z); for (let k = 0; k < 3; k++) mesh('octa', mat(0xcff4ff, { e: 0x2a7aa0 }), 0.5 * p.s, rr(1.6, 3.6) * p.s, 0.5 * p.s, rr(-0.7, 0.7), 1.2, rr(-0.7, 0.7), g).rotation.z = rr(-0.3, 0.3); reg(g, p.x, p.z, 2, { kind: 'deco' }); });
     // gunung es: pohon beku & menara es di lereng
     const imt = W2.scatter(-112, -392, 48, 26, function (x, z, y) { return y > 4; }, 6);

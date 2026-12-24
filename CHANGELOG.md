@@ -1,28 +1,10 @@
-# V2.2.0 FINAL - GABUNGAN
+# V2.3.0 - ICE KINGDOM QUEST, BLIZZARD, SWIM DASH, ZEUS SKY, VEYRATH ENDING
 
-Penggabungan dua cabang V2.2.0 (Mana Balancing dan Fantasy Visual Redesign). Kedua catatan asli ada di bawah.
+**File baru:** `ice23.js` (Kerajaan Golem Es dibangun ulang: tembok+gerbang+menara, kastil penuh interior, penjara, colosseum), `quest23.js` (quest 7 fase, Glaciox, 3 golem tempur, Ice Golem King), `blizzard23.js` (elemen Blizzard + bentuk Golem), `zeus23.js` (laut awan, pulau langit, menara kubah), `veyrath23.js` (reaksi Duality, hujan void, lubang hitam, Seraphiel/Nocthar, bisikan), `village23.js` (gaya medieval aditif desa utama + air mancur).
+**File diubah:** `rpg.js` (swim dash, dash sub-step collision, frozenT), `water20.js` (dashFx), `world2b.js/world2m.js/world17.js/game.js/npcs3.js` (kerajaan es dipindah ke (-40,-455), objek lama dihapus bersih), `zeus17.js` (retry muat: perbaikan race load-order), `village20.js` (menyimpan w/d/h rumah), `index.html`.
+**Bug diperbaiki:** swim dash tidak bergerak; dash menembus dinding (sub-step); race load zeus17 yang kadang membuat Cine/Zeus tidak ada; pohon "spire" menembus colosseum/desa primitif (dibersihkan runtime).
+**Belum / terbatas:** lihat laporan akhir (interior rumah desa utama, Veyrath AI baru, desa golem individual, Android belum diuji).
 
----
-# V2.2.0 - ELEMENT MANA MANAGEMENT & BALANCING (Light, Shadow, Avoltra, Duality)
-
-**File baru:** `manabal21.js`. **File diubah:** `story_skills.js`, `avoltra.js`, `index.html`, `style.css`. Damage, cooldown, animasi, efek, dan semua skill tidak diubah/dihapus.
-
-## Audit (temuan)
-1. Mana dipotong di 3 tempat terpisah (`Combat.cast`, `SK.cast`, cast Avoltra) dengan angka flat yang tidak ikut naik saat level naik.
-2. **Semua skill di dalam mode transformasi berbiaya 0 MP** (Entity, Naga Bayangan: Meteor/Laser/Dive, Supernova, Divine, Day & Night, Light/Dark), termasuk transformasi Naga Bayangan sendiri -> bisa di-spam.
-3. Ultimate Light/Shadow/Duality memakai aturan lain ("kuras mana jadi 1", syarat hanya 35-50 MP) dibanding Avoltra (80% MAX) -> tidak konsisten.
-4. Tombol Skill 3 dan Ult 2 tidak punya indikator "mana tidak cukup"; kelas `.nomana` juga tidak punya CSS sama sekali.
-5. Regenerasi flat 3,5 + 0,25/level tanpa jeda setelah memakai skill.
-
-## Sistem baru
-- **Satu tabel biaya** (% MAX MANA, `manabal21.js`), dipasang ke `def.mp` tiap skill sebagai getter: pengecekan, pemotongan, dan label tombol membaca nilai yang sama. Mana dipotong tepat sekali di `SK.cast`.
-- **Ultimate pembuka = 80% MAX MANA** (Supernova, Divine Light, Shadow Entity, Divine Impact, LIGHTDARK, Day & Night). Aturan "kuras jadi 1" dihapus.
-- Biaya per skill (contoh @MAX 100): Light 16/18/24 (Radiant Shield = perlindungan); Shadow 16/30/20, Naga Bayangan 45 (transformasi), Meteor 6 per peluru, Naga Laser 25, Dragon Dive 15; Avoltra 16/24/36 (Storm Domain, area); Duality 18/26/36. Skill dalam mode lebih murah dari bentuk dasar tetapi TIDAK gratis.
-- **Regenerasi:** jeda 0,6 + 5 x (fraksi mana terpakai) dtk setelah memakai skill (~1,4 dtk untuk skill biasa); setelah Ultimate: berhenti 4,5 dtk lalu 7 dtk berkecepatan 50%; saat dalam mode transformasi 60%.
-- **UI:** biaya MP di tombol skill, "-N MP" melayang, status regen di samping angka MP (+x/s / jeda / lambat), tombol bergetar + bar MP berkedip saat mana kurang (Skill1-3, Ult, Ult2), efek MANA HABIS, pesan menyebut butuh/punya.
-- Catatan: mode LIGHTDARK Duality memakai objek skill yang sama dengan bentuk dasar, sehingga biayanya sama dengan bentuk dasar.
-
----
 # V2.2.0 - FANTASY VISUAL REDESIGN (Rumah Pemain & Patung "Guardian Nexus")
 
 **File diubah:** `world21.js` (ditulis ulang total), `game.js` (hook kamera `JKM.CamBlock` + `resolveCollisions` sampai 3 putaran), `index.html`. **Backup desain lama:** `backup_old/world21_V2.1.0_old_house_statue.js` (tidak dimuat).

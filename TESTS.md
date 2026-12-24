@@ -1,6 +1,10 @@
-# TESTS V2.2.0 FINAL (merge)
-Lihat MERGE_REPORT.md. Headless Chromium, bukan Android.
+# TESTS V2.3.0 (headless Chromium SwiftShader; Android BELUM diuji; FPS asli tidak diukur)
 
+- Blizzard: t_bz23/t_bz23b - lulus fungsional (basic, S1-S3, ult golem, form golem S1-S3+ult, CD, level 20 CD 10s)
+- Swim dash: t_swim23 - bergerak 11.3 m di air, tetap di permukaan
+- Ice Kingdom collision: t_ice23c - tembok 90 sudut/0 bocor, gerbang, kastil hanya lewat tangga
+- Quest: t_q2 (fase 1-4), t_q5/q7/q8 (colosseum, king 3 fase, pingsan, grant Blizzard), flag ice_ph/ice_done tersimpan
+- Zeus: t_zeus (screenshot + 0 error); Veyrath: t_vey (3 dialog persis, amuk, lubang hitam, bisikan)
 # TESTS V2.2.0 (headless Chrome SwiftShader; BUKAN uji Android nyata)
 - Build [UJI t_v22a]: 1 rumah, 1 patung, 0 error JS. Rumah 23k tri/12 mesh, patung 38k tri/4 mesh.
 - Tampilan [VISUAL shots22/*.png]: patung jauh/depan/wajah/inti/plakat "GUARDIAN NEXUS"; rumah depan/3-4/aula/kamar. Tidak ada kaki; Nexus Core di dada ditopang dua tangan berjari (terlihat di s_core.png). Screenshot belakang/lounge rumah sudah diambil tetapi tidak dinilai satu per satu.
