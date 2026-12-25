@@ -1,3 +1,11 @@
+# V2.7.0 - Desa, Collision & Rumah Fantasi
+- **P1 collider hantu desa awal**: akar masalah `ice23.js` (collider rumah Ice Kingdom tanpa offset K) menyebar ~470 collider tak terlihat di desa. Diperbaiki; rumah es kini benar-benar solid.
+- **Eksterior rumah desa** (`houses27.js`): menara, atap bertingkat, balkon, cerobong, dasar batu, sayap, tanaman rambat, gerbang, kristal, spanduk, bunga, lentera, rune. 12 rumah, 54 collider akurat, 13.6k tris, 23 draw call. Tanpa interior; posisi rumah tidak berubah.
+- **Hotbar** (`hotbar27.js`): Avoltra & Blizzard langsung muncul saat start (bug direproduksi di v26).
+- **Batas Sky Island** (`skybound27.js`): jaring pengaman tambahan.
+- **Kunci kontrol saat cinematic** (`lock27.js`): skill/serangan tidak lagi memakai MP/cooldown saat cutscene; watchdog 420 dtk.
+- Belum dikerjakan: lihat laporan (Golem rework, animasi jalan, AI serangan, kamera cinematic, penjara, Zeus, Colosseum, FX Blizzard, transformasi Golem).
+
 # V2.6.0 - AUDIT COLLISION SEMUA PULAU + DETAIL VISUAL DUNIA (tahap 3 dari 3)
 
 **Audit collision (otomatis, headless):** memindai semua mesh padat yang tampil (termasuk InstancedMesh) dan membandingkannya dengan 3.7 ribu collider. Ditemukan ~56 objek padat TANPA collider yang bisa ditembus pemain: klaster kristal es di Pulau Salju (39), tiang/batu di pulau awal (7), kristal Pulau Karang (5), pilar Pulau Langit (5).

@@ -127,11 +127,14 @@
     ];
     I.houses = houses; houses.forEach(function (o) { house(o); });
     [[18, 21, 0xe0a030], [-4, 26, 0x4ab08a], [8, 26, 0x9a5ad8], [26, 17, 0x4a8ad0]].forEach(function (s) { house({ x: s[0], z: s[1], w: 4.6, d: 3.6, h: 3, t: 'stall', ry: Math.PI + rr(-0.15, 0.15), col: s[2] }); });
+    /* V2.7.0: koordinat P() lokal terhadap pusat K; collider harus dunia (K + lokal). Sebelumnya tanpa K => collider TAK TERLIHAT menumpuk di desa awal, sedangkan rumah es tembus. */
+    function colH(x, z, r) { return col(K.x + x, K.z + z, r); }
+    function lineH(a, b, c, d, r, s) { return line(K.x + a, K.z + b, K.x + c, K.z + d, r, s); }
     function house(o) {
       const c = Math.cos(o.ry), s = Math.sin(o.ry), P = function (lx, lz) { return [o.x + lx * c + lz * s, o.z - lx * s + lz * c]; }, w = o.w, d = o.d, h = o.h;
       const add = function (g, key, lx, y, lz, sx, sy, sz, cc, rx, ry, rz) { const p = P(lx, lz); B.add(g, key, p[0], y, p[1], sx, sy, sz, cc, rx || 0, (ry || 0) + o.ry, rz || 0); };
       if (o.t === 'stall') { const aw = o.col; add('box', 'wood', 0, Y0 + 0.5, 0, w, 1.0, d * 0.5, WOOD); add('box', 'ice', 0, Y0 + 1.05, 0, w + 0.2, 0.12, d * 0.6, TRIM); [-1, 1].forEach(function (sx) { add('box', 'wood', sx * (w / 2 - 0.15), Y0 + 1.7, -d / 2 + 0.3, 0.14, 3.4, 0.14, WOOD); add('box', 'wood', sx * (w / 2 - 0.15), Y0 + 1.7, d / 2 - 0.3, 0.14, 3.4, 0.14, WOOD); }); add('box', 'cloth', 0, Y0 + 3.3, 0, w + 0.6, 0.12, d + 0.4, aw, 0.14, 0, 0);
-        for (let k = 0; k < 5; k++) add('box', 'cloth', -w * 0.4 + k * w * 0.2, Y0 + 1.25, 0.1, 0.32, 0.3, 0.32, [0xffd24a, 0x9fe8ff, 0xd06ad8, 0xff9a5a, 0x8fe08a][k]); const p = P(0, 0); line(p[0], p[1], p[0], p[1], 1, 1); col(p[0], p[1], Math.max(w, d * 0.6) / 2 - 0.2); if (w > 4) { const q = P(w * 0.3, 0), q2 = P(-w * 0.3, 0); col(q[0], q[1], 1.0); col(q2[0], q2[1], 1.0); } return; }
+        for (let k = 0; k < 5; k++) add('box', 'cloth', -w * 0.4 + k * w * 0.2, Y0 + 1.25, 0.1, 0.32, 0.3, 0.32, [0xffd24a, 0x9fe8ff, 0xd06ad8, 0xff9a5a, 0x8fe08a][k]); const p = P(0, 0); lineH(p[0], p[1], p[0], p[1], 1, 1); colH(p[0], p[1], Math.max(w, d * 0.6) / 2 - 0.2); if (w > 4) { const q = P(w * 0.3, 0), q2 = P(-w * 0.3, 0); colH(q[0], q[1], 1.0); colH(q2[0], q2[1], 1.0); } return; }
       const base = 'ice', wallC = [WALL, 0xd2e8f2, 0xbad8e8][Math.floor(rnd() * 3)], roofC = [0x5a98c8, 0x4a78b8, 0x7ab0d0, 0x3a6aa0][Math.floor(rnd() * 4)];
       add('box', 'brick', 0, Y0 + 0.3, 0, w + 0.8, 1.0, d + 0.8, DARK);
       const wallH = o.t === 'tower2' ? h + 3 : h;
@@ -155,9 +158,9 @@
       [-1, 1].forEach(function (sx) { const wx = sx * w * 0.34; for (let fl = 0; fl < (o.t === 'tower2' ? 2 : 1); fl++) { add('box', 'glow', wx, Y0 + 3.4 + fl * 3.2, d / 2 + 0.12, 1.1, 1.3, 0.12, 0xffe2a0); add('box', 'wood', wx, Y0 + 3.4 + fl * 3.2, d / 2 + 0.18, 1.3, 0.12, 0.14, WOOD); add('box', 'wood', wx, Y0 + 3.4 + fl * 3.2, d / 2 + 0.18, 0.12, 1.5, 0.14, WOOD); } add('box', 'glow', sx * w * 0.5 - 0.0, Y0 + 3.4, 0.0, 0.12, 1.2, 1.0, 0xffe2a0); });
       /* tabrakan: keliling denah (celah pintu bagi bangunan terbuka: hall/forge) */
       const hx = w / 2 - 0.2, hz = d / 2 - 0.2, pts = [[-hx, -hz, hx, -hz], [hx, -hz, hx, hz], [hx, hz, -hx, hz], [-hx, hz, -hx, -hz]];
-      pts.forEach(function (e, ei) { const a = P(e[0], e[1]), b = P(e[2], e[3]); if ((o.t === 'forge' || o.t === 'hall') && ei === 2) { const a1 = P(-hx, hz), a2 = P(-1.8, hz), b1 = P(1.8, hz), b2 = P(hx, hz); line(a1[0], a1[1], a2[0], a2[1], 0.9, 1.2); line(b1[0], b1[1], b2[0], b2[1], 0.9, 1.2); } else line(a[0], a[1], b[0], b[1], 0.9, 1.3); });
+      pts.forEach(function (e, ei) { const a = P(e[0], e[1]), b = P(e[2], e[3]); if ((o.t === 'forge' || o.t === 'hall') && ei === 2) { const a1 = P(-hx, hz), a2 = P(-1.8, hz), b1 = P(1.8, hz), b2 = P(hx, hz); lineH(a1[0], a1[1], a2[0], a2[1], 0.9, 1.2); lineH(b1[0], b1[1], b2[0], b2[1], 0.9, 1.2); } else lineH(a[0], a[1], b[0], b[1], 0.9, 1.3); });
       const pc = P(0, 0); I.solids.push({ x0: pc[0] - w / 2, x1: pc[0] + w / 2, z0: pc[1] - d / 2, z1: pc[1] + d / 2, y0: Y0, y1: Y0 + h + 4, house: true });
-      if (o.t === 'forge' || o.t === 'hall') { for (let k = 0; k < 3; k++) { const q = P(-w * 0.2 + k * w * 0.2, -d * 0.15); col(q[0], q[1], 0.9); } }
+      if (o.t === 'forge' || o.t === 'hall') { for (let k = 0; k < 3; k++) { const q = P(-w * 0.2 + k * w * 0.2, -d * 0.15); colH(q[0], q[1], 0.9); } }
     }
     /* ===================== ISTANA ===================== */
     const CZ0 = -34, CZ1 = -92;       // depan & belakang istana (z lokal, utara negatif)

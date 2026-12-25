@@ -1,3 +1,9 @@
+# V2.7.0 tes (headless/simulasi, Android BELUM diuji)
+- t_p1v27 / a_orph: collider hantu desa 470 -> 2; semua jalur bebas tembus.
+- t_ice27: 21 titik penting tanpa bentrok.
+- t_house27: 56 probe dinding, 12 jalur plaza-pintu, 6 dash: 0 menembus.
+- t_hotbar27, t_sky27, t_cin27, t_acc27, t_col27 (lulus), quick27 (5 skrip, tanpa error JS bermakna).
+
 # TESTS V2.3.0 (headless Chromium SwiftShader; Android BELUM diuji; FPS asli tidak diukur)
 
 - Blizzard: t_bz23/t_bz23b - lulus fungsional (basic, S1-S3, ult golem, form golem S1-S3+ult, CD, level 20 CD 10s)
