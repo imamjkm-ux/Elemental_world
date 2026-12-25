@@ -1,5 +1,5 @@
 /* achievements24.js - V2.4.0: Achievement + Rank DIHITUNG dari data progres nyata (tanpa achievement/rank karangan).
-   Modul UMD: dipakai klien (window.JKM.Ach) DAN backend (backend_functions_lib_achievements.js adalah salinan identik).
+   Modul UMD: dipakai klien (window.JKM.Ach) DAN backend (functions/lib/achievements.js adalah salinan identik).
    Aturan: tiap achievement punya syarat eksplisit pada field payload save (level, bosses, story.el, story.ended ...). Tidak ada sistem ranking online. */
 (function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else { root.JKM = root.JKM || {}; root.JKM.Ach = factory(); } })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';

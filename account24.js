@@ -1,5 +1,5 @@
 /* account24.js - V2.4.0: Akun email + verifikasi, JKM Player ID, Cloud Save berbasis UID, Reset Game Progress tersinkron.
-   Backend: Firebase Auth + Firestore + Cloud Functions (lihat file backend_*). Tanpa konfigurasi -> game tetap berjalan lokal seperti sebelumnya.
+   Backend: Firebase Auth + Firestore + Cloud Functions (lihat backend/). Tanpa konfigurasi -> game tetap berjalan lokal seperti sebelumnya.
    Sistem simpan LOKAL lama TIDAK dihapus: ia tetap menjadi cache/cadangan sampai Owner memutuskan setelah Cloud Save terbukti di produksi. */
 (function () {
   'use strict';
@@ -154,7 +154,7 @@
   async function boot() {
     addButton(); const cfg = window.JKM_FIREBASE, mock = /[?&]mock=1/.test(location.search) && (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || location.protocol === 'file:' || /[?&]debug/.test(location.search));
     try {
-      if (mock) { await new Promise(function (ok, no) { const e = document.createElement('script'); e.src = 'tests_account24_mock.js'; e.onload = ok; e.onerror = no; document.head.appendChild(e); }); B = J.MockBackend(); }
+      if (mock) { await new Promise(function (ok, no) { const e = document.createElement('script'); e.src = 'tests/account24_mock.js'; e.onload = ok; e.onerror = no; document.head.appendChild(e); }); B = J.MockBackend(); }
       else if (cfg && cfg.apiKey) B = FirebaseBackend(cfg); else { A.state = 'noconfig'; return; }
       await B.init(); A.backend = B.name; A.state = 'loggedout';
       B.onAuth(function (u) { A.user = u; if (!u) { A.state = 'loggedout'; A.jkmId = null; render(); return; } if (!u.verified) { A.state = 'unverified'; render(); return; } afterVerified(u); });
