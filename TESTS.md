@@ -1,3 +1,9 @@
+# V2.8.0 tes akun (SIMULASI; Firebase asli, Firestore Rules emulator, email asli, dan Android BELUM diuji)
+- `node test-session.js`: logika server asli + Firestore palsu: login A/B, A ditolak di 7 operasi, B menyimpan, konflik revisi, data kosong/rusak/oversize, kedaluwarsa, balapan 6 login (tepat 1 sesi valid).
+- `t_sess28` (browser headless, 2-6 'perangkat' ke satu server simulasi): daftar, verifikasi, JKM ID, reload tidak mengganti sesi, A digantikan B + notifikasi, A tidak bisa save & lokal utuh, pemulihan progres, dialog dua progres, needsession, offline + sinkron, offline lalu digantikan, migrasi (Nanti/Sinkronkan), logout & login ulang. 0 error JS.
+- Regresi: test-handlers, test-owner, t_acc28 (admin/profil/owner), mode tanpa konfigurasi.
+- Tidak teruji: firestore.rules (tanpa emulator), deploy Functions, Firebase Auth/email, onSnapshot asli, perangkat Android.
+
 # V2.7.0 tes (headless/simulasi, Android BELUM diuji)
 - t_p1v27 / a_orph: collider hantu desa 470 -> 2; semua jalur bebas tembus.
 - t_ice27: 21 titik penting tanpa bentrok.

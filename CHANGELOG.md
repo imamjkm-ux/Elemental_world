@@ -1,3 +1,12 @@
+# V2.8.0 - Akun online: sesi aktif tunggal + Cloud Save server-side + struktur FLAT
+- **Single Active Session (server)**: login baru mengambil alih sesi lewat transaksi atomik (`startSession`); token acak 32 byte, hanya hash disimpan; perangkat lama langsung ditolak (`SESSION_REPLACED`) di semua operasi akun, otomatis keluar ke layar login dengan notifikasi (realtime `publicSession` + heartbeat 90 dtk).
+- **Cloud Save hanya lewat `saveCloud`** (Rules: klien tidak bisa menulis `saves/*`). Server memeriksa sesi, gen, revisi (anti timpa diam-diam), ukuran, JSON berisi level (data kosong ditolak), jeda minimal 2 dtk.
+- **Offline**: indikator OFFLINE, progres lokal aman, antrean sinkron otomatis saat online dengan pemeriksaan sesi + versi; sesi yang sudah digantikan tidak bisa mengirim.
+- **Migrasi progres lokal** dengan konfirmasi pemain; dua progres berbeda -> dialog pilihan (tidak ada timpa diam-diam); data lokal tidak dihapus.
+- Perbaikan: simpan game dibekukan selama proses pemulihan agar state lama tidak menimpa progres yang baru dipulihkan.
+- **Struktur FLAT**: `backend/` dan `tests/` dihapus; isinya dipindah ke root (lihat UPLOAD-GUIDE.md). Dokumentasi baru: UPLOAD-GUIDE.md, backend_SETUP.md.
+- Backend belum dikonfigurasi -> game tetap berjalan lokal, panel Akun menampilkan "Backend belum dikonfigurasi".
+
 # V2.7.0 - Desa, Collision & Rumah Fantasi
 - **P1 collider hantu desa awal**: akar masalah `ice23.js` (collider rumah Ice Kingdom tanpa offset K) menyebar ~470 collider tak terlihat di desa. Diperbaiki; rumah es kini benar-benar solid.
 - **Eksterior rumah desa** (`houses27.js`): menara, atap bertingkat, balkon, cerobong, dasar batu, sayap, tanaman rambat, gerbang, kristal, spanduk, bunga, lentera, rune. 12 rumah, 54 collider akurat, 13.6k tris, 23 draw call. Tanpa interior; posisi rumah tidak berubah.
@@ -326,3 +335,11 @@ Perangkat Android asli, audio (didengar), keseimbangan jangka panjang, dan perma
 - Bar Elemen/Fusion tidak lagi terpotong (akar: `max-height:48px` + aturan left/transform bentrok); posisi diturunkan, semua tombol bisa ditekan di portrait & landscape.
 - **Tombol Fusion hanya muncul setelah fusion berhasil digabung**; tab FUSION disembunyikan jika belum ada.
 - Chip "ULT" dipindah agar tidak menutupi panel quest; tombol Fusion terpilih terbaca jelas.
+
+## V2.9.0 (parsial)
+- lock29.js: analog + ultimate dinonaktifkan saat cutscene/aksi; dipulihkan setelah selesai.
+- golem29.js: 6 model Golem baru + animasi jalan nyata (kaki bergantian, bob, hentakan).
+- quest23.js: serangan per kelas (Tempur/Bara/Es), ultimate Raja, animasi kekalahan Raja.
+- cam29.js: kamera sinematik tembus-pandang untuk penghalang.
+- Zeus: marmer digelapkan (tidak silau), awan diturunkan/transparan.
+- BELUM: Colosseum diperbesar, penjara baru, sinematik pemberian Blizzard, rework Napas Golem Es & FX Blizzard, Tainted Guardian, Golem Batu.

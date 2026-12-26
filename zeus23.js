@@ -11,7 +11,7 @@
     if (Z.built) return; Z.built = true;
     const y0 = G.heightAt(ZP.x, ZP.z), g = new T.Group(); g.name = 'Zeus23'; g.position.set(ZP.x, 0, ZP.z); G.scene.add(g); Z.group = g;
     const mm = function (c, e, o) { return new T.MeshLambertMaterial({ color: c, emissive: e || 0x000000, flatShading: true, transparent: o !== undefined, opacity: o === undefined ? 1 : o }); };
-    const marble = mm(0xf0ece0, 0x1a1810), gold = mm(0xffd860, 0x5a4208), rock = mm(0x8a8478, 0x100e0a), grass = mm(0x7fb060, 0x0a1a06);
+    const marble = mm(0xc4beac, 0x0c0b08), gold = mm(0xffd860, 0x5a4208), rock = mm(0x8a8478, 0x100e0a), grass = mm(0x7fb060, 0x0a1a06);
     const glow = new T.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false });
     const bx = new T.BoxGeometry(1, 1, 1), cy = new T.CylinderGeometry(1, 1, 1, 12), co = new T.ConeGeometry(1, 1, 8), sp = new T.SphereGeometry(1, 14, 8, 0, TAU, 0, Math.PI / 2);
     const M = function (geo, mat, sx, sy, sz, x, y, z, p) { const o = new T.Mesh(geo, mat); o.scale.set(sx, sy, sz); o.position.set(x, y, z); (p || g).add(o); return o; };

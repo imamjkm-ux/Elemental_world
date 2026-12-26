@@ -20,7 +20,7 @@
 
   /* ================= MODEL GOLEM (variasi: peran, tubuh, ornamen, kristal) ================= */
   const ROLE = { guard: { w: 1.0, h: 1.1, c: 0x9fc8e0, k: 0x7ad8ff }, worker: { w: 1.25, h: 0.95, c: 0xb4d4e4, k: 0x9fe8ff }, merchant: { w: 1.4, h: 0.85, c: 0xcfe2ee, k: 0xffd24a }, smith: { w: 1.3, h: 1.0, c: 0x8fb0c8, k: 0xff9a50 }, elder: { w: 0.9, h: 1.2, c: 0xdcecf4, k: 0xc8a8ff }, king: { w: 1.5, h: 1.5, c: 0xbfe6f6, k: 0x7ad8ff }, brute: { w: 1.5, h: 1.25, c: 0x88aac4, k: 0x5ab8ff } };
-  function mkGolem(role, o) {
+  function mkGolemLegacy(role, o) {
     o = o || {}; const r = ROLE[role] || ROLE.guard, g = new T.Group(), p = {}, mats = [];
     const M = function (c, e) { const m = new T.MeshLambertMaterial({ color: c, emissive: e || 0x0a2c44, flatShading: true }); mats.push(m); m.userData.be = e || 0x0a2c44; return m; }, A = M(o.col || r.c), D = M(0x5a88a8), K = M(0xdff6ff, 0x2a88c8), Cr = gl(o.crys || r.k, 0.95);
     p.body = new T.Group(); p.body.position.y = 1.0; g.add(p.body); const bw = r.w * (o.bw || 1), bh = r.h * (o.bh || 1);
@@ -42,9 +42,11 @@
     const aura = mk('oct', gl(o.crys || r.k, 0.1), 1.5, 2.4, 1.5, 0, 1.8, 0, p.body); p.aura = aura;
     g.scale.setScalar((o.s || 1) * 1.0); return { group: g, mats: mats, parts: p };
   }
+  function mkGolem(role, o) { return (J.Golem29 && J.Golem29.build) ? J.Golem29.build(role, o, mkGolemLegacy) : mkGolemLegacy(role, o); }   // V2.9: model baru per tipe (golem29.js)
   Q.mkGolem = mkGolem;
   /* animator generik utk figur/boss: m.ks = 'sit'|'fall'|'lie'|'rise'|null; m.walk (0..1), m.cast */
-  function animFig(f, dt, st) {
+  function animFig(f, dt, st) { if (J.Golem29 && f.parts && f.parts.type && J.Golem29.animate(f, dt, st)) return; return animFigLegacy(f, dt, st); }
+  function animFigLegacy(f, dt, st) {
     const p = f.parts, t = performance.now() / 1000, k = Math.min(1, dt * 8), lerp = function (a, b) { return a + (b - a) * k; }, sit = st.ks === 'sit' ? 1 : 0, fall = st.ks === 'fall' || st.ks === 'lie' ? 1 : 0;
     f.ph = (f.ph || 0) + dt * (st.walk ? 8 : 2); const w = st.walk ? 1 : 0, rc = st.recoil || 0;
     p.legL.rotation.x = lerp(p.legL.rotation.x, sit ? -1.5 : Math.sin(f.ph) * 0.65 * w); p.legR.rotation.x = lerp(p.legR.rotation.x, sit ? -1.5 : -Math.sin(f.ph) * 0.65 * w);
@@ -64,20 +66,22 @@
     const sb = m.sb || {}, hp = m.hp; if (m._hp !== undefined && hp < m._hp - 1) m.recoil = 0.3; m._hp = hp; m.recoil = Math.max(0, (m.recoil || 0) - dt);
     const c = sb.cast, st = { walk: !!m.moving && !c, cast: !!c && !!(c.a && c.a.arms), recoil: m.recoil * 2, ks: m.ks, aura: 0.05 * (sb.phase || 1) };
     if (c && c.a) { if (c.a.armL !== undefined) st.armL = c.a.armL; if (c.a.armR !== undefined) st.armR = c.a.armR; if (c.a.lean !== undefined) st.lean = c.a.lean; if (c.a.headX !== undefined) st.headX = c.a.headX; }
-    animFig({ parts: m.parts, group: m.group, ph: m.aph, baseY: 0 }, dt, st); m.aph = (m.aph || 0) + dt * (st.walk ? 8 : 2);
-    if (m.def.id === 'sb_icekingboss' && m.ks !== 'fall' && m.ks !== 'lie') m.group.rotation.x = 0;
+    if (c && c.a) { ['foreL', 'foreR', 'twist', 'swing', 'armSpread'].forEach(function (q) { if (c.a[q] !== undefined) st[q] = c.a[q]; }); if (typeof c.a.pose === 'function') c.a.pose(st, sb.castT || 0); }
+    st.run = m.running ? 1 : 0; const af = m._af || (m._af = { parts: m.parts, group: m.group, baseY: 0, onStep: function (sd, sc) { const P = PP(); if (hyp(P.x - m.pos.x, P.z - m.pos.z) < 34) { S.shake(Math.min(0.1, 0.02 * sc), 0.1); } if (VF() && sc > 1.4) { VF().burst(m.pos.x + Math.sin(m.heading) * 0.6, m.pos.y + 0.2, m.pos.z + Math.cos(m.heading) * 0.6, { n: 3, speed: 2.2, life: 0.5, s0: 0.6, s1: 0.05, c0: 0xdff6ff, c1: 0x7aa0b8 }); } }, onCollapse: function () { if (m.onCollapse) m.onCollapse(); } });
+    animFig(af, dt, st); m.aph = (m.aph || 0) + dt * (st.walk ? 8 : 2);
+    if (m.def.id === 'sb_icekingboss' && ['fall', 'lie', 'collapse', 'rise'].indexOf(m.ks) < 0) m.group.rotation.x = 0;
   };
 
   /* ================= DEFINISI BOSS ================= */
   const bossBuild = function (role, o) { return function () { const f = mkGolem(role, o); f.group.scale.setScalar(1.0); return { group: f.group, mats: f.mats, parts: f.parts }; }; };
-  S.BOSSES.glaciox = { name: 'GLACIOX', title: 'BOSS GOLEM · LEMBAH BEKU', base: 'golem', custom: true, kind: 'icegolem', build: bossBuild('brute', { crys: 0x5ab8ff, spike: 0.6 }), scale: 2.0, hp: 8200, dmg: 36, range: 7, tint: 0x7ad8ff, bar: 0x5ab8ff, exp: 2600, gold: [600, 900], phases: [0.6, 0.3], armor: 0.1,
+  S.BOSSES.glaciox = { name: 'GLACIOX', title: 'BOSS GOLEM · LEMBAH BEKU', base: 'golem', custom: true, kind: 'icegolem', build: bossBuild('brute', { type: 'ice', crys: 0x5ab8ff, spike: 0.6 }), scale: 2.0, hp: 8200, dmg: 36, range: 7, tint: 0x7ad8ff, bar: 0x5ab8ff, exp: 2600, gold: [600, 900], phases: [0.6, 0.3], armor: 0.1,
     mod: { speed: 1.0, atkCd: 0.9, windup: 0.8, cd: 0.9 }, ult: 'ig_quake', kit: [['ig_quake', 'ig_spear'], ['ig_quake', 'ig_spear', 'ig_charge', 'ig_breath'], ['ig_quake', 'ig_charge', 'ig_breath', 'ig_storm', 'ig_spear']] };
-  [['gl_f1', 'GOLEM TEMPUR', 2600, 28, 1.75, ['ig_quake', 'ig_spear']], ['gl_f2', 'GOLEM BARA', 4300, 32, 1.95, ['ig_quake', 'ig_charge', 'ig_breath']], ['gl_f3', 'GOLEM KAMPIUN', 6600, 38, 2.2, ['ig_quake', 'ig_charge', 'ig_storm', 'ig_spear']]].forEach(function (d, i) {
-    S.BOSSES[d[0]] = { name: d[1], title: 'PETARUNG COLOSSEUM', base: 'golem', custom: true, kind: 'icegolem', build: bossBuild('brute', { crys: [0x7ad8ff, 0xffa84a, 0xc888ff][i], col: [0x88aac4, 0x9a9ab4, 0x7a90b0][i], spike: i * 0.5 }), scale: d[4], hp: d[2], dmg: d[3], range: 6.5, tint: 0x7ad8ff, bar: 0x5ab8ff, exp: 900 * (i + 1), gold: [200, 300], phases: [0.5], armor: 0.05, mod: { speed: 1.0, atkCd: 1.0, windup: 0.9, cd: 1.0 }, ult: d[5][0], kit: [d[5], d[5].concat(['ig_spear'])] };
+  [['gl_f1', 'GOLEM TEMPUR', 2600, 28, 1.75, ['ig_slash', 'ig_guard', 'ig_quake', 'ig_spear']], ['gl_f2', 'GOLEM BARA', 4300, 32, 1.95, ['ig_lavaslam', 'ig_ember', 'ig_firedash', 'ig_quake']], ['gl_f3', 'GOLEM KAMPIUN', 6600, 38, 2.2, ['ig_crystals', 'ig_wave', 'ig_frostnova', 'ig_charge', 'ig_spear']]].forEach(function (d, i) {
+    S.BOSSES[d[0]] = { name: d[1], title: 'PETARUNG COLOSSEUM', base: 'golem', custom: true, kind: 'icegolem', build: bossBuild('brute', { type: ['tempur', 'bara', 'kampiun'][i], crys: [0x7ad8ff, 0xffa84a, 0xc888ff][i], col: [0x88aac4, 0x9a9ab4, 0x7a90b0][i], spike: i * 0.5 }), scale: d[4], hp: d[2], dmg: d[3], range: 6.5, tint: 0x7ad8ff, bar: 0x5ab8ff, exp: 900 * (i + 1), gold: [200, 300], phases: [0.5], armor: 0.05, mod: { speed: 1.0, atkCd: 1.0, windup: 0.9, cd: 1.0 }, ult: d[5][0], kit: [d[5], d[5].concat(['ig_spear'])] };
   });
   S.BOSSES.icekingboss = { name: 'ICE GOLEM KING', title: 'RAJA GOLEM ES · UJIAN KEKUATAN', base: 'golem', custom: true, kind: 'icegolem', build: bossBuild('king', { crys: 0x7ad8ff, spike: 0.8 }), scale: 2.1, hp: 21000, dmg: 50, range: 8, tint: 0x7ad8ff, bar: 0x9fe8ff, exp: 9000, gold: [2500, 3500], phases: [0.66, 0.33], armor: 0.12,
-    mod: { speed: 1.0, atkCd: 0.75, windup: 0.8, cd: 0.8 }, ult: 'ig_storm',
-    kit: [['ig_breath', 'ig_quake', 'ig_spear'], ['ig_breath', 'ig_quake', 'ig_grab', 'ig_ground', 'ig_charge', 'ig_spear'], ['ig_breath', 'ig_quake', 'ig_grab', 'ig_ground', 'ig_storm', 'ig_charge', 'ig_orbs', 'ig_spear']] };
+    mod: { speed: 1.0, atkCd: 0.75, windup: 0.8, cd: 0.8 }, ult: 'ig_royal',
+    kit: [['ig_breath', 'ig_quake', 'ig_spear', 'ig_slash'], ['ig_breath', 'ig_quake', 'ig_grab', 'ig_ground', 'ig_charge', 'ig_spear', 'ig_slash', 'ig_crystals', 'ig_wave'], ['ig_breath', 'ig_quake', 'ig_grab', 'ig_ground', 'ig_storm', 'ig_charge', 'ig_orbs', 'ig_spear', 'ig_slash', 'ig_crystals', 'ig_wave', 'ig_frostnova', 'ig_royal']] };
   const bp0 = S.bossPhase; S.bossPhase = function (m, ph) {
     bp0.apply(this, arguments);
     if (m.bossId === 'icekingboss') { const B = m.def.sb, k = ph === 2 ? 1.22 : 1.45, tgt = B.scale * k, s0 = m.group.scale.x; let t = 0; m.radius *= (tgt / s0); S.snd('roar'); S.shake(0.5, 1.2);
@@ -133,6 +137,77 @@
   ATT.ig_orbs = function (m, B) {
     const orbs = []; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; const o = new T.Mesh(GEO.oct, gl(0x9fe8ff, 0.9)); o.scale.set(0.8, 1.1, 0.8); o.position.set(m.pos.x + Math.cos(a) * 4, gy(m.pos.x, m.pos.z) + 4, m.pos.z + Math.sin(a) * 4); G().scene.add(o); orbs.push({ o: o, a: a, v: 0, life: 6 }); }
     return { dur: 5.6, arms: true, armL: -2.4, armR: -2.4, start: function () { S.snd('li_charge'); }, tick: function (k, dt, tt) { const p = PP(); orbs.forEach(function (b, i) { if (b.dead) return; if (tt < 1.2 + i * 0.15) { const a = b.a + tt * 2; b.o.position.set(m.pos.x + Math.cos(a) * 4, m.pos.y + 4.5, m.pos.z + Math.sin(a) * 4); return; } const dx = p.x - b.o.position.x, dz = p.z - b.o.position.z, dy = p.y + 1.2 - b.o.position.y, d = hyp(dx, dz, dy) || 1; b.v = Math.min(11, b.v + dt * 7); b.o.position.x += dx / d * b.v * dt * 0.8; b.o.position.z += dz / d * b.v * dt * 0.8; b.o.position.y += dy / d * b.v * dt * 0.8; b.o.rotation.y += dt * 6; if (d < 1.4) { b.dead = 1; dmgP(m.def.dmg * 0.55); BZ.slowPlayer(2, 0.55); shatter(p.x, p.z, 10); G().scene.remove(b.o); b.o.material.dispose(); } }); }, cleanup: function () { orbs.forEach(function (b) { if (!b.dead) { G().scene.remove(b.o); b.o.material.dispose(); } }); } };
+  };
+  /* ================= V2.9.0: SERANGAN PER KELAS GOLEM =================
+     Tempur: ig_slash (combo 3 tebasan pedang besar), ig_guard (bertahan -75% lalu serangan balik)
+     Bara  : ig_ember (rentetan bola api), ig_lavaslam (hantaman + kolam lava menetap), ig_firedash (terjang api)
+     Es/Kampiun: ig_crystals (kristal meletus berurutan), ig_wave (gelombang kejut: lompat!), ig_frostnova (AoE memperlambat)
+     Raja: ig_royal (ultimate eksklusif: Titah Es Abadi) */
+  const slashFx = function (m, a, big) { const o = new T.Mesh(GEO.box, gl(0xcff4ff, 0.8)); o.scale.set(big ? 11 : 8, 0.12, 0.9); o.position.set(m.pos.x + Math.sin(a) * 4, m.pos.y + 2.2, m.pos.z + Math.cos(a) * 4); o.rotation.y = a + Math.PI / 2; o.rotation.z = rnd(-0.5, 0.5); B2.add(o, 0.22); VF().burst(m.pos.x + Math.sin(a) * 5, m.pos.y + 1.8, m.pos.z + Math.cos(a) * 5, { n: 12, speed: 8, life: 0.5, s0: 0.7, s1: 0.04, c0: 0xffffff, c1: 0x7ad8ff }); };
+  ATT.ig_slash = function (m, B) {
+    const big = m.bossId === 'icekingboss', T0 = [1.0, 1.7, 2.4], R = big ? 6.4 : 4.6, F = big ? 5.5 : 4; let tt0 = 0, a0 = aimA(m); const ho = [0, 0, 0];
+    return { dur: 3.3, arms: true, lean: 0.12, start: function () { S.snd('whoosh'); a0 = aimA(m); [0, 1, 2].forEach(function (i) { tele('circle', m.pos.x + Math.sin(a0) * F, m.pos.z + Math.cos(a0) * F, R * 2, 0, T0[i] - 0.05 + 0.0); }); },
+      pose: function (st) { const i = tt0 < T0[0] + 0.25 ? 0 : tt0 < T0[1] + 0.25 ? 1 : 2, base = T0[i], u = (tt0 - (base - 0.6)) / 0.6; const dir = i % 2 ? -1 : 1; if (u < 1) { st.armR = -2.9 * Math.max(0, u); st.foreR = -0.4; st.swing = 0.4 + 0.3 * u; st.twist = -0.5 * dir * Math.max(0, u); st.armL = -1.0 * Math.max(0, u); } else { const v = Math.min(1, (tt0 - base) / 0.18); st.armR = -2.9 + 3.4 * v; st.foreR = -0.2; st.swing = 0.7 + 1.0 * v; st.twist = (-0.5 + 1.0 * v) * dir; st.armL = -1.0 + 0.8 * v; st.lean = 0.3 * v; } },
+      tick: function (k, dt, tt) { tt0 = tt; m.heading = a0 + Math.sin(tt * 0.0) * 0; T0.forEach(function (t, i) { if (!ho[i] && tt >= t) { ho[i] = 1; a0 = aimA(m); m.heading = a0; m.pos.x += Math.sin(a0) * 1.6; m.pos.z += Math.cos(a0) * 1.6; m.group.position.set(m.pos.x, gy(m.pos.x, m.pos.z), m.pos.z); S.snd('whoosh'); S.shake(0.2, 0.2); slashFx(m, a0, big); hit2(m, m.pos.x + Math.sin(a0) * F, m.pos.z + Math.cos(a0) * F, R, big ? 0.85 : 0.65, i === 2 ? 1.2 : 0); } }); } };
+  };
+  ATT.ig_guard = function (m, B) {
+    let tt0 = 0, done = 0; const a0 = aimA(m);
+    return { dur: 3.4, arms: true, start: function () { S.snd('trans'); m.guardT = 2.2; say(m.def.name, 'Coba tembus bajaku!', 1.6); }, cleanup: function () { m.guardT = 0; },
+      pose: function (st) { if (tt0 < 2.2) { st.armL = -1.7; st.armR = -1.5; st.foreL = -0.9; st.foreR = -0.9; st.swing = -1.5; st.lean = -0.1; st.aura = 0.2; } else { const v = Math.min(1, (tt0 - 2.2) / 0.25); st.armR = -2.9 + 3.4 * v; st.swing = 0.6 + v; st.twist = -0.6 + 1.2 * v; st.armL = -0.6; } },
+      tick: function (k, dt, tt) { tt0 = tt; if (tt < 2.2) { m.heading = aimA(m); if (Math.random() < 0.4) VF().burst(m.pos.x, m.pos.y + 2.5, m.pos.z, { n: 2, speed: 4, life: 0.4, s0: 0.5, s1: 0.04, c0: 0xffffff, c1: 0x7ad8ff }); } else if (!done) { done = 1; m.guardT = 0; const a = aimA(m); m.heading = a; slashFx(m, a, true); S.snd('boom'); S.shake(0.4, 0.4); VF().ringWave(m.pos.x, m.pos.z, 1, 10, 0x9fe8ff, 0.5); hit2(m, m.pos.x, m.pos.z, 9, 1.2, 0.8); } } };
+  };
+  const hurtG = R.Monsters.hurt; R.Monsters.hurt = function (m, d) { if (m && m.guardT > 0 && typeof d === 'number') { arguments[1] = d * 0.25; VF().burst(m.pos.x, m.pos.y + 2.4, m.pos.z, { n: 4, speed: 5, life: 0.3, s0: 0.5, s1: 0.04, c0: 0xffffff, c1: 0xffd070 }); } return hurtG.apply(this, arguments); };
+  /* ---- Bara ---- */
+  const fireM = function () { return gl(0xff7a1a, 0.95); };
+  ATT.ig_ember = function (m, B) {
+    const N = 5, bl = []; let fired = 0, tt0 = 0; const a0 = aimA(m);
+    return { dur: 3.6, arms: true, armL: -2.4, armR: -2.4, headX: -0.3, start: function () { S.snd('roar'); tele('rect', m.pos.x, m.pos.z, 22, a0, 1.0, { width: 3 }); },
+      tick: function (k, dt, tt) { tt0 = tt; m.heading = aimA(m);
+        while (fired < N && tt >= 1.0 + fired * 0.38) { fired++; const a = aimA(m) + (fired - 3) * 0.1, o = new T.Mesh(GEO.oct, fireM()); o.scale.set(0.9, 1.0, 0.9); o.position.set(m.pos.x + Math.sin(a) * 2.5, m.pos.y + 3.4, m.pos.z + Math.cos(a) * 2.5); G().scene.add(o); bl.push({ o: o, vx: Math.sin(a) * 20, vz: Math.cos(a) * 20, life: 2.4 }); S.snd('whoosh'); }
+        const p = PP(); bl.forEach(function (b) { if (b.dead) return; b.life -= dt; b.o.position.x += b.vx * dt; b.o.position.z += b.vz * dt; b.o.position.y += (gy(b.o.position.x, b.o.position.z) + 1.5 - b.o.position.y) * Math.min(1, dt * 4); b.o.rotation.y += dt * 9; if (Math.random() < 0.8) VF().burst(b.o.position.x, b.o.position.y, b.o.position.z, { n: 1, speed: 1, life: 0.4, s0: 0.6, s1: 0.03, c0: 0xffc040, c1: 0xff4a10 });
+          if (hyp(p.x - b.o.position.x, p.z - b.o.position.z) < 1.7 && Math.abs(p.y + 1 - b.o.position.y) < 2.4) { b.dead = 1; dmgP(m.def.dmg * 0.5); VF().burst(b.o.position.x, b.o.position.y, b.o.position.z, { n: 20, speed: 8, life: 0.6, s0: 1, s1: 0.04, c0: 0xffc040, c1: 0xff3a08 }); S.shake(0.15, 0.2); }
+          if (b.life <= 0 || b.dead) { b.dead = 1; G().scene.remove(b.o); b.o.material.dispose(); } }); },
+      cleanup: function () { bl.forEach(function (b) { if (!b.dead) { b.dead = 1; G().scene.remove(b.o); b.o.material.dispose(); } }); } };
+  };
+  const lavaPool = function (m, x, z, r, life, mul) {   // kolam lava menetap: melukai pemain yang berdiri di dalamnya
+    const d = new T.Mesh(GEO.cyl, new T.MeshBasicMaterial({ color: 0xff5a10, transparent: true, opacity: 0.6, blending: T.AdditiveBlending, depthWrite: false })); d.scale.set(r, 0.05, r); d.position.set(x, gy(x, z) + 0.12, z); G().scene.add(d); let t = 0, tk = 0;
+    S.SK.fx(function (dt) { t += dt; tk -= dt; d.material.opacity = 0.5 + 0.15 * Math.sin(t * 8); if (Math.random() < 0.5) VF().burst(x + rnd(-r, r) * 0.8, gy(x, z) + 0.3, z + rnd(-r, r) * 0.8, { n: 1, speed: 3, life: 0.6, s0: 0.5, s1: 0.03, c0: 0xffc040, c1: 0xff3a08 }); const p = PP();
+      if (tk <= 0 && hyp(p.x - x, p.z - z) < r && p.y < gy(x, z) + 1.4) { tk = 0.5; dmgP(m.def.dmg * mul); } if (t >= life || m.dead) { G().scene.remove(d); d.material.dispose(); return true; } return false; });
+  };
+  ATT.ig_lavaslam = function (m, B) {
+    const a0 = aimA(m), sx = m.pos.x + Math.sin(a0) * 5, sz = m.pos.z + Math.cos(a0) * 5; let tt0 = 0, did = 0; tele('circle', sx, sz, 14, 0, 1.3);
+    return { dur: 2.8, arms: true, pose: function (st) { const u = Math.min(1, tt0 / 1.2); if (tt0 < 1.3) { st.armL = st.armR = -2.9 * u; st.foreL = st.foreR = -0.3; st.lean = -0.25 * u; } else { const v = Math.min(1, (tt0 - 1.3) / 0.15); st.armL = st.armR = -2.9 + 3.6 * v; st.lean = -0.25 + 0.75 * v; } },
+      start: function () { S.snd('rumble'); }, tick: function (k, dt, tt) { tt0 = tt; m.heading = a0; if (!did && tt >= 1.38) { did = 1; S.snd('boom'); S.shake(0.7, 0.9); VF().ringWave(sx, sz, 1, 9, 0xff7a1a, 0.6); VF().burst(sx, gy(sx, sz) + 1, sz, { n: 50, speed: 12, life: 1, s0: 1.4, s1: 0.05, c0: 0xffc040, c1: 0xff3a08, g: 6 }); hit2(m, sx, sz, 7, 1.1, 0); lavaPool(m, sx, sz, 4.8, 6, 0.16); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + rnd(0, 1), d = 8 + rnd(0, 3); lavaPool(m, sx + Math.cos(a) * d, sz + Math.sin(a) * d, 2.2, 4, 0.12); } } } };
+  };
+  ATT.ig_firedash = function (m, B) {
+    const a0 = aimA(m), x0 = m.pos.x, z0 = m.pos.z, L = 24; tele('rect', x0, z0, L, a0, 1.1, { width: 5.5 }); let mv = 0, hitd = 0, tr = 0;
+    return { dur: 2.7, arms: true, armL: -0.4, armR: -0.4, lean: 0.55, start: function () { S.snd('roar'); }, tick: function (k, dt, tt) { m.heading = a0; if (tt >= 1.1 && mv < L) { const st = Math.min(L - mv, 44 * dt); mv += st; m.pos.x += Math.sin(a0) * st; m.pos.z += Math.cos(a0) * st; m.group.position.set(m.pos.x, gy(m.pos.x, m.pos.z), m.pos.z); S.shake(0.12, 0.15); VF().burst(m.pos.x, m.pos.y + 0.6, m.pos.z, { n: 4, speed: 5, life: 0.6, s0: 1.1, s1: 0.04, c0: 0xffc040, c1: 0xff3a08 }); tr -= dt; if (tr <= 0) { tr = 0.18; lavaPool(m, m.pos.x - Math.sin(a0) * 2, m.pos.z - Math.cos(a0) * 2, 1.9, 3, 0.1); }
+      if (!hitd && hit2(m, m.pos.x, m.pos.z, 3.2, 1.15, 0)) hitd = 1; } } };
+  };
+  /* ---- Kampiun / Es ---- */
+  ATT.ig_crystals = function (m, B) {
+    const a0 = aimA(m), pts = []; for (let i = 0; i < 8; i++) { const d = 3 + i * 2.7, x = m.pos.x + Math.sin(a0) * d, z = m.pos.z + Math.cos(a0) * d, t = 1.1 + i * 0.16; tele('circle', x, z, 5.4, 0, t); pts.push({ x: x, z: z, t: t }); }
+    return { dur: 3.4, arms: true, armL: -2.2, armR: -2.2, start: function () { S.snd('rumble'); }, tick: function (k, dt, tt) { m.heading = a0; pts.forEach(function (o) { if (!o.h && tt >= o.t) { o.h = 1; const c = new T.Mesh(GEO.cone, gl(0xc888ff, 0.9)); c.scale.set(1.0, 5, 1.0); c.position.set(o.x, gy(o.x, o.z) + 2.4, o.z); B2.add(c, 0.8); const c2 = new T.Mesh(GEO.cone, gl(0xdff6ff, 0.8)); c2.scale.set(0.6, 3.4, 0.6); c2.position.set(o.x + 0.7, gy(o.x, o.z) + 1.6, o.z); c2.rotation.z = -0.3; B2.add(c2, 0.8); shatter(o.x, o.z, 10); S.shake(0.1, 0.12); hit2(m, o.x, o.z, 2.7, 0.7, 0.6); } }); } };
+  };
+  ATT.ig_wave = function (m, B) {
+    const x = m.pos.x, z = m.pos.z, R = 22; let rad = 0, started = 0, hitd = 0; tele('circle', x, z, 7, 0, 1.2);
+    return { dur: 3.2, arms: true, pose: function (st) { st.armL = st.armR = -2.8; st.foreL = st.foreR = -0.3; st.lean = -0.2; }, start: function () { S.snd('rumble'); say(m.def.name, 'Lompat, kalau bisa!', 1.6); },
+      tick: function (k, dt, tt) { if (tt >= 1.2 && !started) { started = 1; S.snd('boom'); S.shake(0.6, 0.8); VF().ringWave(x, z, 1, R, 0x9fe8ff, 1.3); } if (started && rad < R) { rad += 17 * dt; const p = PP(), d = hyp(p.x - x, p.z - z); if (!hitd && Math.abs(d - rad) < 1.6 && p.y < gy(p.x, p.z) + 1.2) { hitd = 1; dmgP(m.def.dmg * 0.85); BZ.slowPlayer(2, 0.55); } if (Math.random() < 0.6) { const a = rnd(0, TAU); shatter(x + Math.cos(a) * rad, z + Math.sin(a) * rad, 4); } } } };
+  };
+  ATT.ig_frostnova = function (m, B) {
+    const x = m.pos.x, z = m.pos.z; let did = 0; tele('circle', x, z, 24, 0, 1.4);
+    return { dur: 2.8, arms: true, pose: function (st) { st.armL = st.armR = -2.9; st.armSpread = 0.9; st.lean = -0.15; }, start: function () { S.snd('trans'); }, tick: function (k, dt, tt) { if (!did && tt >= 1.4) { did = 1; S.snd('boom'); S.shake(0.5, 0.6); VF().ringWave(x, z, 1, 12, 0x9fe8ff, 0.7); VF().burst(x, m.pos.y + 1, z, { n: 40, speed: 12, life: 0.9, s0: 1.2, s1: 0.05, c0: 0xdff6ff, c1: 0x5ab8ff }); if (hit2(m, x, z, 12, 0.6, 0)) { BZ.slowPlayer(5, 0.4); S.toast && S.toast('Terkena Frost Nova: melambat!', 'warn'); } } } };
+  };
+  /* ---- Raja: TITAH ES ABADI (ultimate eksklusif) ---- */
+  ATT.ig_royal = function (m, B) {
+    const ar = arenaCenter(), RA = Q.arenaOn ? I.arena.rIn - 2 : 20, vols = [[1.8, 8], [2.9, 10], [4.0, 12]]; let tt0 = 0, nova = 0; const sw = new T.Mesh(GEO.oct, gl(0x9fe8ff, 0.5)); sw.scale.set(4, 6, 4); sw.position.set(m.pos.x, m.pos.y + 9, m.pos.z); G().scene.add(sw);
+    vols.forEach(function (v, vi) { v.pts = []; for (let i = 0; i < v[1]; i++) { const P0 = PP(), a = rnd(0, TAU), d = i < 3 ? rnd(0, 4) : rnd(4, RA), x = i < 3 ? P0.x + Math.cos(a) * d : ar.x + Math.cos(a) * d, z = i < 3 ? P0.z + Math.sin(a) * d : ar.z + Math.sin(a) * d; v.pts.push({ x: x, z: z, t: v[0] }); } });
+    return { dur: 7.6, arms: true, pose: function (st) { const u = Math.min(1, tt0 / 1.2); st.armL = st.armR = -2.9 * u; st.swing = 2.6 * u; st.lean = -0.3 * u; st.aura = 0.25; },
+      start: function () { S.snd('roar'); S.shake(0.5, 1.4); say('ICE GOLEM KING', 'TITAH ES ABADI! Bersujudlah!', 2.6); VF().flash('#cfeeff', 0.3, 0.6); vols.forEach(function (v) { v.pts.forEach(function (o) { tele('circle', o.x, o.z, 8, 0, v[0]); }); }); },
+      tick: function (k, dt, tt) { tt0 = tt; sw.rotation.y += dt * 3; sw.position.set(m.pos.x, m.pos.y + 9 + Math.sin(tt * 3) * 0.4, m.pos.z); sw.scale.setScalar(1 + Math.min(1, tt / 2) * 0.8); m.heading = aimA(m);
+        vols.forEach(function (v) { v.pts.forEach(function (o) { if (!o.h && tt >= o.t) { o.h = 1; const c = new T.Mesh(GEO.cone, gl(0xcff4ff, 0.9)); c.scale.set(2.2, 9, 2.2); c.position.set(o.x, gy(o.x, o.z) + 4, o.z); B2.add(c, 0.6); shatter(o.x, o.z, 14); hit2(m, o.x, o.z, 4, 0.8, 0.5); } }); });
+        if (!nova && tt >= 5.3) { nova = 1; S.snd('boom'); S.shake(0.9, 1.2); VF().flash('#cfeeff', 0.4, 0.7); VF().ringWave(m.pos.x, m.pos.z, 2, 30, 0x9fe8ff, 1.4); } if (nova && nova < 40) { nova += 17 * dt; const p = PP(), d = hyp(p.x - m.pos.x, p.z - m.pos.z); if (!ATT.ig_royal.h && Math.abs(d - (nova - 1)) < 1.8 && p.y < gy(p.x, p.z) + 1.3) { ATT.ig_royal.h = 1; dmgP(m.def.dmg * 1.4); BZ.freezePlayer(2.2, 'Titah Es Abadi membekukanmu!'); } } },
+      cleanup: function () { ATT.ig_royal.h = 0; G().scene.remove(sw); sw.material.dispose(); } };
   };
   /* ---- cold meter: frozen ground & slow membeku seiring waktu ---- */
   let overlay = null;
@@ -267,11 +342,12 @@
     if (Q.act === 'down') return; Q.act = 'down'; const P = C().Player; B2.clearAttack(m); m.stunT = 9999; m.sb.t = 9999; m.sb.force = null; m.hp = 1; S.hideBar(); S.bossM = null; Q.patches.forEach(function (q) { q.t = Math.min(q.t, 1.2); }); Q.cold = 0; P.frozenT = 0; P.locked = true; C().Stats.iframe = 60;
     const a = I.arena, s0 = m.group.scale.x, sN = 1.7, y = m.group.position.y; if (S.music) S.music(null); m.moving = false; BZ.reset && 0; if (BZ.golem) { /* tetap */ }
     const shots = [{ d: 4, a: function () { return [m.pos.x + 12, m.pos.y + 6, m.pos.z + 14]; }, b: function () { return [m.pos.x + 9, m.pos.y + 4, m.pos.z + 11]; }, la: function () { return [m.pos.x, m.pos.y + 5, m.pos.z]; }, fov: 54 }, { d: 6, a: function () { return [m.pos.x - 8, m.pos.y + 2.5, m.pos.z + 9]; }, la: function () { return [m.pos.x, m.pos.y + 2, m.pos.z]; }, fov: 50 }, { d: 8, a: function () { return [m.pos.x + 7, m.pos.y + 3, m.pos.z + 8]; }, b: function () { return [m.pos.x + 5, m.pos.y + 2.2, m.pos.z + 6]; }, la: function () { return [m.pos.x, m.pos.y + 2.6, m.pos.z]; }, fov: 46 }, { d: 6, a: function () { return [m.pos.x - 6, m.pos.y + 4, m.pos.z + 12]; }, la: function () { return [m.pos.x, m.pos.y + 3, m.pos.z]; }, fov: 48 }];
-    const ev = [{ t: 0.1, fn: function () { say('ICE GOLEM KING', 'Mustahil... tubuhku... membeku dari dalam...', 3); S.snd('roar'); S.shake(0.5, 1.2); VF().flash('#cfeeff', 0.25, 0.6); m.ks = 'lie0'; } },
-      { t: 3.2, fn: function () { m.ks = 'fall'; S.snd('boom'); S.shake(0.9, 1.4); VF().ringWave(m.pos.x, m.pos.z, 1, 20, 0x9fe8ff, 1.0); VF().burst(m.pos.x, m.pos.y + 3, m.pos.z, { n: 60, speed: 13, life: 1.3, s0: 1.4, s1: 0.06, c0: 0xdff6ff, c1: 0x5ab8ff, g: 4 }); } },
+    const ev = [{ t: 0.1, fn: function () { say('ICE GOLEM KING', 'Mustahil... tubuhku... membeku dari dalam...', 3); S.snd('roar'); S.shake(0.5, 1.2); VF().flash('#cfeeff', 0.25, 0.6); m.ks = 'stagger'; } },
+      { t: 2.9, fn: function () { m.ks = 'kneel'; S.snd('rumble'); S.shake(0.4, 1.0); say('ICE GOLEM KING', '...', 1.4); VF().burst(m.pos.x, m.pos.y + 1, m.pos.z, { n: 22, speed: 5, life: 1.0, s0: 1.0, s1: 0.05, c0: 0xdff6ff, c1: 0x5ab8ff, g: 3 }); } },
+      { t: 6.2, fn: function () { m.onCollapse = function () { S.snd('boom'); S.shake(1.1, 1.6); VF().flash('#cfeeff', 0.3, 0.7); VF().ringWave(m.pos.x, m.pos.z, 1, 22, 0x9fe8ff, 1.1); VF().ringWave(m.pos.x, m.pos.z, 0.5, 12, 0xffffff, 0.7); for (let q = 0; q < 6; q++) { const aa = q / 6 * TAU; VF().burst(m.pos.x + Math.cos(aa) * 4, m.pos.y + 1.2, m.pos.z + Math.sin(aa) * 4, { n: 24, speed: 11, life: 1.4, s0: 1.4, s1: 0.06, c0: 0xdff6ff, c1: 0x5ab8ff, g: 9 }); } VF().burst(m.pos.x, m.pos.y + 3, m.pos.z, { n: 80, speed: 15, life: 1.6, s0: 1.6, s1: 0.06, c0: 0xffffff, c1: 0x7ad8ff, g: 6 }); for (let q = 0; q < 14; q++) { const aa = rnd(0, TAU), dd = rnd(2, 9), x = m.pos.x + Math.cos(aa) * dd, z = m.pos.z + Math.sin(aa) * dd, c = new T.Mesh(GEO.cone, new T.MeshLambertMaterial({ color: 0xdff6ff, emissive: 0x2a88c8, flatShading: true })); c.scale.set(0.4, rnd(1, 2.6), 0.4); c.position.set(x, gy(x, z) + 0.6, z); c.rotation.set(rnd(-0.6, 0.6), 0, rnd(-0.6, 0.6)); B2.add(c, 7); } crackAt(m.pos.x, m.pos.z, 12); }; m.ks = 'collapse'; S.snd('roar'); } },
       { t: 5.6, fn: function () { say('', '(Es di sekeliling perlahan mereda... tubuh raksasa itu menyusut.)', 3.4); } },
       { t: 9.0, fn: function () { m.ks = 'rise'; Q.rising = true; } }, { t: 11.6, fn: function () { say('RAJA GOLEM ES', 'Kau kuat, nak... Kau pantas mendapatkan kekuatan sakti ini.', 4.4); } }];
-    let t = 0; S.SK.fx(function (dt) { if (!Cine.on || m.dead) return true; t += dt; if (t > 3.2 && t < 9.0) { const e = Math.min(1, (t - 3.2) / 3.0), sc = s0 + (sN - s0) * e; m.group.scale.setScalar(sc); m.group.rotation.x = -1.45 * Math.min(1, (t - 3.2) * 1.6); m.group.position.y = gy(m.pos.x, m.pos.z) + 0.55 * sc * Math.min(1, (t - 3.2) * 1.6); } if (t >= 9.0 && t < 11.5) { const e = Math.min(1, (t - 9) / 2.3); m.group.rotation.x = -1.45 * (1 - e); m.group.position.y = gy(m.pos.x, m.pos.z) + 0.55 * sN * (1 - e); if (e >= 1) m.ks = null; } return false; });
+    let t = 0; S.SK.fx(function (dt) { if (!Cine.on || m.dead) return true; t += dt; if (t > 7.2 && t < 9.0) { const e = Math.min(1, (t - 7.2) / 1.8), sc = s0 + (sN - s0) * e; m.group.scale.setScalar(sc); } if (t >= 9.0 && t < 11.5) { const e = Math.min(1, (t - 9) / 2.3); m.group.rotation.x = 1.42 * (1 - e) * (1 - e); m.group.position.y = gy(m.pos.x, m.pos.z) + 0.45 * sN * (1 - e); if (e >= 1) m.ks = null; } return false; });
     Cine.play(shots, ev, function () { gift(m); });
   }
   function gift(m) {

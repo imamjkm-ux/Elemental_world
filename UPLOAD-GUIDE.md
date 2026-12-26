@@ -1,59 +1,32 @@
-# Panduan Pemasangan lewat HP Android (Chrome)
+# UPLOAD-GUIDE.md - Pasang V2.8.0 lewat GitHub dari HP
 
-## A. Update game (paket FLAT, disarankan)
-1. Cadangkan dulu: buka repo di Chrome → **Code → Download ZIP**.
-2. Di aplikasi **Files**, ketuk `JKM-Elemental-World-V2.6.0-FLAT.zip` → **Ekstrak**.
-3. Jika `firebase-config.js` di repo sudah berisi konfigurasi Firebase milikmu, **jangan pilih** `firebase-config.js` dari paket ini.
-4. Buka repo → **Add file → Upload files** (kalau tidak muncul: menu ⋮ → **Situs desktop**).
-5. **Choose your files** → buka folder hasil ekstrak → tekan lama satu file → **Pilih semua**. Jumlahnya 91 (batas GitHub 100 per upload).
-6. Tunggu semua selesai → **Commit changes**.
-7. Tunggu beberapa menit, buka game, lalu muat ulang.
-8. Setelah game dipastikan normal, hapus folder lama: buka folder `backend` → menu **…** → **Delete directory** → Commit. Ulangi untuk `tests`.
+Semua file ada di **root** (tanpa folder). Tidak perlu membuat folder apa pun.
 
-Update berikutnya cukup ulangi langkah 2 sampai 6.
+## A. Pasang game (cukup ini dulu; game langsung jalan secara lokal)
+1. Ekstrak ZIP di HP (Files / ZArchiver).
+2. Buka repo GitHub-mu di browser (mode "Desktop site") atau aplikasi GitHub -> **Add file -> Upload files**.
+3. Pilih SEMUA file hasil ekstraksi (tanpa folder) lalu **Commit changes**. File lama dengan nama sama otomatis tertimpa.
+4. **Hapus folder lama `backend/` dan `tests/`** dari repo kalau masih ada (dari V2.4-V2.7). Caranya: buka folder -> tiga titik -> *Delete directory*. Isinya sudah dipindah ke root (lihat tabel di bawah).
+5. GitHub Pages akan memperbarui dalam 1-2 menit. Buka game -> menu **Akun**: akan tertulis "Backend belum dikonfigurasi" sampai langkah B selesai (normal).
 
-## B. Backend Firebase (hanya jika memakai fitur akun)
-GitHub Pages **tidak menjalankan** backend. File `backend_*` di GitHub hanya tersimpan. Agar aktif, harus di-deploy ke Firebase.
+## B. Aktifkan akun online (sekali saja, oleh Owner)
+Ikuti `backend_SETUP.md`. Setelah `firebase-config.js` diisi, upload ulang HANYA file itu.
 
-Siapkan project Firebase dulu (`backend_SETUP.md` langkah 1–4). Lalu buka **shell.cloud.google.com** di Chrome:
+## Pemetaan file lama -> baru (struktur flat)
+| Lama | Baru (root) |
+|---|---|
+| backend/functions/index.js | functions.js |
+| backend/functions/lib/handlers.js | server-handlers.js |
+| backend/functions/lib/achievements.js | server-achievements.js |
+| backend/functions/package.json | package.json |
+| backend/firebase.json | firebase.json |
+| backend/firestore.rules | firestore.rules (+ firestore.indexes.json) |
+| backend/SETUP.md | backend_SETUP.md |
+| tests/account24_mock.js | account-mock.js (hanya dimuat saat ?mock=1 di localhost) |
+| backend/test/*, tests/fakedb.js, tests/server_sim.js | test-*.js (alat uji Node; tidak dipakai game) |
 
-```bash
-git clone https://github.com/USERNAME/NAMA-REPO.git
-cd NAMA-REPO
-firebase login --no-localhost
-bash backend_deploy.sh ID-PROJECT
-```
+File uji Node: `node test-handlers.js`, `node test-owner.js`, `node test-session.js` (butuh Node 18+; tanpa Firebase).
 
-Ganti `USERNAME`, `NAMA-REPO`, dan `ID-PROJECT`. Jika `firebase` belum ada: `npm i -g firebase-tools`.
-
-Saat pertama kali, secret Owner harus dibuat sebelum deploy berhasil (lihat bagian "Tahap Owner Admin" di `backend_SETUP.md`):
-
-```bash
-firebase functions:secrets:set OWNER_SETUP_HASH --project ID-PROJECT
-```
-
-Deploy berikutnya:
-
-```bash
-cd NAMA-REPO && git pull && bash backend_deploy.sh ID-PROJECT
-```
-
-## C. Alternatif: paket GITHUB (struktur folder asli)
-Pakai **salah satu** paket saja, A atau C. Paket ini tidak bisa diunggah lewat tombol Upload di HP tanpa kehilangan folder, jadi gunakan Cloud Shell:
-
-1. Di Cloud Shell: menu ⋮ → **Upload** → pilih `JKM-Elemental-World-V2.6.0-GITHUB.zip`.
-2. Jalankan:
-
-```bash
-git clone https://github.com/USERNAME/NAMA-REPO.git
-unzip -o JKM-Elemental-World-V2.6.0-GITHUB.zip -d NAMA-REPO -x firebase-config.js
-cd NAMA-REPO && git add -A && git commit -m "Update V2.6.0" && git push
-```
-
-Saat diminta password, gunakan **Personal Access Token** GitHub. Jika repo belum punya `firebase-config.js`, hapus `-x firebase-config.js`.
-
-Deploy backend untuk struktur ini:
-
-```bash
-cd backend/functions && npm install && cd .. && firebase deploy --project ID-PROJECT --only firestore:rules,functions
-```
+## Catatan
+- `firebase-config.js` berisi nilai publik. JANGAN pernah menaruh service account / kunci rahasia di repo.
+- Progres lokal pemain lama tidak dihapus; saat pertama login, game menawarkan unggah ke akun (Cloud Save kosong) atau menanyakan pilihan bila ada dua versi.

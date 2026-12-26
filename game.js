@@ -879,7 +879,7 @@
 
     update: function (dt, game) {
       const P = Config.player;
-      const m = this.locked ? 0 : Input.moveMag;
+      const m = (this.locked || (window.JKM && window.JKM.Lock29 && window.JKM.Lock29.on)) ? 0 : Input.moveMag;   // V2.9: analog mati saat aksi/animasi
       let dirX = 0, dirZ = 0;
       if (this.attackT > 0) this.attackT = Math.max(0, this.attackT - dt);
       /* V2.0.0: berenang - air sungai lebih dalam dari 0.45 m */
@@ -928,7 +928,7 @@
         Input.jump = false; const wy = (World.water ? World.water.position.y : 0) - 0.95; this.pos.y += (wy - this.pos.y) * Math.min(1, dt * 8); this.vy = 0; this.grounded = true;
         this.state = speed > 0 ? 'Berenang' : 'Mengapung'; this.phase += dt * (speed > 0 ? 7 : 2.2); this.animate(dt, speed); this.model.position.copy(this.pos); this.model.rotation.y = this.heading; if (window.JKM.Water20 && window.JKM.Water20.swimFx) window.JKM.Water20.swimFx(dt, this.pos, speed); return;
       }
-      if (Input.jump && this.grounded && !this.locked) { this.vy = P.jumpSpeed * (this.boostT > 0 ? 1.18 : 1); this.grounded = false; }
+      if (Input.jump && this.grounded && !this.locked && !(window.JKM && window.JKM.Lock29 && window.JKM.Lock29.on)) { this.vy = P.jumpSpeed * (this.boostT > 0 ? 1.18 : 1); this.grounded = false; }
       Input.jump = false;
       if (this.grounded) {
         this.pos.y = gy;

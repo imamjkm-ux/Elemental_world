@@ -1,2 +1,9 @@
-{ "name": "jkm-functions", "private": true, "engines": { "node": "20" }, "main": "index.js",
-  "dependencies": { "firebase-admin": "^12.0.0", "firebase-functions": "^5.0.0" } }
+{
+  "name": "jkm-elemental-world",
+  "private": true,
+  "description": "JKM Elemental World - game (static) + Firebase Cloud Functions (functions.js). Struktur flat: semua di root.",
+  "engines": { "node": "20" },
+  "main": "functions.js",
+  "scripts": { "test": "node test-handlers.js && node test-owner.js && node test-session.js" },
+  "dependencies": { "firebase-admin": "^12.0.0", "firebase-functions": "^5.0.0" }
+}
